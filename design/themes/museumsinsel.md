@@ -7,15 +7,16 @@ with more than 6,600 points of light. It is a tribute to Karl Friedrich
 Schinkel's 1816 night-sky stage set for *Die Zauberflöte*: with no
 daylight underground, the station builds its own sky.
 
-The theme takes that idea literally. **The chart canvas is always night**,
-even in light mode. A spectrogram becomes a sky being filled with stars:
-silence is the blue vault, and signal is starlight.
+The theme takes that idea literally. In dark mode the whole app is the
+night vault, and a spectrogram becomes a sky being filled with stars:
+silence is the blue vault, and signal is starlight. In light mode, set
+"Diagramm (heller Modus)" to Dunkel to keep the canvas night blue.
 
 ## Idea
 
 - Night blue is the ground, not a colour accent. In dark mode it covers
-  everything. In light mode it stays only on canvases, like looking up
-  from a lit platform into the vault.
+  everything. In light mode the forced-dark chart canvas gives the same
+  view up into the vault.
 - Starlight gold (`#F2C14E`) is the station colour (*Kennfarbe*). Keep it
   rare: the lit meter tile, the primary button, the record marker.
 - Light mode is pale plaster and stone, the platform you stand on.
@@ -28,19 +29,19 @@ silence is the blue vault, and signal is starlight.
 | `backgroundRaised` | `#EAE7DE` | `#0F1A45` |
 | `surface` | `#FFFFFF` | `#111D4C` |
 | `surfaceSunken` | `#E2DED2` | `#1A2860` |
-| `canvas` | `#0A1338` | `#070D29` |
-| `canvasLabel` | `#F4EEDC` | `#F4EEDC` |
+| `canvas` | `#F4F2EC` | `#070D29` |
 | `separator` | `#CFCAB9` | `#2A3A78` |
-| `grout` | `#1F2C66` | `#1F2C66` |
+| `grout` | `#D9D4C4` | `#1F2C66` |
 | `label` | `#0E1A4A` | `#F4EEDC` |
 | `labelSecondary` | `#3E4870` | `#C3C8DE` |
 | `labelTertiary` | `#535C80` | `#9AA2C4` |
 | `kennfarbe` | `#F2C14E` | `#F2C14E` |
 | `onKennfarbe` | `#0E1A4A` | `#0A1338` |
 
-`canvasLabel` is new to this theme. Because the canvas stays night blue
-in light mode, ticks and annotations on it use starlight white rather
-than `label`. Every other theme sets `canvasLabel = label`.
+An earlier draft kept the canvas night blue in light mode. The app draws
+chart ticks and traces in `label`, which would vanish on night blue, so
+the light canvas follows the plaster ground. The app's existing forced-dark
+canvas switches the chart subtree to dark and gives the same look safely.
 
 ## Spectral ramp
 
@@ -61,23 +62,21 @@ it stays inside the vault's colours.
 
 ## Motif: star field
 
-This replaces Ferrite's square tile grout. Canvases and the Home Screen
-wall get a sparse, fixed field of 1pt dots at 8–20 % opacity: in
-`canvasLabel` on canvases, and in `label` on the wall, so the stars still
-show on the pale light-mode plaster. It is seeded (deterministic), never animated, and has about one
-dot per 24×24pt tile, which is the station's density of lights. It is
+This replaces Ferrite's square tile grout on the Home Screen wall: a
+sparse, fixed field of 1pt dots in `label` at 8–20 % opacity. It is
+seeded (deterministic), never animated, and has about one dot per
+24×24pt tile, which is the station's density of lights. It is
 decorative only and turns off under Reduce Transparency.
 
 ## Typography
 
-- Titles: SF Pro, **New York** design (`.serif`), regular weight, for the
+- Titles: SF Pro, **New York** design (`.serif`), semibold, for the
   Schinkel and Neoclassical register.
 - Everything else is Ferrite as it is: SF Pro, bold eyebrows, tabular
   digits.
 
 ## Departures from Ferrite
 
-- The canvas ignores the light/dark choice and is always night.
 - The card outline is `separator`, not `label`: a full ink outline would
   break up the sky.
 

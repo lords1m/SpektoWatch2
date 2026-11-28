@@ -1,6 +1,6 @@
 # Project State Ledger (Single Source of Truth)
 
-> **Last updated:** 2026-11-27
+> **Last updated:** 2026-11-28
 > **Rule:** Read this file and run `git log -n 15 --oneline` **before** planning or editing code. Update this file in the same commit whenever you finish a task or defer work.
 
 ## 1. Done & Locked In (Do Not Re-Implement)
@@ -28,6 +28,7 @@
 
 - **2026-11-27 Compact-height Home Screen adaptation:** The iOS Home grid now uses six columns in compact vertical size classes (landscape) and four in regular height. Stored `HomeSpan` values and widget resize limits remain capped at four columns, so existing saved layouts need no migration. Added packing and cell-pitch regression tests; not run in this Linux session.
 - **2026-11-27 Home Screen / recording polish:** Fixed misplaced recording-feedback helpers in `ControlBarView`, surfaced manager-start failures, and routed saved-recording feedback into the Home Screen status pill. Home labels now use Dynamic Type styles, compact bar controls have 44pt hit areas, and transient debug prints were removed. Native build/UI verification remains pending.
+- **2026-11-28 Station themes + background photo:** Five Berlin-station themes beside Paradestraße (Museumsinsel, Märkisches Museum, Paulsternstraße, Heidelberger Platz, Schlesisches Tor; specs and tokens in `design/themes/`). `DesignSystem/FerriteTheme.swift` holds `FerriteTheme`, the six `FerritePalette`s, the `@Observable` `FerriteThemeStore` (`ferrite.theme`) and the Home wall motifs. `FerriteColor` tokens are now computed reads of the active palette, so views re-render in place on a switch (no identity reset); `FerriteLine.ink` is the theme's Kennfarbe, `FerriteStatus.live` takes Paulsternstraße's meadow green, `FerriteFont.largeTitle/title` take the theme's SF design. `DesignSystem/FerriteBackdrop.swift`: `FerriteBackgroundStore` (photo downscaled to 2400 px, saved to Application Support/Appearance, pre-blurred off-main; scrim `ferrite.background.veil` 0.2–0.9, ≥0.85 under Reduce Transparency) and `FerriteBackdrop`, now behind `GlassBackground` and `HomeWallpaper`. Settings › Darstellung gains "Bahnhof" and "Hintergrundbild" (`DesignSystem/FerriteAppearanceSettings.swift`, PhotosPicker, no photo permission needed). Tests: `FerriteThemeTests`. Not yet: per-theme card treatments, station colormaps, themed form cells. Not built or device-tested (Linux session).
 
 ## 2. Intentionally Deferred / Do Not Touch Without Explicit Request
 

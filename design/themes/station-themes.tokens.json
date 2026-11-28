@@ -16,15 +16,15 @@
         "backgroundRaised": "#EAE7DE",
         "surface": "#FFFFFF",
         "surfaceSunken": "#E2DED2",
-        "canvas": "#0A1338",
-        "canvasLabel": "#F4EEDC",
+        "canvas": "#F4F2EC",
         "separator": "#CFCAB9",
-        "grout": "#1F2C66",
+        "grout": "#D9D4C4",
         "label": "#0E1A4A",
         "labelSecondary": "#3E4870",
         "labelTertiary": "#535C80",
         "kennfarbe": "#F2C14E",
-        "onKennfarbe": "#0E1A4A"
+        "onKennfarbe": "#0E1A4A",
+        "canvasLabel": "#0E1A4A"
       },
       "dark": {
         "background": "#0A1338",
@@ -254,5 +254,6 @@
         "#FBF5EA"
       ]
     }
-  }
+  },
+  "app": "SpektoWatch2/DesignSystem/FerriteTheme.swift mirrors these values (canvasLabel is not a separate token in the app: it equals label)."
 }

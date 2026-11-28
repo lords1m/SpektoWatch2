@@ -168,6 +168,14 @@ public enum PersistenceKeys {
         public static let density       = "design.density"
         public static let numerals      = "design.numerals"
         public static let colormap      = "design.colormap"
+
+        /// Selected station theme (`FerriteTheme.rawValue`). Read and
+        /// written by `FerriteThemeStore` only.
+        public static let station       = "ferrite.theme"
+        /// Background-photo scrim opacity, 0.2…0.9. `FerriteBackgroundStore`.
+        public static let backgroundVeil = "ferrite.background.veil"
+        /// Whether the background photo is shown blurred. `FerriteBackgroundStore`.
+        public static let backgroundBlur = "ferrite.background.blur"
     }
 
     // MARK: - Tone Generator widget

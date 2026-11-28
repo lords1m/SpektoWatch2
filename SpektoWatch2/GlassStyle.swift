@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// App shell background — Ferrite `bg-base` (pure white / pure black).
+/// App shell background — the theme's `bg-base`, or the user's background
+/// photo under a scrim when one is set (`FerriteBackdrop`).
 struct GlassBackground: View {
     var body: some View {
-        FerriteColor.background
-            .ignoresSafeArea()
+        FerriteBackdrop()
     }
 }
 

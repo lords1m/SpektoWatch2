@@ -13,11 +13,19 @@ struct DesignTweaksSections: View {
 
     var body: some View {
         Group {
+            Section(
+                header: Text("Bahnhof"),
+                footer: Text("Jeder Bahnhof bringt eigene Farben, Titelschrift und ein Wandmuster für den Home-Bildschirm mit.")
+            ) {
+                FerriteThemePicker()
+                    .padding(.vertical, FerriteSpace.xs)
+            }
+            FerriteBackgroundPhotoSection()
             Section(header: Text("Erscheinungsbild")) {
                 enumPicker("Modus", selection: $themeRaw, options: ThemeMode.allCases.map { $0 }, label: { $0.label })
                 enumPicker("Diagramm (heller Modus)", selection: $canvasInLightRaw, options: CanvasMode.allCases.map { $0 }, label: { $0.label })
             }
-            Section(header: Text("Linienfarbe"), footer: Text("Färbt Hauptbuttons, Markierungen und Pegel-Kacheln. Text bleibt schwarz-weiß.")) {
+            Section(header: Text("Linienfarbe"), footer: Text("Färbt Hauptbuttons, Markierungen und Pegel-Kacheln. Die erste Farbe ist die Kennfarbe des gewählten Bahnhofs. Text bleibt in der Schriftfarbe.")) {
                 FerriteLinePicker()
                     .padding(.vertical, FerriteSpace.xs)
             }

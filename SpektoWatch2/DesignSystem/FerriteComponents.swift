@@ -407,7 +407,7 @@ struct FerriteLineBadge: View {
             .frame(minWidth: isLarge ? 44 : 32, minHeight: isLarge ? 32 : 24)
             .background(line.color, in: shape)
             .overlay(shape.strokeBorder(FerriteColor.label, lineWidth: FerriteStroke.hairline))
-            .accessibilityLabel(line.number.map { "Linie U\($0)" } ?? "Ink")
+            .accessibilityLabel(line.number.map { "Linie U\($0)" } ?? line.label)
     }
 }
 
@@ -442,7 +442,7 @@ struct FerriteLinePicker: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(choice.number.map { "Linie U\($0)" } ?? "Ink")
+                .accessibilityLabel(choice.number.map { "Linie U\($0)" } ?? choice.label)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }

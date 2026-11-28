@@ -609,14 +609,11 @@ struct HomeScreenPage: View {
 
 // MARK: - Wallpaper
 
-/// Home wallpaper: the white (or black) tiled platform wall.
+/// Home wallpaper: the station theme's wall and motif (Paradestraße: the
+/// white or black tiled platform wall), or the user's background photo.
 struct HomeWallpaper: View {
     var body: some View {
-        ZStack {
-            FerriteColor.background
-            FerriteTileGrid(pitch: FerriteSpace.tile, color: FerriteColor.grout.opacity(0.5))
-        }
-        .ignoresSafeArea()
+        FerriteBackdrop(showsMotif: true)
     }
 }
 

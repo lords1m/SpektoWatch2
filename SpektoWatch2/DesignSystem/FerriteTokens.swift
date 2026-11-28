@@ -51,47 +51,60 @@ private extension UIColor {
 
 // MARK: - Neutrals
 //
-// Pure: white tile and black ink in light, black tile and white ink in dark.
+// The values come from the active station theme (`FerriteTheme`); the
+// default, Paradestraße, is pure white tile and black ink in light and
+// black tile and white ink in dark. Each token is read through
+// `FerriteThemeStore`, which is observable: a view that reads a token in
+// its body re-renders when the theme changes.
 enum FerriteColor {
+    private static var palette: FerritePalette { FerriteThemeStore.shared.palette }
+
     /// `bg-base` — the screen behind everything.
-    static let background       = Color(ferriteLight: 0xFFFFFF, dark: 0x000000)
+    static var background: Color       { palette.background }
     /// `bg-raised` — grouped lists and sheets, one step off the base.
-    static let backgroundRaised = Color(ferriteLight: 0xF5F5F5, dark: 0x0D0D0D)
+    static var backgroundRaised: Color { palette.backgroundRaised }
     /// `surface` — cards and grouped cells; always drawn with a 1pt `label` outline.
-    static let surface          = Color(ferriteLight: 0xFFFFFF, dark: 0x0A0A0A)
+    static var surface: Color          { palette.surface }
     /// `surface-sunken` — nested fills: fields, segmented tracks, pressed rows, unlit meter tiles.
-    static let surfaceSunken    = Color(ferriteLight: 0xEBEBEB, dark: 0x1C1C1C)
+    static var surfaceSunken: Color    { palette.surfaceSunken }
     /// `canvas` — chart canvases: the tiled platform wall. Follows the theme.
-    static let canvas           = Color(ferriteLight: 0xFFFFFF, dark: 0x000000)
+    static var canvas: Color           { palette.canvas }
     /// Canvas forced dark (Tweaks › "Diagramm (heller Modus)": dark), any theme.
-    static let canvasDark       = Color(ferrite: 0x000000)
+    static var canvasDark: Color       { palette.canvasDark }
 
     /// `separator` — list separators and dividers between rows.
-    static let separator        = Color(ferriteLight: 0xD4D4D4, dark: 0x333333)
+    static var separator: Color        { palette.separator }
     /// `grout` — tile joints on canvases and tiled grounds. Decorative only.
-    static let grout            = Color(ferriteLight: 0xD9D9D9, dark: 0x2A2A2A)
+    static var grout: Color            { palette.grout }
     /// Grout on a forced-dark canvas.
-    static let groutDark        = Color(ferrite: 0x2A2A2A)
+    static var groutDark: Color        { palette.groutDark }
     /// `hairline` — quiet outline for swatches and chips where a full
     /// `label` outline would be too loud.
-    static let hairline         = Color(ferriteLight: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.12, darkAlpha: 0.16)
+    static var hairline: Color         { palette.hairline }
 
     /// `label` — primary text, card outlines, traces, lit meter tiles.
-    static let label            = Color(ferriteLight: 0x000000, dark: 0xFFFFFF)
+    static var label: Color            { palette.label }
     /// `label-secondary` — units, supporting text, tick labels.
-    static let labelSecondary   = Color(ferriteLight: 0x4D4D4D, dark: 0xB3B3B3)
+    static var labelSecondary: Color   { palette.labelSecondary }
     /// `label-tertiary` — status lines, timestamps, placeholders, STANDBY.
-    static let labelTertiary    = Color(ferriteLight: 0x666666, dark: 0x999999)
+    static var labelTertiary: Color    { palette.labelTertiary }
 
     /// `accent` — pure ink. Focus ring and selection are always ink.
-    static let accent           = Color(ferriteLight: 0x000000, dark: 0xFFFFFF)
+    static var accent: Color           { palette.accent }
     /// `on-accent` — text and icons on a filled accent.
-    static let onAccent         = Color(ferriteLight: 0xFFFFFF, dark: 0x000000)
+    static var onAccent: Color         { palette.onAccent }
+
+    /// `kennfarbe` — the station colour of the active theme (ink for
+    /// Paradestraße). Fills only, like the line colours.
+    static var kennfarbe: Color        { palette.kennfarbe }
+    /// Text and icons on a filled `kennfarbe` (≥ 4.5:1).
+    static var onKennfarbe: Color      { palette.onKennfarbe }
 }
 
 // MARK: - Line colour (user-selectable)
 //
-// Ink (default) or one of the nine Berlin U-Bahn line colours. The chosen
+// The station colour (default: ink in Paradestraße, the theme's
+// Kennfarbe elsewhere) or one of the nine Berlin U-Bahn line colours. The chosen
 // line colours primary buttons, the eyebrow tile marker, card top bars,
 // lit meter tiles and the prominent glass button. One line per screen.
 enum FerriteLine: String, CaseIterable, Identifiable, Sendable {
@@ -118,13 +131,13 @@ enum FerriteLine: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// "Ink", "U1" … "U9".
-    var label: String { number.map { "U\($0)" } ?? "Ink" }
+    /// The station colour's name ("Ink" in Paradestraße), "U1" … "U9".
+    var label: String { number.map { "U\($0)" } ?? FerriteThemeStore.shared.theme.kennfarbeName }
 
-    /// `line-*` fill. Ink is `accent`.
+    /// `line-*` fill. `.ink` is the active theme's `kennfarbe`.
     var color: Color {
         switch self {
-        case .ink: return FerriteColor.accent
+        case .ink: return FerriteColor.kennfarbe
         case .u1:  return Color(ferrite: 0x5CC23A)                      // green
         case .u2:  return Color(ferrite: 0xFF3B1F)                      // red
         case .u3:  return Color(ferrite: 0x00A06A)                      // dark green
@@ -140,7 +153,7 @@ enum FerriteLine: String, CaseIterable, Identifiable, Sendable {
     /// `on-line-*` — text and icons on the filled line colour (≥ 4.5:1).
     var onColor: Color {
         switch self {
-        case .ink: return FerriteColor.onAccent
+        case .ink: return FerriteColor.onKennfarbe
         case .u5, .u8: return Color(ferriteLight: 0xFFFFFF, dark: 0x000000)
         case .u6: return Color(ferrite: 0xFFFFFF)
         default: return Color(ferrite: 0x000000)
@@ -179,7 +192,8 @@ enum FerriteBand {
 // recording dots, chart zone fills — always beside a word, pattern or
 // shape that carries the same state. Never text, rules or outlines.
 enum FerriteStatus {
-    static let live      = FerriteLine.u1.color
+    /// U1 green, or the theme's own live colour (Paulsternstraße: meadow).
+    static var live: Color { FerriteThemeStore.shared.palette.statusLive ?? FerriteLine.u1.color }
     static let recording = FerriteLine.u2.color
     static let warning   = FerriteLine.u9.color
     static let info      = FerriteLine.u7.color
@@ -252,12 +266,14 @@ struct FerriteElevation: Sendable {
 
 // MARK: - Typography
 //
-// SF Pro only, one family, no mono, no serif. Titles, headlines and the
-// hero are bold like station signage. All styles are Dynamic Type text
+// SF Pro only, one family, no mono. Titles, headlines and the hero are
+// bold like station signage. Station themes may swap the title design for
+// another built-in SF design (New York, Rounded, Condensed); body text and
+// numerals never change. All styles are Dynamic Type text
 // styles so they scale; numerals use tabular digits so values don't jitter.
 enum FerriteFont {
-    static let largeTitle = Font.largeTitle.weight(.bold)
-    static let title      = Font.title2.weight(.bold)
+    static var largeTitle: Font { FerriteThemeStore.shared.theme.titleFont(.largeTitle) }
+    static var title: Font      { FerriteThemeStore.shared.theme.titleFont(.title2) }
     static let headline   = Font.headline.weight(.bold)
     static let body       = Font.body
     static let callout    = Font.callout
