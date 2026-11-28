@@ -102,7 +102,7 @@ struct SingleValueWidget: View {
                 .contentTransition(.numericText(value: Double(value ?? 0)))
                 .animation(.easeOut(duration: 0.2), value: value)
 
-            (Text(displayTitle) + Text("  \(unitLabel)"))
+            Text(displayTitle + AttributedString("  \(unitLabel)"))
                 .font(.readout(size: 11, weight: .medium))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)

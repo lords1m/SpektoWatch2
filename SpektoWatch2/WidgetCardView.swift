@@ -134,12 +134,9 @@ struct WidgetCardView: View {
                 .padding(.top, hidesHeaderWhenIdle ? homeContentInset : 0)
         }
         .frame(height: homeHeight)
-        .background(FerriteColor.surface, in: shape)
+        .environment(\.canvasOnGlass, true)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(FerriteColor.label, lineWidth: FerriteStroke.hairline))
-        // Lit rim + resting shadow, both from the static shape, so the live
-        // kernel inside never re-renders them.
-        .ferriteDepth(in: shape)
+        .ferriteGlass(in: shape)
         .contentShape(shape)
     }
 
@@ -530,6 +527,7 @@ private struct CardMetaReader: View {
     var live: LiveAcousticState
     let numerals: NumeralStyle
     var dimmed: Bool = false
+    @Environment(\.canvasOnGlass) private var onGlass
 
     var body: some View {
         if let meta = metaText {
@@ -546,7 +544,7 @@ private struct CardMetaReader: View {
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .background(Capsule().fill(FerriteColor.canvas.opacity(0.7)))
+            .background(Capsule().fill(onGlass ? .clear : FerriteColor.canvas.opacity(0.7)))
             .opacity(dimmed ? 0.35 : 1)
         }
     }

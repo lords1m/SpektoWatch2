@@ -1,9 +1,8 @@
 import SwiftUI
 
 /// Pins a floating glass bar to the top or bottom edge and reserves its
-/// space. iOS 26 uses `safeAreaBar`, which also gives content scrolling
-/// underneath a soft scroll-edge effect so the bar stays legible over the
-/// tile wall; earlier versions use `safeAreaInset`.
+/// space via `safeAreaBar`, which also gives content scrolling underneath a
+/// soft scroll-edge effect so the bar stays legible over the tile wall.
 ///
 /// Only for bars that stay on screen. A bar inserted and removed
 /// conditionally (e.g. the jiggle-mode edit bar) came back horizontally
@@ -15,11 +14,7 @@ private struct FerriteBarModifier<Bar: View>: ViewModifier {
     var bar: Bar
 
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.safeAreaBar(edge: edge, spacing: spacing) { bar }
-        } else {
-            content.safeAreaInset(edge: edge, spacing: spacing) { bar }
-        }
+        content.safeAreaBar(edge: edge, spacing: spacing) { bar }
     }
 }
 

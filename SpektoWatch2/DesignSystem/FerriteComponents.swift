@@ -585,12 +585,7 @@ struct FerriteGlassButtonStyle: ButtonStyle {
 
     /// System interactive glass already reacts to touch; scaling on top of
     /// it would double the press response.
-    private var usesSystemGlass: Bool {
-        if #available(iOS 26.0, *) {
-            return !reduceTransparency
-        }
-        return false
-    }
+    private var usesSystemGlass: Bool { !reduceTransparency }
 }
 
 extension ButtonStyle where Self == FerriteGlassButtonStyle {

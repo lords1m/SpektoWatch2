@@ -191,7 +191,6 @@ enum FerriteStatus {
 // On iOS 26 the system `.glassEffect()` draws it; these values are the
 // fallback and match its black-and-white look.
 enum FerriteGlass {
-    static let fill       = Color(ferriteLight: 0xFFFFFF, dark: 0x141414, lightAlpha: 0.70, darkAlpha: 0.70)
     static let fillStrong = Color(ferriteLight: 0xFFFFFF, dark: 0x141414, lightAlpha: 0.86, darkAlpha: 0.86)
     static let stroke     = Color(ferriteLight: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.14, darkAlpha: 0.18)
     /// `shadow-glass` — the ambient part of `FerriteElevation.floating`.

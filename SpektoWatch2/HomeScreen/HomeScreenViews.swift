@@ -495,32 +495,35 @@ struct HomeScreenPage: View {
             )
 
             ScrollView(.vertical) {
-                ZStack(alignment: .topLeading) {
-                    // Empty wallpaper: long-press enters jiggle mode, a tap
-                    // leaves it — the same as on iOS.
-                    Color.clear
-                        .frame(width: geo.size.width)
-                        .frame(minHeight: max(metrics.height(rows: packed.rows), geo.size.height - 24))
-                        .contentShape(Rectangle())
-                        .onTapGesture { if isEditMode { onSetEditMode(false) } }
-                        .onLongPressGesture(minimumDuration: 0.5) {
-                            guard !isEditMode else { return }
-                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                            onSetEditMode(true)
+                // One sampling region for all glass cards; spacing 0 keeps neighbours from merging.
+                FerriteGlassGroup(spacing: 0) {
+                    ZStack(alignment: .topLeading) {
+                        // Empty wallpaper: long-press enters jiggle mode, a tap
+                        // leaves it — the same as on iOS.
+                        Color.clear
+                            .frame(width: geo.size.width)
+                            .frame(minHeight: max(metrics.height(rows: packed.rows), geo.size.height - 24))
+                            .contentShape(Rectangle())
+                            .onTapGesture { if isEditMode { onSetEditMode(false) } }
+                            .onLongPressGesture(minimumDuration: 0.5) {
+                                guard !isEditMode else { return }
+                                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                onSetEditMode(true)
+                            }
+
+                        if widgets.isEmpty {
+                            emptyState
+                                .frame(width: geo.size.width)
+                                .padding(.top, metrics.pitch)
                         }
 
-                    if widgets.isEmpty {
-                        emptyState
-                            .frame(width: geo.size.width)
-                            .padding(.top, metrics.pitch)
-                    }
-
-                    ForEach(widgets) { widget in
-                        if let placement = packed.placements[widget.id] {
-                            let frame = metrics.frame(column: placement.column, row: placement.row,
-                                                      span: placement.span, isIcon: widget.isHomeIcon)
-                            tile(widget, placement: placement, frame: frame, metrics: metrics)
-                                .zIndex(resizePreview?.id == widget.id ? 1 : 0)
+                        ForEach(widgets) { widget in
+                            if let placement = packed.placements[widget.id] {
+                                let frame = metrics.frame(column: placement.column, row: placement.row,
+                                                          span: placement.span, isIcon: widget.isHomeIcon)
+                                tile(widget, placement: placement, frame: frame, metrics: metrics)
+                                    .zIndex(resizePreview?.id == widget.id ? 1 : 0)
+                            }
                         }
                     }
                 }
@@ -562,7 +565,8 @@ struct HomeScreenPage: View {
             onEnterEditMode: { onSetEditMode(true) }
         )
         .frame(width: frame.width, height: frame.height)
-        .opacity(dropTargetID == widget.id && draggedWidget?.id != widget.id ? 0.6 : 1)
+        // Scale, not opacity: partial opacity on an ancestor flattens the glass.
+        .scaleEffect(dropTargetID == widget.id && draggedWidget?.id != widget.id ? 0.94 : 1)
         .offset(x: frame.minX, y: frame.minY)
 
         if isEditMode && isActive {

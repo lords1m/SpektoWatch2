@@ -1107,59 +1107,15 @@ class AudioEngine {
         let audioSession = AVAudioSession.sharedInstance()
 
         // Check permissions first (quick check on main thread)
-        // Use new iOS 17+ API with fallback for older versions
-        #if swift(>=5.9)
-        if #available(iOS 17.0, *) {
-            let permission = AVAudioApplication.shared.recordPermission
-            if permission == .undetermined {
-                AVAudioApplication.requestRecordPermission { [weak self] granted in
-                    guard let self = self else { return }
-                    DispatchQueue.main.async {
-                        guard self.isCaptureStartupCurrent(startupID) else { return }
-                        if granted {
-                            // Continue the pending capture startup instead of re-entering
-                            // startRecording(), which is ignored while engineStatus == .starting.
-                            self.startRealRecording(startupID: startupID)
-                        } else {
-                            self.failCaptureStartup(startupID, message: "Microphone permission denied")
-                        }
-                    }
-                }
-                return
-            }
-            if permission == .denied {
-                Logger.audioEngine.error("Microphone permission denied")
-                failCaptureStartup(startupID, message: "Microphone permission denied")
-                return
-            }
-        } else {
-            if audioSession.recordPermission == .undetermined {
-                audioSession.requestRecordPermission { [weak self] granted in
-                    guard let self = self else { return }
-                    DispatchQueue.main.async {
-                        guard self.isCaptureStartupCurrent(startupID) else { return }
-                        if granted {
-                            self.startRealRecording(startupID: startupID)
-                        } else {
-                            self.failCaptureStartup(startupID, message: "Microphone permission denied")
-                        }
-                    }
-                }
-                return
-            }
-            if audioSession.recordPermission == .denied {
-                Logger.audioEngine.error("Microphone permission denied")
-                failCaptureStartup(startupID, message: "Microphone permission denied")
-                return
-            }
-        }
-        #else
-        if audioSession.recordPermission == .undetermined {
-            audioSession.requestRecordPermission { [weak self] granted in
+        let permission = AVAudioApplication.shared.recordPermission
+        if permission == .undetermined {
+            AVAudioApplication.requestRecordPermission { [weak self] granted in
                 guard let self = self else { return }
                 DispatchQueue.main.async {
                     guard self.isCaptureStartupCurrent(startupID) else { return }
                     if granted {
+                        // Continue the pending capture startup instead of re-entering
+                        // startRecording(), which is ignored while engineStatus == .starting.
                         self.startRealRecording(startupID: startupID)
                     } else {
                         self.failCaptureStartup(startupID, message: "Microphone permission denied")
@@ -1168,12 +1124,11 @@ class AudioEngine {
             }
             return
         }
-        if audioSession.recordPermission == .denied {
+        if permission == .denied {
             Logger.audioEngine.error("Microphone permission denied")
             failCaptureStartup(startupID, message: "Microphone permission denied")
             return
         }
-        #endif
 
         // Capture state needed for background work
         let isRecording = self.recording.isRecordingToFile

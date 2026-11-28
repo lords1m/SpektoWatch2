@@ -95,13 +95,10 @@ struct FerriteBlink: ViewModifier {
 /// (`FerriteDepth.swift`). Sheen and rim sit inside the glass content, so
 /// they morph with it; the shadow is cast by the static shape only.
 ///
-/// - iOS 26+: the system `.glassEffect`, optionally tinted with a line
-///   colour (accent glass), interactive, and tagged with a morph identity.
-/// - Earlier: `glass-fill` over a blur with a `glass-stroke` rim; tinted
-///   glass is a solid line fill with an ink edge. Increase Contrast swaps
-///   the rim for a `label` outline.
-/// - Reduce Transparency (any version): opaque `background` (or the line
-///   colour when tinted) with a `label` outline, no light or shadow.
+/// The system `.glassEffect`, optionally tinted with a line colour (accent
+/// glass), interactive, and tagged with a morph identity. Under Reduce
+/// Transparency: opaque `background` (or the line colour when tinted) with
+/// a `label` outline, no light or shadow.
 struct FerriteGlassSurface<S: InsettableShape>: ViewModifier {
     var shape: S
     var tint: FerriteLine? = nil
@@ -110,49 +107,27 @@ struct FerriteGlassSurface<S: InsettableShape>: ViewModifier {
     var namespace: Namespace.ID? = nil
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
         if reduceTransparency {
             content
                 .background(tint?.color ?? FerriteColor.background, in: shape)
                 .overlay(shape.strokeBorder(FerriteColor.label, lineWidth: FerriteStroke.hairline))
-        } else if #available(iOS 26.0, *) {
-            lit(content)
+        } else {
+            content
+                .background { FerriteSheen(shape: shape) }
+                .overlay { FerriteSpecularRim(shape: shape) }
                 .glassEffect(.regular.tint(tint?.color).interactive(interactive), in: shape)
                 .modifier(FerriteGlassIdentity(id: glassID, namespace: namespace))
                 .background { FerriteDropShadow(shape: shape, elevation: .floating) }
-        } else if let tint {
-            lit(content)
-                .background(tint.color, in: shape)
-                .overlay(shape.strokeBorder(FerriteColor.label, lineWidth: FerriteStroke.hairline))
-                .background { FerriteDropShadow(shape: shape, elevation: .floating) }
-        } else {
-            lit(content)
-                .background(.ultraThinMaterial, in: shape)
-                .background(FerriteGlass.fill, in: shape)
-                .overlay(shape.strokeBorder(rimColor, lineWidth: FerriteStroke.hairline))
-                .background { FerriteDropShadow(shape: shape, elevation: .floating) }
         }
-    }
-
-    /// Sheen under the content, specular rim and bevel over it.
-    private func lit(_ content: Content) -> some View {
-        content
-            .background { FerriteSheen(shape: shape) }
-            .overlay { FerriteSpecularRim(shape: shape) }
-    }
-
-    private var rimColor: Color {
-        contrast == .increased ? FerriteColor.label : FerriteGlass.stroke
     }
 }
 
-/// Glass that sits against a screen or sheet edge (dock, bottom bars). On
-/// iOS 26 its corners are concentric with the display — correct on every
-/// device, including iPhone Duo's outer display and iPad windows — never
-/// tighter than `minimumRadius`. Earlier versions use `minimumRadius` as a
-/// fixed radius. Lit and shadowed like `FerriteGlassSurface`.
+/// Glass that sits against a screen or sheet edge (dock, bottom bars). Its
+/// corners are concentric with the display — correct on every device,
+/// including iPhone Duo's outer display and iPad windows — never tighter
+/// than `minimumRadius`. Lit and shadowed like `FerriteGlassSurface`.
 struct FerriteEdgeGlassSurface: ViewModifier {
     var minimumRadius: CGFloat
     var interactive: Bool = false
@@ -160,37 +135,29 @@ struct FerriteEdgeGlassSurface: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            let shape = ConcentricRectangle(corners: .concentric(minimum: .fixed(minimumRadius)), isUniform: true)
-            if reduceTransparency {
-                content
-                    .background(FerriteColor.background, in: shape)
-                    .overlay {
-                        // ConcentricRectangle isn't insettable: a 2× stroke
-                        // clipped to the shape leaves a 1pt inner outline.
-                        shape.stroke(FerriteColor.label, lineWidth: FerriteStroke.hairline * 2)
-                            .clipShape(shape)
-                            .allowsHitTesting(false)
-                    }
-            } else {
-                content
-                    .background { FerriteSheen(shape: shape) }
-                    .overlay { FerriteSpecularRim(shape: shape) }
-                    .glassEffect(.regular.interactive(interactive), in: shape)
-                    .background { FerriteDropShadow(shape: shape, elevation: .floating) }
-            }
+        let shape = ConcentricRectangle(corners: .concentric(minimum: .fixed(minimumRadius)), isUniform: true)
+        if reduceTransparency {
+            content
+                .background(FerriteColor.background, in: shape)
+                .overlay {
+                    // ConcentricRectangle isn't insettable: a 2× stroke
+                    // clipped to the shape leaves a 1pt inner outline.
+                    shape.stroke(FerriteColor.label, lineWidth: FerriteStroke.hairline * 2)
+                        .clipShape(shape)
+                        .allowsHitTesting(false)
+                }
         } else {
-            content.modifier(FerriteGlassSurface(
-                shape: RoundedRectangle(cornerRadius: minimumRadius, style: .continuous),
-                interactive: interactive
-            ))
+            content
+                .background { FerriteSheen(shape: shape) }
+                .overlay { FerriteSpecularRim(shape: shape) }
+                .glassEffect(.regular.interactive(interactive), in: shape)
+                .background { FerriteDropShadow(shape: shape, elevation: .floating) }
         }
     }
 }
 
-/// Morph identity for glass inside a `FerriteGlassGroup` (iOS 26+). No-op
-/// when either the id or the namespace is missing.
-@available(iOS 26.0, *)
+/// Morph identity for glass inside a `FerriteGlassGroup`. No-op when either
+/// the id or the namespace is missing.
 private struct FerriteGlassIdentity: ViewModifier {
     var id: String?
     var namespace: Namespace.ID?
@@ -204,24 +171,19 @@ private struct FerriteGlassIdentity: ViewModifier {
     }
 }
 
-/// Merges separately laid-out glass shapes into one continuous piece of
-/// glass (iOS 26+); no visual change earlier.
+/// Merges separately laid-out glass shapes into one continuous piece of glass.
 private struct FerriteGlassUnion: ViewModifier {
     var id: String
     var namespace: Namespace.ID
 
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffectUnion(id: id, namespace: namespace)
-        } else {
-            content
-        }
+        content.glassEffectUnion(id: id, namespace: namespace)
     }
 }
 
 extension View {
-    /// Liquid glass for the floating navigation layer only. Never on cards,
-    /// canvases, rows or body text; never glass on glass.
+    /// Liquid glass for the floating navigation layer and Home Screen widget
+    /// cards. Never on canvases, rows or body text; never glass on glass.
     ///
     /// - Parameters:
     ///   - tint: a line colour for accent glass — at most one per bar.
