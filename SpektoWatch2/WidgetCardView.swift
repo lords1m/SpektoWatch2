@@ -109,10 +109,6 @@ struct WidgetCardView: View {
     /// A one-row tile is icon-sized: icon corner radius, tighter margins.
     private var isCompactHomeTile: Bool { homeHeight < 100 }
     private var homeContentInset: CGFloat { isCompactHomeTile ? 4 : 6 }
-    // Home header: 12 + 22 + 6 = 40pt used to sit above the chart; now 8 + 18 + 4 = 30pt.
-    private let homeHeaderHeight: CGFloat = 18
-    private let homeHeaderTopInset: CGFloat = 8
-    private let homeHeaderGap: CGFloat = 4
     private var homeCornerRadius: CGFloat {
         isCompactHomeTile ? FerriteRadius.homeIcon(homeHeight) : FerriteRadius.homeWidget
     }
@@ -120,16 +116,6 @@ struct WidgetCardView: View {
     private var homeWidgetBody: some View {
         let shape = RoundedRectangle(cornerRadius: homeCornerRadius, style: .continuous)
         return VStack(spacing: 0) {
-            if !hidesHeaderWhenIdle {
-                // Slim title line: just enough to carry the name + live value,
-                // not a bar of its own. Aligned with the chart's left edge so
-                // the title and the canvas read as one block.
-                cardHeader
-                    .frame(height: homeHeaderHeight)
-                    .padding(.horizontal, homeContentInset)
-                    .padding(.top, homeHeaderTopInset)
-                    .padding(.bottom, homeHeaderGap)
-            }
             // Content margins like iOS widgets, so the rounded corners
             // never clip a kernel's edge (meter bars, axis labels).
             renderWidgetContent()
@@ -138,7 +124,7 @@ struct WidgetCardView: View {
                 .clipShape(RoundedRectangle(cornerRadius: max(0, homeCornerRadius - homeContentInset), style: .continuous))
                 .padding(.horizontal, homeContentInset)
                 .padding(.bottom, homeContentInset)
-                .padding(.top, hidesHeaderWhenIdle ? homeContentInset : 0)
+                .padding(.top, homeContentInset)
         }
         .frame(height: homeHeight)
         .background(FerriteColor.surface, in: shape)
