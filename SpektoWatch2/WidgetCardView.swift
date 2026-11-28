@@ -41,6 +41,7 @@ struct WidgetCardView: View {
     @Environment(\.designAccent) private var accent
     @Environment(\.ferriteLine) private var ferriteLine
     @Environment(\.designNumerals) private var numerals
+    @Environment(\.designUseDarkCanvas) private var useDarkCanvas
     private let cornerRadius: CGFloat = Radius.card
     private let overlayTopInset: CGFloat = 46
 
@@ -108,31 +109,60 @@ struct WidgetCardView: View {
     private var homeHeight: CGFloat { heightOverride ?? widget.frameHeight }
     /// A one-row tile is icon-sized: icon corner radius, tighter margins.
     private var isCompactHomeTile: Bool { homeHeight < 100 }
-    private var homeContentInset: CGFloat { isCompactHomeTile ? 4 : 6 }
+    private var homeContentInset: CGFloat { isCompactHomeTile ? 4 : 10 }
     private var homeCornerRadius: CGFloat {
         isCompactHomeTile ? FerriteRadius.homeIcon(homeHeight) : FerriteRadius.homeWidget
+    }
+    /// Inner radius concentric with the card at the content inset.
+    private var homeInnerRadius: CGFloat { max(4, homeCornerRadius - homeContentInset) }
+
+    /// Kernels that draw on their own black ground (colormaps, scope) and
+    /// therefore sit in a recessed media panel instead of on bare glass.
+    private var isMediaKernel: Bool {
+        guard widget.displayStyle != .icon else { return false }
+        switch widget.type {
+        case .spectrogram, .waterfall: return true
+        default: return false
+        }
+    }
+
+    /// Plotting kernels that honour the dark-canvas preference.
+    private var isChartKernel: Bool {
+        switch widget.type {
+        case .levelHistory, .frequencyDisplay, .octaveBands: return true
+        default: return false
+        }
     }
 
     private var homeWidgetBody: some View {
         let shape = RoundedRectangle(cornerRadius: homeCornerRadius, style: .continuous)
+        let innerShape = RoundedRectangle(cornerRadius: homeInnerRadius, style: .continuous)
         return VStack(spacing: 0) {
-            // Content margins like iOS widgets, so the rounded corners
-            // never clip a kernel's edge (meter bars, axis labels).
-            renderWidgetContent()
-                .frame(maxWidth: .infinity)
-                .frame(maxHeight: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: max(0, homeCornerRadius - homeContentInset), style: .continuous))
-                .padding(.horizontal, homeContentInset)
-                .padding(.bottom, homeContentInset)
-                .padding(.top, homeContentInset)
+            // No title bar: the kernel fills the card. Content margins like
+            // iOS widgets, so the rounded corners never clip a kernel's edge
+            // (meter bars, axis labels).
+            Group {
+                if isMediaKernel {
+                    renderWidgetContent()
+                        .glassMediaPanel(cornerRadius: homeInnerRadius)
+                } else {
+                    renderWidgetContent()
+                        // The "dark chart canvas" preference is for charts;
+                        // value and control widgets stay clear on the glass.
+                        .environment(\.designUseDarkCanvas, isChartKernel && useDarkCanvas)
+                        .clipShape(innerShape)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(maxHeight: .infinity)
+            .padding(.horizontal, homeContentInset)
+            .padding(.bottom, homeContentInset)
+            .padding(.top, homeContentInset)
         }
         .frame(height: homeHeight)
-        .background(FerriteColor.surface, in: shape)
+        .environment(\.canvasOnGlass, true)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(FerriteColor.label, lineWidth: FerriteStroke.hairline))
-        // Lit rim + resting shadow, both from the static shape, so the live
-        // kernel inside never re-renders them.
-        .ferriteDepth(in: shape)
+        .ferriteGlass(in: shape)
         .contentShape(shape)
     }
 
@@ -237,6 +267,7 @@ struct WidgetCardView: View {
         .padding(.horizontal, 4)
     }
 
+    /// Home Screen header: tinted symbol, sentence-case title, live readout.
     private var headerTitle: String {
         // Single-value cards otherwise all read "EINZELWERT"; surfacing the
         // configured metric (LAF / LAEQ / LCPEAK …) is what tells the four
@@ -523,23 +554,25 @@ private struct CardMetaReader: View {
     var live: LiveAcousticState
     let numerals: NumeralStyle
     var dimmed: Bool = false
+    @Environment(\.canvasOnGlass) private var onGlass
 
     var body: some View {
         if let meta = metaText {
-            HStack(spacing: 3) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(meta.value)
-                    .font(.numerals(numerals, size: 11, weight: .semibold))
+                    .font(.numerals(numerals, size: onGlass ? 15 : 11, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(.primary)
+                    .contentTransition(.numericText())
                 if let unit = meta.unit {
                     Text(unit)
-                        .font(.numerals(numerals, size: 9))
-                        .foregroundStyle(.tertiary)
+                        .font(.system(size: onGlass ? 10 : 9, weight: .medium))
+                        .foregroundStyle(.secondary)
                 }
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(Capsule().fill(FerriteColor.canvas.opacity(0.7)))
+            .padding(.horizontal, onGlass ? 0 : 6)
+            .padding(.vertical, onGlass ? 0 : 2)
+            .background(Capsule().fill(onGlass ? .clear : FerriteColor.canvas.opacity(0.7)))
             .opacity(dimmed ? 0.35 : 1)
         }
     }

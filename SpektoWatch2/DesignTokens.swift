@@ -81,6 +81,7 @@ private struct DesignAccentKey: EnvironmentKey { static let defaultValue: Color 
 private struct DesignDensityKey: EnvironmentKey { static let defaultValue: Density = .standard }
 private struct DesignNumeralsKey: EnvironmentKey { static let defaultValue: NumeralStyle = .sans }
 private struct DesignUseDarkCanvasKey: EnvironmentKey { static let defaultValue: Bool = true }
+private struct CanvasOnGlassKey: EnvironmentKey { static let defaultValue: Bool = false }
 
 extension EnvironmentValues {
     var designAccent: Color {
@@ -99,6 +100,11 @@ extension EnvironmentValues {
     var designUseDarkCanvas: Bool {
         get { self[DesignUseDarkCanvasKey.self] }
         set { self[DesignUseDarkCanvasKey.self] = newValue }
+    }
+    /// Set by glass cards: theme-following kernel grounds turn clear so the glass shows through.
+    var canvasOnGlass: Bool {
+        get { self[CanvasOnGlassKey.self] }
+        set { self[CanvasOnGlassKey.self] = newValue }
     }
 }
 
@@ -211,14 +217,21 @@ extension Font {
 struct InnerCanvas: ViewModifier {
     var cornerRadius: CGFloat = Radius.kernel
     @Environment(\.designUseDarkCanvas) private var useDarkCanvas
+    @Environment(\.canvasOnGlass) private var onGlass
     @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         let dark = useDarkCanvas || colorScheme == .dark
         content
-            .background(dark ? FerriteColor.canvasDark : FerriteColor.canvas, in: shape)
+            .background(fill(dark: dark), in: shape)
             .clipShape(shape)
+    }
+
+    private func fill(dark: Bool) -> Color {
+        if useDarkCanvas { return FerriteColor.canvasDark }
+        if onGlass { return .clear }
+        return dark ? FerriteColor.canvasDark : FerriteColor.canvas
     }
 }
 

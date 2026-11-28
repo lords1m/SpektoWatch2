@@ -19,6 +19,11 @@ struct ModularDashboardView: View {
     /// `DashboardManager` (widget swap, persistence, observation fan-out);
     /// the manager follows once the page has settled.
     @State private var pageSelection: Int
+    /// Centre of the window of live (mounted) pages. Follows `pageSelection`
+    /// only once a swipe has settled: the paged TabView flips its selection
+    /// at the swipe's halfway point, and mounting/unmounting pages there
+    /// (widgets, Metal drawables) stalled the swipe mid-flight.
+    @State private var mountedCenter: Int
     @State private var pageCommitTask: Task<Void, Never>?
 
     /// `dashboardManager` is owned by the caller (ContentView's @State).
@@ -26,6 +31,7 @@ struct ModularDashboardView: View {
         _viewModel = State(initialValue: DashboardViewModel(dashboardManager: dashboardManager, audioEngine: audioEngine, connectivityManager: connectivityManager))
         self.dashboardManager = dashboardManager
         _pageSelection = State(initialValue: dashboardManager.activePresetIndex)
+        _mountedCenter = State(initialValue: dashboardManager.activePresetIndex)
     }
 
     var body: some View {
@@ -80,7 +86,10 @@ struct ModularDashboardView: View {
         .animation(.easeInOut(duration: 0.2), value: viewModel.widgetUndoToast?.id)
         .onChange(of: dashboardManager.activePresetIndex) { _, newIndex in
             // External navigation (Layouts sheet, load finished): follow it.
-            if pageSelection != newIndex { pageSelection = newIndex }
+            if pageSelection != newIndex {
+                mountedCenter = newIndex
+                pageSelection = newIndex
+            }
             syncActivePresetStorage()
         }
         .onChange(of: pageSelection) { _, newIndex in
@@ -153,10 +162,11 @@ struct ModularDashboardView: View {
                         // page — otherwise every off-screen preset's widgets
                         // stay subscribed and re-render on each 15 Hz audio
                         // publish. Far pages mount on demand.
-                        // Keyed on the pager's own selection, so the next
-                        // neighbour is mounted as soon as a page settles,
-                        // not after the manager has caught up.
-                        if abs(index - pageSelection) <= 1 {
+                        // Keyed on `mountedCenter` (moved once a swipe has
+                        // settled), never on the mid-swipe selection; the
+                        // selected page is always live so a fast double
+                        // swipe can't land on an empty page.
+                        if abs(index - mountedCenter) <= 1 || index == pageSelection {
                             page(
                                 widgets: dashboardManager.widgets(forPresetIndex: index),
                                 isActive: index == dashboardManager.activePresetIndex && index == pageSelection
@@ -220,6 +230,9 @@ struct ModularDashboardView: View {
                 onSelect: { index in
                     // Only the pager animates; the manager commits afterwards
                     // without an animation of its own.
+                    // A tap isn't mid-swipe: mount the target (and its
+                    // neighbours) first so it slides in already drawn.
+                    mountedCenter = index
                     withAnimation(reduceMotion ? nil : FerriteMotion.standard) {
                         pageSelection = index
                     }
@@ -247,15 +260,19 @@ struct ModularDashboardView: View {
     /// the preset's widgets.
     private func commitPageSelection(_ index: Int) {
         pageCommitTask?.cancel()
-        guard !dashboardManager.isCustomMode, dashboardManager.activePresetIndex != index else { return }
+        guard !dashboardManager.isCustomMode else { return }
         pageCommitTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(350))
-            guard !Task.isCancelled, pageSelection == index,
-                  dashboardManager.activePresetIndex != index else { return }
+            guard !Task.isCancelled, pageSelection == index else { return }
             var transaction = Transaction()
             transaction.disablesAnimations = true
             withTransaction(transaction) {
-                dashboardManager.setActivePresetIndex(index, feedback: false)
+                // Settled: move the live-page window, then let the manager
+                // follow. Both happen off-screen, after the motion.
+                mountedCenter = index
+                if dashboardManager.activePresetIndex != index {
+                    dashboardManager.setActivePresetIndex(index, feedback: false)
+                }
             }
         }
     }

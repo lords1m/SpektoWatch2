@@ -24,31 +24,41 @@ struct SpektralanalyseLaborWidget: View {
         }
     }
 
+    private var labTint: Color { AudioWidgetType.spektralanalyseLab.glassTint }
+
     var body: some View {
         VStack(spacing: 0) {
-            // Tab Bar
-            HStack(spacing: 0) {
+            // Tab bar: segmented capsule with a soft tinted selection.
+            HStack(spacing: 2) {
                 ForEach(LabTab.allCases, id: \.self) { tab in
                     Button {
                         withAnimation(.easeInOut(duration: 0.2)) {
                             selectedTab = tab
                         }
                     } label: {
-                        VStack(spacing: 2) {
+                        HStack(spacing: 4) {
                             Image(systemName: tab.icon)
-                                .font(.system(size: 14))
+                                .font(.system(size: 11, weight: .semibold))
                             Text(tab.rawValue)
-                                .font(.system(size: 9))
+                                .font(.system(size: 12, weight: .semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
-                        .foregroundStyle(selectedTab == tab ? accent : .secondary)
-                        .background(selectedTab == tab ? accent.opacity(0.12) : Color.clear)
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                        .foregroundStyle(selectedTab == tab ? labTint : .secondary)
+                        .background {
+                            if selectedTab == tab {
+                                Capsule().fill(labTint.opacity(0.16))
+                            }
+                        }
+                        .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .background(Color.black.opacity(0.25))
+            .padding(3)
+            .background(Capsule().fill(Color.primary.opacity(0.06)))
+            .padding(.bottom, 6)
 
             // Content
             ScrollView {
@@ -135,8 +145,7 @@ private struct ParametersTabView: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
-                    .background(Color(.systemGray6))
-                    .clipShape(.rect(cornerRadius: 8))
+                    .background(Capsule().fill(Color.primary.opacity(0.06)))
                 }
                 .buttonStyle(.plain)
             }
@@ -198,10 +207,10 @@ private struct ParametersTabView: View {
                     .font(.caption)
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
-            .tint(.secondary)
+            .buttonStyle(.glassWidget(.secondary))
         }
-        .padding(12)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 8)
         .onChange(of: fftConfig.windowFunction) { _, newValue in
             audioEngine.setWindowFunction(newValue)
         }
@@ -292,8 +301,7 @@ private struct ResolutionBadge: View {
         VStack(spacing: 2) {
             HStack(spacing: 2) {
                 Text(value)
-                    .font(.caption)
-                    .fontWeight(.bold)
+                    .font(.system(size: 15, weight: .bold).monospacedDigit())
                     .foregroundStyle(color)
                 if !unit.isEmpty {
                     Text(unit)
@@ -307,8 +315,7 @@ private struct ResolutionBadge: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
-        .background(color.opacity(0.1))
-        .clipShape(.rect(cornerRadius: 8))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(color.opacity(0.12)))
     }
 }
 

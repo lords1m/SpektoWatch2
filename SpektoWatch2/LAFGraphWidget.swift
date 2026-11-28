@@ -67,13 +67,7 @@ struct LevelHistoryWidget: View {
         .overlay(alignment: .topLeading) {
             // Leading inset clears the chart's y-axis gutter (36pt) so the
             // metric badge never collides with the top axis label ("110").
-            Text(metricLabel)
-                .font(.caption)
-                .foregroundStyle(.white)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 3)
-                .background(Color.black.opacity(0.5))
-                .clipShape(.rect(cornerRadius: 4))
+            GlassChip(text: metricLabel, tint: AudioWidgetType.levelHistory.glassTint)
                 .padding(.top, 6)
                 .padding(.leading, 40)
         }
@@ -91,23 +85,18 @@ struct LevelHistoryWidget: View {
                         Text(String(format: "%.1f phon", locale: .current, phon))
                         Text(String(format: "%.2f sone", locale: .current, sone))
                     }
-                    .font(.caption2)
-                    .foregroundStyle(.white)
-                    .padding(4)
-                    .background(Color.black.opacity(0.5))
-                    .clipShape(.rect(cornerRadius: 4))
+                    .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.06)))
+                    .padding(.top, 8)
                 }
 
-                Button { showFullscreen = true } label: {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.9))
-                        .frame(width: 28, height: 28)
-                        .background(Circle().fill(Color.black.opacity(0.5)))
-                        .overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 1))
-                }
+                MediaExpandButton(label: "Pegelverlauf vergrößern", onMedia: false) { showFullscreen = true }
             }
-            .padding(4)
+            .padding(.trailing, -4)
+            .padding(.top, -4)
         }
         .task(id: resolvedMetricKey) {
             await ObservationTrackingLoop.observeThrottled(minimumInterval: 0) {

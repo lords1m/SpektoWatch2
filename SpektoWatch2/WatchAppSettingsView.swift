@@ -197,8 +197,8 @@ struct WatchAppSettingsView: View {
                     .strokeBorder(FerriteColor.label, lineWidth: FerriteStroke.line))
                 .foregroundStyle(ferriteLine.onColor)
             }
-
             .disabled(!isWatchAppPaired)
+            .opacity(isWatchAppPaired ? 1 : 0.4)
 
             if !isWatchAppPaired {
                 Text("Keine Apple Watch mit SpektoWatch gekoppelt.")

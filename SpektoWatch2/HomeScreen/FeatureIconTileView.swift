@@ -20,33 +20,10 @@ struct FeatureIconTileView: View {
         }
     }
 
-    private var iconTint: Color {
-        switch widget.type {
-        case .recordings:         return FerriteStatus.recording
-        case .toneGenerator:      return FerriteStatus.info
-        case .settings:           return FerriteColor.labelSecondary
-        default:                  return accent
-        }
-    }
-
     var body: some View {
         VStack(spacing: 6) {
             ZStack(alignment: .topTrailing) {
-                // Ferrite tile: square, ink outline, ink symbol; the line
-                // colour appears only as the 6pt top bar fill.
-                Rectangle()
-                    .fill(FerriteColor.surface)
-                    .overlay(alignment: .top) {
-                        Rectangle().fill(iconTint).frame(height: FerriteStroke.bar)
-                    }
-                    .overlay(Rectangle().strokeBorder(FerriteColor.label, lineWidth: FerriteStroke.hairline))
-                    .frame(width: 44, height: 44)
-                    .overlay {
-                        Image(systemName: widget.type.sfSymbol)
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundStyle(FerriteColor.label)
-                            .offset(y: FerriteStroke.bar / 2)
-                    }
+                HomeIconGlyph(symbol: widget.type.sfSymbol, line: widget.type.homeIconLine, size: 44, vivid: true)
 
                 if let badgeText {
                     Text(badgeText)
@@ -54,7 +31,7 @@ struct FeatureIconTileView: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(StatusColor.badge))
+                        .background(Capsule().fill(FerriteStatus.recording))
                         .offset(x: 6, y: -4)
                 }
             }

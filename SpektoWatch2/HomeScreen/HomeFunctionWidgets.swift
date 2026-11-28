@@ -13,73 +13,82 @@ struct RecordingsHomeWidget: View {
         services.recordingManager.recordings
     }
 
+    private var tint: Color { AudioWidgetType.recordings.glassTint }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             if let latest = recordings.first {
                 HStack(spacing: 10) {
-                    if latest.assetKind == .measurement {
-                        Text(latest.laeqFast > -119 ? "\(Int(latest.laeqFast.rounded())) dB" : "— dB")
-                            .font(.readout(size: 11, weight: .semibold))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 5)
-                            .background(RoundedRectangle(cornerRadius: Radius.control).fill(accent.opacity(0.18)))
-                    } else {
-                        Image(systemName: "waveform")
-                            .foregroundStyle(.secondary)
+                    // Leading glyph: the measured level for measurements,
+                    // a waveform for plain audio.
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(tint.opacity(0.15))
+                        if latest.assetKind == .measurement {
+                            VStack(spacing: -2) {
+                                Text(latest.laeqFast > -119 ? "\(Int(latest.laeqFast.rounded()))" : "—")
+                                    .font(.system(size: 16, weight: .bold).monospacedDigit())
+                                Text("dB")
+                                    .font(.system(size: 9, weight: .semibold))
+                            }
+                            .foregroundStyle(tint)
+                        } else {
+                            Image(systemName: "waveform")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundStyle(tint)
+                        }
                     }
+                    .frame(width: 44, height: 44)
 
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(latest.name)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.system(size: 15, weight: .semibold))
                             .lineLimit(1)
                         Text("\(latest.formattedDate) · \(latest.formattedDuration)")
-                            .font(.caption2)
+                            .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
                 }
 
+                Spacer(minLength: 0)
+
                 HStack(spacing: 8) {
                     Button {
                         selectedRecording = latest
                     } label: {
-                        Label("Öffnen", systemImage: "play.circle")
-                            .font(.caption.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 7)
-                            .background(RoundedRectangle(cornerRadius: Radius.control).fill(accent.opacity(0.20)))
+                        Label("Öffnen", systemImage: "play.fill")
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.glassWidget(tint, prominent: true))
 
                     Button {
                         showRecordingsList = true
                     } label: {
-                        Label("Alle (\(recordings.count))", systemImage: "list.bullet")
-                            .font(.caption.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 7)
-                            .background(RoundedRectangle(cornerRadius: Radius.control).fill(Color.primary.opacity(0.08)))
+                        Label("Alle \(recordings.count)", systemImage: "list.bullet")
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.glassWidget(tint))
                 }
             } else {
-                HStack {
-                    Text("Keine Aufnahmen")
-                        .font(.caption)
+                Spacer(minLength: 0)
+                HStack(spacing: 10) {
+                    Image(systemName: "waveform.badge.mic")
+                        .font(.system(size: 20, weight: .semibold))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(tint)
+                    Text("Noch keine Aufnahmen")
+                        .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Liste") {
-                        showRecordingsList = true
-                    }
-                    .font(.caption.weight(.semibold))
-                    .buttonStyle(.bordered)
+                    Spacer(minLength: 0)
                 }
+                Spacer(minLength: 0)
+                Button("Liste öffnen") { showRecordingsList = true }
+                    .buttonStyle(.glassWidget(tint))
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .sheet(isPresented: $showRecordingsList) {
             RecordingsListView()
                 .environment(services)
@@ -111,15 +120,20 @@ struct SettingsQuickWidget: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Label(activeSourceLabel, systemImage: audioEngine.activeMicrophoneSource == .appleWatch ? "applewatch" : "iphone")
-                    .font(.caption.weight(.semibold))
-                Spacer()
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                GlassChip(
+                    text: activeSourceLabel,
+                    symbol: audioEngine.activeMicrophoneSource == .appleWatch ? "applewatch" : "iphone",
+                    tint: .primary
+                )
+                Spacer(minLength: 4)
                 Text(String(format: "Kal. %+.1f dB", audioEngine.calibrationOffset))
-                    .font(.readout(size: 11))
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
                     .foregroundStyle(.secondary)
             }
+
+            Spacer(minLength: 0)
 
             HStack(spacing: 8) {
                 Picker("Bewertung", selection: Binding(
@@ -138,18 +152,19 @@ struct SettingsQuickWidget: View {
                     showSettings = true
                 } label: {
                     Image(systemName: "gearshape.fill")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(FerriteColor.label)
-                        .frame(width: 36, height: 32)
-                        .background(RoundedRectangle(cornerRadius: Radius.control).fill(accent.opacity(0.16)))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 44, height: 36)
+                        .background(Capsule().fill(Color.primary.opacity(0.08)))
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Einstellungen öffnen")
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .sheet(isPresented: $showSettings) {
             SettingsRootView(
                 selectedMicrophoneSource: $selectedSource,

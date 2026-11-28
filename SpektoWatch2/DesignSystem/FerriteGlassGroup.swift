@@ -5,7 +5,7 @@ import SwiftUI
 /// `ferriteGlass(id:namespace:)` morphs between states when changed inside
 /// an animation. One container per bar cluster (top bar, bottom stack) —
 /// glass can't sample other glass, so siblings outside a container look
-/// like separate stickers. On iOS 18–25 the content is laid out unchanged.
+/// like separate stickers.
 struct FerriteGlassGroup<Content: View>: View {
     var spacing: CGFloat?
     var content: Content
@@ -16,11 +16,7 @@ struct FerriteGlassGroup<Content: View>: View {
     }
 
     var body: some View {
-        if #available(iOS 26.0, *) {
-            GlassEffectContainer(spacing: spacing) {
-                content
-            }
-        } else {
+        GlassEffectContainer(spacing: spacing) {
             content
         }
     }

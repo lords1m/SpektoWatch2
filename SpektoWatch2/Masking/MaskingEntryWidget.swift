@@ -14,38 +14,32 @@ struct MaskingEntryWidget: View {
     var body: some View {
         Button(action: { showSheet = true }) {
             VStack(alignment: .leading, spacing: 0) {
-                // Header row
-                HStack(alignment: .center) {
-                    Text("MASKING")
-                        .font(.readout(size: 8, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    stateIndicator
-                }
-                .padding(.horizontal, 12)
-                .padding(.top, 10)
-
                 // Mini spectrum (always rendered; dim grid until data arrives)
                 MaskingSpectrumView(
                     triggerBands: engine.currentTriggerSpectrum?.netBands,
                     suggestion: activeSuggestion
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
+                .padding(.horizontal, 4)
+                .padding(.bottom, 6)
 
-                // Footer readout
-                HStack {
-                    stateReadout
+                // Footer: state dot + readout in a soft capsule (the card
+                // header already names the widget).
+                HStack(spacing: 8) {
+                    HStack(spacing: 6) {
+                        stateIndicator
+                        stateReadout
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(Color.primary.opacity(0.06)))
                     Spacer()
                     if engine.previewPlayer.isPlaying {
-                        Text("▶ AKTIV")
-                            .font(.readout(size: 8, weight: .semibold))
-                            .foregroundStyle(.green)
+                        GlassChip(text: "Aktiv", symbol: "play.fill", tint: .green)
                     }
                 }
-                .padding(.horizontal, 12)
-                .padding(.bottom, 10)
+                .padding(.horizontal, 4)
+                .padding(.bottom, 4)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .innerCanvas(cornerRadius: 0)
@@ -82,7 +76,7 @@ struct MaskingEntryWidget: View {
     private var dotColor: Color {
         if engine.previewPlayer.isPlaying { return .green }
         switch engine.state {
-        case .idle:                        return Color.white.opacity(0.2)
+        case .idle:                        return Color.primary.opacity(0.25)
         case .calibratingAmbient:          return .orange
         case .waitingForTrigger, .marking: return Color(red: 0.0, green: 0.85, blue: 1.0)
         case .ready:                       return Color(red: 1.0, green: 0.80, blue: 0.30)
@@ -111,7 +105,7 @@ struct MaskingEntryWidget: View {
                     .foregroundStyle(Color(red: 1.0, green: 0.80, blue: 0.30))
             }
         }
-        .font(.readout(size: 9, weight: .medium))
+        .font(.system(size: 11, weight: .semibold).monospacedDigit())
     }
 
     private func maskerCode(_ type: MaskerType) -> String {

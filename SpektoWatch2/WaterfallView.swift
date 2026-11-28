@@ -1529,17 +1529,9 @@ struct WaterfallWidget: View {
                 .accessibilityLabel("Wasserfall")
                 .accessibilityHint("Doppeltippen setzt die Ansicht zurück. In 2D-Ansicht Einzeltipp für Messwerte.")
 
-            Button { showFullscreen = true } label: {
-                Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(Color.black.opacity(0.5)))
-                    .overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 1))
-            }
-            .padding(8)
-            .accessibilityLabel("Wasserfall vergrößern")
-            .accessibilityIdentifier("waterfallExpandButton")
+            MediaExpandButton(label: "Wasserfall vergrößern") { showFullscreen = true }
+                .padding(2)
+                .accessibilityIdentifier("waterfallExpandButton")
         }
         .innerCanvas(cornerRadius: 0)
         .fullScreenCover(isPresented: $showFullscreen) {
