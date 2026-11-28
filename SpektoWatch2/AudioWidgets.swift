@@ -97,23 +97,23 @@ struct FrequencySpectrumWidget: View {
             if WidgetSettings.spectrumShowLeq(settings), bandMode != .continuous {
                 HStack(spacing: 10) {
                     HStack(spacing: 4) {
-                        RoundedRectangle(cornerRadius: 1)
+                        Capsule()
                             .fill(ScientificChartPalette.series)
-                            .frame(width: 10, height: 6)
-                        Text("Spektrum").font(.system(size: 9))
+                            .frame(width: 10, height: 5)
+                        Text("Spektrum")
                     }
                     HStack(spacing: 4) {
-                        Rectangle()
+                        Capsule()
                             .fill(ScientificChartPalette.secondarySeries)
                             .frame(width: 10, height: 2)
-                        Text("Leq").font(.system(size: 9))
+                        Text("Leq")
                     }
                 }
+                .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3)
-                // Sits on the chart (content layer): a solid fill, not material.
-                .background(Capsule().fill(FerriteColor.surfaceSunken))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(Color.primary.opacity(0.06)))
                 .padding(6)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Legende: grün Spektrum, orange Leq")
@@ -168,7 +168,7 @@ private struct SpectrumBandChartView: View {
             let height = size.height
 
             if bands.isEmpty || bands.allSatisfy({ $0 <= -100 }) {
-                let text = Text("Warte auf Audio...").font(.caption).foregroundStyle(.gray)
+                let text = Text("Warte auf Audio …").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
                 context.draw(text, at: CGPoint(x: size.width/2, y: size.height/2))
                 return
             }
@@ -186,7 +186,8 @@ private struct SpectrumBandChartView: View {
 
             let minDB: Double = min(yMinDB, yMaxDB - 5)
             let maxDB: Double = max(yMaxDB, yMinDB + 5)
-            let majorTicks = ScientificAxis.majorTicks(min: minDB, max: maxDB, targetTicks: 9)
+            // One labelled tick per ~26pt so small widgets don't stack labels.
+                    let majorTicks = ScientificAxis.majorTicks(min: minDB, max: maxDB, targetTicks: max(3, min(9, Int(chartRect.height / 26))))
             let minorTicks = ScientificAxis.minorTicks(major: majorTicks, subdivisions: 2)
 
             if showGrid {
@@ -206,7 +207,7 @@ private struct SpectrumBandChartView: View {
                     path.addLine(to: CGPoint(x: chartRect.maxX, y: y))
                     context.stroke(path, with: .color(ScientificChartPalette.gridMajor), lineWidth: 0.7)
                     context.draw(
-                        Text("\(Int(tick))").font(.readout(size: 8, weight: .regular)).foregroundStyle(ScientificChartPalette.axis),
+                        Text("\(Int(tick))").font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
                         at: CGPoint(x: chartRect.minX - 14, y: y)
                     )
                 }
@@ -215,7 +216,7 @@ private struct SpectrumBandChartView: View {
                     let yNorm = ScientificAxis.normalized(tick, min: minDB, max: maxDB)
                     let y = chartRect.maxY - CGFloat(yNorm) * chartRect.height
                     context.draw(
-                        Text("\(Int(tick))").font(.readout(size: 8, weight: .regular)).foregroundStyle(ScientificChartPalette.axis),
+                        Text("\(Int(tick))").font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
                         at: CGPoint(x: chartRect.minX - 14, y: y)
                     )
                 }
@@ -229,7 +230,17 @@ private struct SpectrumBandChartView: View {
                     let y = chartRect.maxY - max(0, min(1, normalized)) * chartRect.height
                     if i == 0 { linePath.move(to: CGPoint(x: x, y: y)) } else { linePath.addLine(to: CGPoint(x: x, y: y)) }
                 }
-                context.stroke(linePath, with: .color(ScientificChartPalette.series), lineWidth: 1.8)
+                var fillPath = linePath
+                fillPath.addLine(to: CGPoint(x: chartRect.maxX, y: chartRect.maxY))
+                fillPath.addLine(to: CGPoint(x: chartRect.minX, y: chartRect.maxY))
+                fillPath.closeSubpath()
+                context.fill(fillPath, with: .linearGradient(
+                    Gradient(colors: [ScientificChartPalette.series.opacity(0.35), ScientificChartPalette.series.opacity(0.02)]),
+                    startPoint: CGPoint(x: 0, y: chartRect.minY),
+                    endPoint: CGPoint(x: 0, y: chartRect.maxY)
+                ))
+                context.stroke(linePath, with: .color(ScientificChartPalette.series),
+                               style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
             } else {
                 let barCount = bands.count
                 let barWidth = chartRect.width / CGFloat(max(barCount, 1))
@@ -246,7 +257,17 @@ private struct SpectrumBandChartView: View {
                         width: max(0, barWidth - barGap),
                         height: barHeight
                     )
-                    context.fill(Path(barRect), with: .color(ScientificChartPalette.series.opacity(0.85)))
+                    // Rounded-top bars with a soft vertical fade: reads as a
+                    // modern bar chart on glass rather than a block histogram.
+                    let radius = min(barRect.width / 2, 3)
+                    context.fill(
+                        Path(roundedRect: barRect, cornerRadii: RectangleCornerRadii(topLeading: radius, topTrailing: radius)),
+                        with: .linearGradient(
+                            Gradient(colors: [ScientificChartPalette.series, ScientificChartPalette.series.opacity(0.35)]),
+                            startPoint: CGPoint(x: 0, y: chartRect.minY),
+                            endPoint: CGPoint(x: 0, y: chartRect.maxY)
+                        )
+                    )
                     if showLeqOverlay, i < leqValues.count {
                         let leqNorm = CGFloat(ScientificAxis.normalized(Double(leqValues[i]), min: minDB, max: maxDB))
                         let leqClamped = max(0, min(1, leqNorm))
@@ -259,20 +280,20 @@ private struct SpectrumBandChartView: View {
                 }
             }
 
+            // Baseline only: on glass a full L-frame reads as a form field.
             var axisPath = Path()
-            axisPath.move(to: CGPoint(x: chartRect.minX, y: chartRect.minY))
-            axisPath.addLine(to: CGPoint(x: chartRect.minX, y: chartRect.maxY))
+            axisPath.move(to: CGPoint(x: chartRect.minX, y: chartRect.maxY))
             axisPath.addLine(to: CGPoint(x: chartRect.maxX, y: chartRect.maxY))
-            context.stroke(axisPath, with: .color(ScientificChartPalette.axis), lineWidth: 1.0)
+            context.stroke(axisPath, with: .color(ScientificChartPalette.gridMajor), lineWidth: 1.0)
 
             if mode == .continuous {
                 context.draw(
-                    Text(formatHz(frequencies.first ?? 0)).font(.readout(size: 8, weight: .regular)).foregroundStyle(ScientificChartPalette.axis),
+                    Text(formatHz(frequencies.first ?? 0)).font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
                     at: CGPoint(x: chartRect.minX, y: height - bottomPadding / 2),
                     anchor: .leading
                 )
                 context.draw(
-                    Text(formatHz(frequencies.last ?? 0)).font(.readout(size: 8, weight: .regular)).foregroundStyle(ScientificChartPalette.axis),
+                    Text(formatHz(frequencies.last ?? 0)).font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
                     at: CGPoint(x: chartRect.maxX, y: height - bottomPadding / 2),
                     anchor: .trailing
                 )
@@ -281,7 +302,7 @@ private struct SpectrumBandChartView: View {
                 for i in stride(from: 0, to: bandData.labels.count, by: max(1, bandData.labelStride)) {
                     let x = chartRect.minX + CGFloat(i) * barWidth + barWidth / 2
                     context.draw(
-                        Text(bandData.labels[i]).font(.readout(size: 8, weight: .regular)).foregroundStyle(ScientificChartPalette.axis),
+                        Text(bandData.labels[i]).font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
                         at: CGPoint(x: x, y: height - bottomPadding / 2)
                     )
                 }
@@ -454,8 +475,6 @@ struct LevelMeterWidget: View {
                 horizontalMeterBody(level: level, peak: peak, minDB: minDB, maxDB: maxDB)
             }
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .innerCanvas(cornerRadius: 0)
     }
@@ -465,31 +484,32 @@ struct LevelMeterWidget: View {
     private func levelText(_ level: Float, minDB: Float) -> String {
         level.isFinite && level > minDB ? String(format: "%.1f", locale: .current, level) : "—"
     }
-    private func levelColor(_ level: Float, minDB: Float) -> Color {
-        level > minDB ? MeterZone.color(for: level, low: zoneLow, high: zoneHigh) : .secondary
-    }
 
     @ViewBuilder
     private func horizontalMeterBody(level: Float, peak: Float, minDB: Float, maxDB: Float) -> some View {
-        VStack(spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
+        VStack(alignment: .leading, spacing: 8) {
+            meterTitle
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(levelText(level, minDB: minDB))
-                    .font(.numerals(numerals, size: 30, weight: .semibold))
+                    .font(.numerals(numerals, size: 38, weight: .bold))
                     .monospacedDigit()
-                    .foregroundStyle(levelColor(level, minDB: minDB))
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
+                    .contentTransition(.numericText())
                 Text(weightingLabel)
-                    .font(.readout(size: 11))
-                    .foregroundStyle(.tertiary)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
             }
 
-            SegmentedLevelBar(
+            Spacer(minLength: 0)
+
+            GlassLevelBar(
                 value: level, peak: peak, minDB: minDB, maxDB: maxDB,
                 zoneLow: zoneLow, zoneHigh: zoneHigh, showPeak: showPeak, axis: .horizontal
             )
-            .frame(maxHeight: .infinity)
+            .frame(height: 12)
 
             scaleRow(minDB: minDB, maxDB: maxDB, peakDB: showPeak ? peak : nil)
 
@@ -501,61 +521,79 @@ struct LevelMeterWidget: View {
                 }
             }
         }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
     }
 
     @ViewBuilder
     private func verticalMeterBody(level: Float, peak: Float, minDB: Float, maxDB: Float) -> some View {
-        HStack(spacing: 12) {
-            // Narrow bar column — the segments carry the reading; number + stats sit beside.
-            SegmentedLevelBar(
+        HStack(spacing: 14) {
+            GlassLevelBar(
                 value: level, peak: peak, minDB: minDB, maxDB: maxDB,
                 zoneLow: zoneLow, zoneHigh: zoneHigh, showPeak: showPeak, axis: .vertical
             )
-            .frame(width: 24)
+            .frame(width: 14)
 
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
+            VStack(alignment: .leading, spacing: 4) {
+                meterTitle
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(levelText(level, minDB: minDB))
-                        .font(.numerals(numerals, size: 28, weight: .semibold))
+                        .font(.numerals(numerals, size: 34, weight: .bold))
                         .monospacedDigit()
-                        .foregroundStyle(levelColor(level, minDB: minDB))
+                        .foregroundStyle(.primary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
+                        .contentTransition(.numericText())
                     Text(weightingLabel)
-                        .font(.readout(size: 10))
-                        .foregroundStyle(.tertiary)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
                 }
+                Spacer(minLength: 2)
                 // Compact label-left / value-right rows so a few stats fit
                 // without clipping even in a short widget.
                 ForEach(statKeys, id: \.self) { key in
                     HStack(spacing: 4) {
                         Text(WidgetSettings.levelMeterStatLabel(key))
-                            .font(.readout(size: 10))
+                            .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(.secondary)
                         Spacer(minLength: 2)
                         Text(statValue(key))
-                            .font(.readout(size: 14, weight: .medium))
+                            .font(.numerals(numerals, size: 15, weight: .semibold))
+                            .monospacedDigit()
                             .foregroundStyle(statColor(key))
                     }
                 }
-                Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+    }
+
+    /// Designation of the meter: the widget no longer shows a header when
+    /// idle, so the kernel carries its own tinted title.
+    private var meterTitle: some View {
+        Label("Pegel", systemImage: AudioWidgetType.levelMeter.sfSymbol)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(AudioWidgetType.levelMeter.glassTint)
+            .labelStyle(.titleAndIcon)
+            .lineLimit(1)
     }
 
     private func statTile(_ key: String) -> some View {
-        VStack(spacing: 1) {
+        VStack(alignment: .leading, spacing: 1) {
             Text(WidgetSettings.levelMeterStatLabel(key))
-                .font(.readout(size: 10))
+                .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.secondary)
             Text(statValue(key))
-                .font(.readout(size: 15, weight: .medium))
+                .font(.numerals(numerals, size: 16, weight: .semibold))
+                .monospacedDigit()
                 .foregroundStyle(statColor(key))
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: Radius.control).fill(Color.primary.opacity(0.05)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.06)))
     }
 
     /// Max/Peak share the amber peak-hold accent so the readouts tie back to
@@ -571,75 +609,20 @@ struct LevelMeterWidget: View {
 
     private func scaleRow(minDB: Float, maxDB: Float, peakDB: Float?) -> some View {
         HStack(spacing: 0) {
-            Text("\(Int(minDB))").font(.readout(size: 10)).foregroundStyle(.tertiary)
+            Text("\(Int(minDB))")
             Spacer()
-            Text("\(Int((minDB + maxDB) / 2))").font(.readout(size: 10)).foregroundStyle(.tertiary)
+            Text("\(Int((minDB + maxDB) / 2))")
             Spacer()
-            Text("\(Int(maxDB))").font(.readout(size: 10)).foregroundStyle(.tertiary)
-            Text(weightingLabel)
-                .font(.readout(size: 10, weight: .medium))
-                .foregroundStyle(.secondary)
-                .padding(.leading, 4)
+            Text("\(Int(maxDB))")
             if let peakDB, peakDB > minDB {
                 Spacer(minLength: 8)
                 Text(String(format: "Spitze %.0f", peakDB))
-                    .font(.readout(size: 10, weight: .medium))
+                    .fontWeight(.semibold)
                     .foregroundStyle(ScientificChartPalette.secondarySeries)
             }
         }
-    }
-}
-
-/// Segmented (LED-ladder) level bar shared by both orientations. Each segment
-/// maps to a dB value and is colored by the configurable zone thresholds;
-/// segments above the current level are dimmed. The peak-hold segment stays
-/// lit (dimmer) at the highest recent level. Snaps per segment — no fill
-/// animation — for the classic LED-meter feel.
-private struct SegmentedLevelBar: View {
-    let value: Float
-    let peak: Float
-    let minDB: Float
-    let maxDB: Float
-    let zoneLow: Float
-    let zoneHigh: Float
-    let showPeak: Bool
-    let axis: Axis
-
-    var body: some View {
-        Canvas { ctx, size in
-            let span = max(maxDB - minDB, 1)
-            let horizontal = axis == .horizontal
-            let length = horizontal ? size.width : size.height
-            let thickness = horizontal ? size.height : size.width
-            guard length > 4, thickness > 0 else { return }
-
-            let targetSegment: CGFloat = horizontal ? 9 : 8   // px per segment incl. gap
-            let n = max(6, Int(length / targetSegment))
-            let gap: CGFloat = 2
-            let segLen = max(1, (length - CGFloat(n - 1) * gap) / CGFloat(n))
-
-            let valFrac = max(0, min(1, CGFloat((value - minDB) / span)))
-            let peakFrac = max(0, min(1, CGFloat((peak - minDB) / span)))
-            let litCount = Int((valFrac * CGFloat(n)).rounded())
-            let peakIdx = showPeak ? Int((peakFrac * CGFloat(n)).rounded()) - 1 : -1
-
-            for i in 0..<n {
-                let segDB = minDB + (Float(i) + 0.5) / Float(n) * span
-                let zoneColor = MeterZone.color(for: segDB, low: zoneLow, high: zoneHigh)
-                let lit = i < litCount
-                let isPeak = i == peakIdx
-                let opacity: Double = lit ? 1.0 : (isPeak ? 0.85 : 0.10)
-                let fill = (lit || isPeak) ? zoneColor : Color.primary
-                let off = CGFloat(i) * (segLen + gap)
-                let rect = horizontal
-                    ? CGRect(x: off, y: 0, width: segLen, height: thickness)
-                    : CGRect(x: 0, y: size.height - off - segLen, width: thickness, height: segLen)
-                ctx.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(fill.opacity(opacity)))
-            }
-        }
-        .accessibilityElement()
-        .accessibilityLabel("Pegel")
-        .accessibilityValue(String(format: "%.0f dB", value))
+        .font(.system(size: 10, weight: .medium).monospacedDigit())
+        .foregroundStyle(.tertiary)
     }
 }
 
@@ -715,57 +698,58 @@ struct PhaseMeterWidget: View {
     private var stereoContent: some View {
         HStack(spacing: 16) {
             // Correlation bar
-            VStack(spacing: 4) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text("Korrelation")
-                    .font(.caption)
-                    .foregroundStyle(.gray)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+
+                Text(String(format: "%+.2f", locale: .current, live.currentStereoPhase))
+                    .font(.system(size: 30, weight: .bold).monospacedDigit())
+                    .foregroundStyle(.primary)
+                    .contentTransition(.numericText())
 
                 GeometryReader { geo in
                     let w = geo.size.width
                     let h = geo.size.height
                     let phase = live.currentStereoPhase
 
-                    // Gradient background: red (–1, out of phase) → green (+1, mono/in phase)
-                    Rectangle()
+                    // Track: red (–1, out of phase) → green (+1, mono/in phase)
+                    Capsule()
                         .fill(LinearGradient(
                             colors: [.red, .yellow, .green],
                             startPoint: .leading,
                             endPoint: .trailing
-                        ))
-                        .opacity(0.3)
-                        .clipShape(.rect(cornerRadius: 4))
+                        ).opacity(0.35))
 
                     // Center marker
-                    Rectangle()
-                        .fill(Color.white.opacity(0.4))
-                        .frame(width: 1, height: h)
+                    Capsule()
+                        .fill(Color.primary.opacity(0.35))
+                        .frame(width: 2, height: h)
                         .position(x: w / 2, y: h / 2)
 
                     // Needle
                     let x = (CGFloat(phase) + 1.0) / 2.0 * w
                     Circle()
-                        .fill(indicatorColor(phase: phase))
-                        .frame(width: 12, height: 12)
-                        .position(x: x, y: h / 2)
-                        .shadow(color: indicatorColor(phase: phase).opacity(0.6), radius: 4)
+                        .fill(.white)
+                        .overlay(Circle().fill(indicatorColor(phase: phase)).padding(3))
+                        .frame(width: h + 6, height: h + 6)
+                        .shadow(color: indicatorColor(phase: phase).opacity(0.5), radius: 4)
+                        .position(x: min(max(x, h / 2), w - h / 2), y: h / 2)
                 }
-                .frame(height: 28)
+                .frame(height: 12)
 
                 HStack {
-                    Text("−1").font(.caption2)
+                    Text("−1")
                     Spacer()
-                    Text("0").font(.caption2)
+                    Text("0")
                     Spacer()
-                    Text("+1").font(.caption2)
+                    Text("+1")
                 }
-                .foregroundStyle(.gray)
-
-                // Numeric readout
-                Text(String(format: "%.2f", locale: .current, live.currentStereoPhase))
-                    .font(.system(.body, design: .monospaced))
-                    .foregroundStyle(indicatorColor(phase: live.currentStereoPhase))
+                .font(.system(size: 10, weight: .medium).monospacedDigit())
+                .foregroundStyle(.tertiary)
             }
-            .padding()
+            .padding(.leading, 8)
+            .padding(.vertical, 8)
 
             // Correlation ellipse (phase-scope approximation)
             Canvas { context, size in
@@ -776,7 +760,7 @@ struct PhaseMeterWidget: View {
                 context.stroke(
                     Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius,
                                            width: radius * 2, height: radius * 2)),
-                    with: .color(.gray.opacity(0.3))
+                    with: .color(.primary.opacity(0.15))
                 )
 
                 // 45° reference lines (L and R axes of a real goniometer)
@@ -784,12 +768,12 @@ struct PhaseMeterWidget: View {
                 var lAxis = Path()
                 lAxis.move(to: CGPoint(x: center.x - d * 0.707, y: center.y + d * 0.707))
                 lAxis.addLine(to: CGPoint(x: center.x + d * 0.707, y: center.y - d * 0.707))
-                context.stroke(lAxis, with: .color(.gray.opacity(0.2)), lineWidth: 1)
+                context.stroke(lAxis, with: .color(.primary.opacity(0.1)), lineWidth: 1)
 
                 var rAxis = Path()
                 rAxis.move(to: CGPoint(x: center.x + d * 0.707, y: center.y + d * 0.707))
                 rAxis.addLine(to: CGPoint(x: center.x - d * 0.707, y: center.y - d * 0.707))
-                context.stroke(rAxis, with: .color(.gray.opacity(0.2)), lineWidth: 1)
+                context.stroke(rAxis, with: .color(.primary.opacity(0.1)), lineWidth: 1)
 
                 // Phase ellipse:
                 // +1 (mono/in-phase)  → tall vertical line
@@ -804,7 +788,8 @@ struct PhaseMeterWidget: View {
                     let ellipseRect = CGRect(x: center.x - ew, y: center.y - eh,
                                             width: ew * 2, height: eh * 2)
                     context.stroke(Path(ellipseIn: ellipseRect),
-                                   with: .color(.green), lineWidth: 2)
+                                   with: .color(indicatorColor(phase: live.currentStereoPhase)),
+                                   style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                 }
             }
             .frame(width: 110)
@@ -814,18 +799,22 @@ struct PhaseMeterWidget: View {
     // MARK: Mono placeholder
 
     private var monoPlaceholder: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "mic.slash")
-                .font(.title2)
-                .foregroundStyle(.gray)
+        VStack(spacing: 6) {
+            Image(systemName: "mic.slash.fill")
+                .font(.system(size: 22, weight: .semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(AudioWidgetType.phaseMeter.glassTint)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(AudioWidgetType.phaseMeter.glassTint.opacity(0.15)))
             Text("Kein Stereo-Signal")
-                .font(.caption)
-                .foregroundStyle(.gray)
-            Text("Stereo-Mikrofon in den\nEinstellungen aktivieren")
-                .font(.caption2)
-                .foregroundStyle(.gray.opacity(0.7))
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.primary)
+            Text("Stereo-Mikrofon in den Einstellungen aktivieren")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
+        .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

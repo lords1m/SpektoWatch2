@@ -748,7 +748,9 @@ struct ToneGeneratorWidget: View {
                     isPlaying: toneGenerator.isPlaying
                 )
                 .frame(maxWidth: .infinity)
-                .frame(height: minOscilloscopeHeight)
+                // Grows into spare height on tall widgets instead of
+                // leaving an empty band under the controls.
+                .frame(minHeight: minOscilloscopeHeight, maxHeight: .infinity)
                 .gesture(
                     MagnificationGesture()
                         .onEnded { scale in
@@ -758,29 +760,19 @@ struct ToneGeneratorWidget: View {
                         }
                 )
 
-                Button(action: { showFullscreenOscilloscope = true }) {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.9))
-                        .frame(width: 28, height: 28)
-                        .background(Circle().fill(Color.black.opacity(0.5)))
-                        .overlay(
-                            Circle()
-                                .stroke(Color.white.opacity(0.2), lineWidth: 1)
-                        )
-                }
-                .padding(8)
-                .accessibilityLabel("Wellenansicht vergrößern")
+                MediaExpandButton(label: "Wellenansicht vergrößern") { showFullscreenOscilloscope = true }
+                    .padding(2)
             }
 
             // Frequency Display — value and unit are a single typographic unit:
             // big mono number + small unit ("Hz" / "kHz"), no stray "k Hz" split.
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(frequencyValueText)
-                    .font(.readout(size: 24, weight: .bold))
-                    .foregroundStyle(toneGenerator.isPlaying ? .green : .primary)
+                    .font(.system(size: 30, weight: .bold).monospacedDigit())
+                    .foregroundStyle(toneGenerator.isPlaying ? toneTint : .primary)
+                    .contentTransition(.numericText())
                 Text(frequencyUnitText)
-                    .font(.subheadline)
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.secondary)
             }
 
@@ -801,7 +793,7 @@ struct ToneGeneratorWidget: View {
                         ),
                         in: log10(20)...log10(20000)
                     )
-                    .tint(toneGenerator.isPlaying ? .green : accent)
+                    .tint(toneTint)
 
                     HStack {
                         Text("20")
@@ -831,12 +823,9 @@ struct ToneGeneratorWidget: View {
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 8)
                                     .frame(minWidth: 40, minHeight: 32)
-                                    .background(isSelected ? ferriteLine.color : FerriteColor.surfaceSunken,
-                                                in: RoundedRectangle(cornerRadius: FerriteRadius.tile, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: FerriteRadius.tile, style: .continuous)
-                                        .strokeBorder(isSelected ? FerriteColor.label : .clear, lineWidth: FerriteStroke.hairline))
-                                    .foregroundStyle(isSelected ? ferriteLine.onColor : FerriteColor.label)
-                                    .contentShape(Rectangle())
+                                    .background(Capsule().fill(isSelected ? AnyShapeStyle(toneTint) : AnyShapeStyle(Color.primary.opacity(0.07))))
+                                    .foregroundStyle(isSelected ? Color.white : Color.primary)
+                                    .contentShape(Capsule())
                             }
                             .accessibilityLabel("\(preset.0) Hertz")
                         }
@@ -919,7 +908,7 @@ struct ToneGeneratorWidget: View {
                         ),
                         in: 0...1
                     )
-                    .tint(accent)
+                    .tint(toneTint)
                     .frame(width: 80)
                     .accessibilityLabel("Lautstärke")
                     Image(systemName: "speaker.wave.3.fill")
@@ -932,17 +921,11 @@ struct ToneGeneratorWidget: View {
             Button(action: {
                 toneGenerator.toggle()
             }) {
-                HStack {
-                    Image(systemName: toneGenerator.isPlaying ? "stop.fill" : "play.fill")
-                    Text(toneGenerator.isPlaying ? "Stopp" : "Abspielen")
-                }
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(toneGenerator.isPlaying ? Color.red : Color.green)
-                .foregroundStyle(.white)
-                .clipShape(.rect(cornerRadius: 10))
+                Label(toneGenerator.isPlaying ? "Stopp" : "Abspielen",
+                      systemImage: toneGenerator.isPlaying ? "stop.fill" : "play.fill")
+                    .contentTransition(.symbolEffect(.replace))
             }
+            .buttonStyle(.glassWidget(toneGenerator.isPlaying ? FerriteStatus.recording : toneTint, prominent: true))
         }
         .padding(.horizontal, outerPadding)
         .padding(.vertical, outerPadding)
@@ -986,6 +969,8 @@ struct ToneGeneratorWidget: View {
             return toneGenerator.frequency.formatted(.number.precision(.fractionLength(2)))
         }
     }
+
+    private var toneTint: Color { AudioWidgetType.toneGenerator.glassTint }
 
     private var frequencyUnitText: String {
         toneGenerator.frequency >= 1000 ? "kHz" : "Hz"

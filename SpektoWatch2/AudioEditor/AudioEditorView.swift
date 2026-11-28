@@ -398,28 +398,39 @@ struct AudioEditorHomeWidget: View {
         services.recordingManager.audioAssets.first
     }
 
+    private var tint: Color { AudioWidgetType.audioEditor.glassTint }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let latest = latestAudioAsset {
-                HStack(spacing: 8) {
-                    Image(systemName: "waveform")
-                        .font(.title3)
-                        .foregroundStyle(accent)
-                    VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: "waveform")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 44, height: 44)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(tint.opacity(0.15)))
+                VStack(alignment: .leading, spacing: 2) {
+                    if let latest = latestAudioAsset {
                         Text(latest.displayTitle)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.system(size: 15, weight: .semibold))
                             .lineLimit(1)
                         Text("\(latest.formattedDuration ?? "—") · \(latest.fileURL.pathExtension.uppercased())")
-                            .font(.readout(size: 10))
+                            .font(.system(size: 12).monospacedDigit())
                             .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    } else {
+                        Text("Schneiden & konvertieren")
+                            .font(.system(size: 15, weight: .semibold))
+                            .lineLimit(1)
+                        Text("WAV → MP3, EQ & Filter")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
-                    Spacer()
                 }
-            } else {
-                Text("WAV → MP3, Schnitt, EQ & Filter")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
             }
+
+            Spacer(minLength: 0)
 
             HStack(spacing: 8) {
                 Button {
@@ -430,28 +441,20 @@ struct AudioEditorHomeWidget: View {
                     }
                 } label: {
                     Label("Bearbeiten", systemImage: "slider.horizontal.3")
-                        .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: Radius.control).fill(accent.opacity(0.2)))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.glassWidget(tint, prominent: true))
 
                 Button {
                     showFileImporter = true
                 } label: {
-                    Label("Importieren", systemImage: "folder.badge.plus")
-                        .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: Radius.control).fill(Color.primary.opacity(0.08)))
+                    Label("Import", systemImage: "square.and.arrow.down")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.glassWidget(tint))
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .fullScreenCover(item: $activeSource) { source in
             AudioEditorView(source: source)
                 .environment(services)

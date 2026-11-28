@@ -1276,27 +1276,42 @@ struct HighEndSpectrogramAdapterWithAxes: View {
             },
             columnHistory: columnHistory
         )
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .padding(4)
     }
     
     private var frequencyAxisOverlay: some View {
         GeometryReader { spectroGeo in
+            let height = spectroGeo.size.height
             ZStack(alignment: .topLeading) {
-                ForEach(axisFrequencies, id: \.self) { freq in
+                ForEach(visibleAxisFrequencies(height: height), id: \.self) { freq in
                     Text(frequencyLabel(freq))
-                        .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.9))
-                        .shadow(color: .black.opacity(0.8), radius: 2, x: 0, y: 0)
-                        .padding(.leading, 8)
-                        .position(x: 25, y: yPosition(for: freq, height: spectroGeo.size.height))
+                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.85))
+                        .shadow(color: .black.opacity(0.6), radius: 2, x: 0, y: 0)
+                        .position(x: 24, y: yPosition(for: freq, height: height))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(4)
+        .padding(.vertical, 8)
     }
-    
+
+    /// Tick frequencies whose labels don't collide at this height: keeps
+    /// ticks at least 16pt apart and away from the top and bottom edges.
+    private func visibleAxisFrequencies(height: CGFloat) -> [Double] {
+        let minGap: CGFloat = 16
+        var kept: [Double] = []
+        var lastY: CGFloat?
+        for freq in axisFrequencies.sorted() {
+            let y = yPosition(for: freq, height: height)
+            // Bottom band belongs to the time-axis labels.
+            guard y > 6, y < height - 24 else { continue }
+            if let lastY, abs(lastY - y) < minGap { continue }
+            kept.append(freq)
+            lastY = y
+        }
+        return kept
+    }
+
     private var timeAxisOverlay: some View {
         TimelineView(.animation) { _ in
             GeometryReader { spectroGeo in
@@ -1334,8 +1349,8 @@ struct HighEndSpectrogramAdapterWithAxes: View {
                             shadowContext.addFilter(.shadow(color: .black.opacity(0.8), radius: 2, x: 0, y: 0))
 
                             let text = Text(self.formatAxisTime(tick))
-                                .font(.caption2)
-                                .foregroundStyle(.white.opacity(0.9))
+                                .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                                .foregroundStyle(.white.opacity(0.85))
 
                             shadowContext.draw(text, at: CGPoint(x: x, y: baselineY), anchor: .center)
                             lastLabelX = x
@@ -1347,33 +1362,14 @@ struct HighEndSpectrogramAdapterWithAxes: View {
         .padding(4)
     }
     
+    /// Plot and axis labels, edge to edge. The host (the Home widget's
+    /// media panel) owns the rounded frame, so no bevel or vignette here.
     private var spectrogramContent: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Color.black.opacity(0.24))
-
             spectrogramView
             frequencyAxisOverlay
             timeAxisOverlay
         }
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(Color.black.opacity(0.75), lineWidth: 18)
-                .blur(radius: 10)
-                .mask(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .drawingGroup()  // rasterize once, avoids per-frame Core Image blur
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(
-                    LinearGradient(
-                        colors: [Color.black.opacity(0.70), Color.white.opacity(0.08)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-        )
     }
 
     private func yPosition(for freq: Double, height: CGFloat) -> CGFloat {

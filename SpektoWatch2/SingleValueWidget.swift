@@ -92,23 +92,40 @@ struct SingleValueWidget: View {
         // The card header is hidden for value widgets when idle, so the kernel
         // itself carries the value's designation (metric name + unit) — that is
         // what tells the otherwise-identical single-value cards apart.
-        VStack(spacing: 2) {
-            Text(displayValue)
-                .font(.numerals(numerals, size: 34, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(isRunning ? Color.primary : Color.gray)
-                .minimumScaleFactor(0.4)
-                .lineLimit(1)
-                .contentTransition(.numericText(value: Double(value ?? 0)))
-                .animation(.easeOut(duration: 0.2), value: value)
+        // Widget-style hierarchy: tinted designation on top, the reading as
+        // the hero, unit underneath. Scales with the tile from 1×1 upwards.
+        GeometryReader { geo in
+            let compact = geo.size.height < 110
+            let heroSize = min(geo.size.height * (compact ? 0.40 : 0.36), geo.size.width * 0.32, 64)
+            VStack(alignment: compact ? .center : .leading, spacing: compact ? 0 : 2) {
+                Text(displayTitle)
+                    .font(.system(size: compact ? 12 : 14, weight: .semibold))
+                    .foregroundStyle(AudioWidgetType.singleValue.glassTint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
 
-            Text(displayTitle + AttributedString("  \(unitLabel)"))
-                .font(.readout(size: 11, weight: .medium))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                if !compact { Spacer(minLength: 0) }
+
+                Text(displayValue)
+                    .font(.numerals(numerals, size: max(22, heroSize), weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(isRunning ? Color.primary : Color.secondary)
+                    .minimumScaleFactor(0.4)
+                    .lineLimit(1)
+                    .contentTransition(.numericText(value: Double(value ?? 0)))
+                    .animation(.easeOut(duration: 0.2), value: value)
+
+                Text(unitLabel)
+                    .font(.system(size: compact ? 10 : 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, compact ? 4 : 8)
+            .padding(.vertical, compact ? 2 : 6)
+            .frame(width: geo.size.width, height: geo.size.height,
+                   alignment: compact ? .center : .topLeading)
         }
-        .padding(.horizontal, 6)
+        .accessibilityElement(children: .combine)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .innerCanvas(cornerRadius: 0)
         .task(id: "\(metricKey)-\(refreshRate.rawValue)") {

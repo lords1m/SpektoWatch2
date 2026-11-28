@@ -30,7 +30,7 @@ struct HomeAppIcon: View {
 
     var body: some View {
         VStack(spacing: 5) {
-            HomeIconGlyph(symbol: widget.type.sfSymbol, line: widget.type.homeIconLine, size: iconSize)
+            HomeIconGlyph(symbol: widget.type.sfSymbol, line: widget.type.homeIconLine, size: iconSize, vivid: true)
                 .overlay(alignment: .topTrailing) {
                     if let badgeText {
                         Text(badgeText)
@@ -39,7 +39,7 @@ struct HomeAppIcon: View {
                             .padding(.horizontal, 6)
                             .frame(minWidth: 22, minHeight: 22)
                             .background(Capsule().fill(FerriteStatus.recording))
-                            .overlay(Capsule().strokeBorder(FerriteColor.label, lineWidth: FerriteStroke.hairline))
+                            .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
                             .offset(x: 8, y: -8)
                             .accessibilityHidden(true)
                     }
@@ -62,38 +62,67 @@ struct HomeAppIcon: View {
 }
 
 /// The squircle itself, shared by Home icons and the dock.
+///
+/// `vivid` (Home Screen feature icons): a lit gradient of the feature's line
+/// colour with a white glyph, like a modern iOS app icon. Otherwise the
+/// Ferrite ink tile with the line colour as a bottom bar (dock).
 struct HomeIconGlyph: View {
     let symbol: String
     var line: FerriteLine? = nil
     let size: CGFloat
     var symbolColor: Color = FerriteColor.onAccent
+    var vivid: Bool = false
+
+    private var vividBase: Color { line?.color ?? Color(.systemGray) }
+    private var vividGlyph: Color { line == .u4 ? Color.black.opacity(0.78) : .white }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: FerriteRadius.homeIcon(size), style: .continuous)
-        shape
-            .fill(FerriteColor.label)
-            .overlay(alignment: .bottom) {
-                if let line {
-                    Rectangle()
-                        .fill(line.color)
-                        .frame(height: max(5, (size * 0.11).rounded()))
-                }
+        Group {
+            if vivid {
+                shape
+                    .fill(vividBase.gradient)
+                    // Lift the top edge so the tile reads lit from above.
+                    .overlay {
+                        shape.fill(LinearGradient(colors: [.white.opacity(0.28), .clear],
+                                                  startPoint: .top, endPoint: .center))
+                    }
+                    .overlay {
+                        Image(systemName: symbol)
+                            .font(.system(size: size * 0.44, weight: .semibold))
+                            .symbolRenderingMode(.hierarchical)
+                            .foregroundStyle(vividGlyph)
+                            .shadow(color: .black.opacity(0.18), radius: 1.5, y: 1)
+                    }
+                    .clipShape(shape)
+                    .overlay(shape.strokeBorder(Color.white.opacity(0.25), lineWidth: 0.5))
+            } else {
+                shape
+                    .fill(FerriteColor.label)
+                    .overlay(alignment: .bottom) {
+                        if let line {
+                            Rectangle()
+                                .fill(line.color)
+                                .frame(height: max(5, (size * 0.11).rounded()))
+                        }
+                    }
+                    // Sheen sits on the ink, under the symbol: the icon reads as a
+                    // lit, slightly domed tile rather than a flat stamp.
+                    .overlay { FerriteSheen(shape: shape, color: FerriteDepth.iconSheen) }
+                    .overlay {
+                        Image(systemName: symbol)
+                            .font(.system(size: size * 0.42, weight: .semibold))
+                            .symbolRenderingMode(.monochrome)
+                            .foregroundStyle(symbolColor)
+                            .offset(y: line == nil ? 0 : -size * 0.04)
+                    }
+                    .clipShape(shape)
+                    // Ink edge keeps the icon readable on a black wallpaper in dark mode.
+                    .overlay(shape.strokeBorder(FerriteColor.hairline, lineWidth: FerriteStroke.hairline))
             }
-            // Sheen sits on the ink, under the symbol: the icon reads as a
-            // lit, slightly domed tile rather than a flat stamp.
-            .overlay { FerriteSheen(shape: shape, color: FerriteDepth.iconSheen) }
-            .overlay {
-                Image(systemName: symbol)
-                    .font(.system(size: size * 0.42, weight: .semibold))
-                    .symbolRenderingMode(.monochrome)
-                    .foregroundStyle(symbolColor)
-                    .offset(y: line == nil ? 0 : -size * 0.04)
-            }
-            .clipShape(shape)
-            // Ink edge keeps the icon readable on a black wallpaper in dark mode.
-            .overlay(shape.strokeBorder(FerriteColor.hairline, lineWidth: FerriteStroke.hairline))
-            .ferriteDepth(in: shape)
-            .frame(width: size, height: size)
+        }
+        .ferriteDepth(in: shape)
+        .frame(width: size, height: size)
     }
 }
 
@@ -426,7 +455,7 @@ struct HomeScreenTileView: View {
     @ViewBuilder
     private var preview: some View {
         if isIcon {
-            HomeIconGlyph(symbol: widget.type.sfSymbol, line: widget.type.homeIconLine, size: metrics.iconSize * 1.25)
+            HomeIconGlyph(symbol: widget.type.sfSymbol, line: widget.type.homeIconLine, size: metrics.iconSize * 1.25, vivid: true)
         } else {
             let shape = RoundedRectangle(cornerRadius: FerriteRadius.homeWidget, style: .continuous)
             VStack(spacing: FerriteSpace.s) {
@@ -576,7 +605,7 @@ struct HomeScreenPage: View {
                     return NSItemProvider(object: widget.id.uuidString as NSString)
                 } preview: {
                     if widget.isHomeIcon {
-                        HomeIconGlyph(symbol: widget.type.sfSymbol, line: widget.type.homeIconLine, size: metrics.iconSize)
+                        HomeIconGlyph(symbol: widget.type.sfSymbol, line: widget.type.homeIconLine, size: metrics.iconSize, vivid: true)
                     } else {
                         RoundedRectangle(cornerRadius: FerriteRadius.homeWidget, style: .continuous)
                             .fill(FerriteColor.surface)
@@ -613,14 +642,11 @@ struct HomeScreenPage: View {
 
 // MARK: - Wallpaper
 
-/// Home wallpaper: the white (or black) tiled platform wall.
+/// Home wallpaper: a soft colour field the glass widgets can refract
+/// (see `HomeMeshWallpaper`).
 struct HomeWallpaper: View {
     var body: some View {
-        ZStack {
-            FerriteColor.background
-            FerriteTileGrid(pitch: FerriteSpace.tile, color: FerriteColor.grout.opacity(0.5))
-        }
-        .ignoresSafeArea()
+        HomeMeshWallpaper()
     }
 }
 

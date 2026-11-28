@@ -136,7 +136,8 @@ struct LevelHistoryView: View {
 
                     let minDB = Double(WidgetSettings.chartYMinDB(settings))
                     let maxDB = Double(WidgetSettings.chartYMaxDB(settings))
-                    let majorTicks = ScientificAxis.majorTicks(min: minDB, max: maxDB, targetTicks: 9)
+                    // One labelled tick per ~26pt so small widgets don't stack labels.
+                    let majorTicks = ScientificAxis.majorTicks(min: minDB, max: maxDB, targetTicks: max(3, min(9, Int(chartRect.height / 26))))
                     let minorTicks = ScientificAxis.minorTicks(major: majorTicks, subdivisions: 2)
 
                     for tick in minorTicks where tick >= minDB && tick <= maxDB {

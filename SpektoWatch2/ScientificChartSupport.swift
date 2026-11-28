@@ -2,9 +2,11 @@ import Foundation
 import SwiftUI
 
 enum ScientificChartPalette {
-    static let axis = Color.primary.opacity(0.80)
-    static let gridMajor = Color.primary.opacity(0.22)
-    static let gridMinor = Color.primary.opacity(0.10)
+    // Quiet chrome so the data carries the chart (also on Liquid Glass,
+    // where heavy grids read as ruled paper).
+    static let axis = Color.primary.opacity(0.55)
+    static let gridMajor = Color.primary.opacity(0.12)
+    static let gridMinor = Color.primary.opacity(0.05)
     static let series = Color.accentColor
     static let secondarySeries = Color.orange
     static let fill = Color.accentColor.opacity(0.14)
