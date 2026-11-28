@@ -82,9 +82,9 @@ struct SingleValueWidget: View {
             return "—"
         }
         if metricKey == "SONE" {
-            return String(format: "%.2f", v)
+            return String(format: "%.2f", locale: .current, v)
         }
-        return String(format: "%.1f", v)
+        return String(format: "%.1f", locale: .current, v)
     }
 
     var body: some View {

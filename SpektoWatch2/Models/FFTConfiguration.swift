@@ -132,7 +132,7 @@ class FFTConfiguration {
 
     /// Beschreibung der aktuellen Zeit-Frequenz-Auflösung
     var resolutionDescription: String {
-        let freqRes = String(format: "%.1f", frequencyResolution)
+        let freqRes = String(format: "%.1f", locale: .current, frequencyResolution)
         let timeRes = String(format: "%.0f", timeResolutionMs)
         return "Δf = \(freqRes) Hz, Δt = \(timeRes) ms"
     }

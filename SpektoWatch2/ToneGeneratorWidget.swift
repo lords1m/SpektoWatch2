@@ -725,7 +725,7 @@ struct ToneGeneratorWidget: View {
 
     // Preset frequencies
     private let presetFrequencies: [(String, Float)] = [
-        ("31.5", 31.5),
+        (String(format: "%.1f", locale: .current, 31.5), 31.5),
         ("63", 63),
         ("125", 125),
         ("250", 250),

@@ -603,3 +603,20 @@ extension ButtonStyle where Self == FerriteGlassButtonStyle {
         .init(kind: kind, glassID: id, namespace: namespace)
     }
 }
+
+// MARK: - Edit button
+
+/// `EditButton()` replacement: the system label follows the device language, not the app's string catalog.
+struct LocalizedEditButton: View {
+    @Environment(\.editMode) private var editMode
+
+    var body: some View {
+        let isEditing = editMode?.wrappedValue.isEditing == true
+        Button(isEditing ? "Fertig" : "Bearbeiten") {
+            withAnimation {
+                editMode?.wrappedValue = isEditing ? .inactive : .active
+            }
+        }
+        .fontWeight(isEditing ? .semibold : .regular)
+    }
+}

@@ -99,14 +99,16 @@ struct RecordingDetailView: View {
                 .padding(.horizontal)
             }
 
-            switch selectedTab {
-            case .overview:
-                overviewTab
-            case .analysis:
-                if hasMeasurementMetadata {
-                    analysisTab
-                } else {
+            Group {
+                switch selectedTab {
+                case .overview:
                     overviewTab
+                case .analysis:
+                    if hasMeasurementMetadata {
+                        analysisTab
+                    } else {
+                        overviewTab
+                    }
                 }
             }
             .background(GlassBackground())
@@ -162,8 +164,8 @@ struct RecordingDetailView: View {
                         Image(systemName: "ellipsis.circle")
                     }
                 }
-
             }
+        }
         .sheet(isPresented: $showShareSheet) {
             ActivityView(activityItems: shareItems)
         }
@@ -346,7 +348,9 @@ struct RecordingDetailView: View {
 
                 ExportActionButton(
                     title: "Audio",
-                    systemImage: "square.and.arrow.up"
+                    systemImage: "square.and.arrow.up",
+                    isDisabled: !audioPlayer.isLoaded,
+                    disabledHint: "Audiodatei fehlt"
                 ) {
                     shareItems = [services.recordingManager.url(for: recording)]
                     showShareSheet = true
@@ -354,17 +358,22 @@ struct RecordingDetailView: View {
 
                 ExportActionButton(
                     title: "Bearbeiten",
-                    systemImage: "slider.horizontal.3"
+                    systemImage: "slider.horizontal.3",
+                    isDisabled: !audioPlayer.isLoaded,
+                    disabledHint: "Audiodatei fehlt"
                 ) {
                     audioPlayer.pause()
                     showAudioEditor = true
                 }
 
                 if hasMeasurementMetadata {
+                    let spectrogramUnavailable = spectrogramModel.history.isEmpty && !audioPlayer.isLoaded
                     ExportActionButton(
                         title: "Spektrogramm",
                         systemImage: isExportingSpectrogram ? "hourglass" : "photo",
-                        isLoading: isExportingSpectrogram
+                        isLoading: isExportingSpectrogram,
+                        isDisabled: spectrogramUnavailable,
+                        disabledHint: "Keine Daten"
                     ) { exportSpectrogramImage() }
 
                     ExportActionButton(
@@ -563,7 +572,7 @@ struct RecordingDetailView: View {
                         .font(.caption)
                         .monospacedDigit()
                     Spacer()
-                    Text(formatTime(audioPlayer.duration))
+                    Text(formatTime(max(audioPlayer.duration, recording.duration)))
                         .font(.caption)
                         .monospacedDigit()
                 }
@@ -731,10 +740,10 @@ struct RecordingDetailView: View {
 
                     ForEach(rows.prefix(250)) { row in
                         HStack(spacing: spacing) {
-                            Text(String(format: "%.2f", row.time))
+                            Text(String(format: "%.2f", locale: .current, row.time))
                                 .frame(width: timeColumnWidth, alignment: .leading)
                             ForEach(orderedMetrics, id: \.self) { metric in
-                                Text(String(format: "%.1f", row.values[metric] ?? -120))
+                                Text(String(format: "%.1f", locale: .current, row.values[metric] ?? -120))
                                     .frame(width: metricColumnWidth, alignment: .leading)
                             }
                         }

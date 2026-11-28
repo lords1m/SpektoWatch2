@@ -78,7 +78,7 @@ struct SpectrogramCrosshairOverlay: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(String(format: "t %.2fs", inspection.time))
             Text(String(format: "f %.0fHz", inspection.frequency))
-            Text(String(format: "%.1f dB", inspection.magnitude))
+            Text(String(format: "%.1f dB", locale: .current, inspection.magnitude))
         }
         .font(.caption2.monospacedDigit())
         .padding(6)

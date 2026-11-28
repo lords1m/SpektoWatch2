@@ -249,7 +249,7 @@ private struct WindowFunctionSection: View {
                     HStack(spacing: 20) {
                         StatBox(
                             label: "Hauptlappen",
-                            value: String(format: "%.1f×", fftConfig.windowFunction.mainLobeWidth),
+                            value: String(format: "%.1f×", locale: .current, fftConfig.windowFunction.mainLobeWidth),
                             color: .blue
                         )
                         StatBox(
@@ -259,7 +259,7 @@ private struct WindowFunctionSection: View {
                         )
                         StatBox(
                             label: "Koh. Gain",
-                            value: String(format: "%.2f", fftConfig.windowFunction.coherentGain),
+                            value: String(format: "%.2f", locale: .current, fftConfig.windowFunction.coherentGain),
                             color: .green
                         )
                     }
@@ -342,14 +342,14 @@ private struct ResolutionSection: View {
                         ResolutionRow(
                             icon: "waveform",
                             label: "Frequenzauflösung (Δf)",
-                            value: String(format: "%.2f Hz", fftConfig.frequencyResolution),
+                            value: String(format: "%.2f Hz", locale: .current, fftConfig.frequencyResolution),
                             detail: "Kleinste unterscheidbare Frequenzdifferenz"
                         )
 
                         ResolutionRow(
                             icon: "clock",
                             label: "Zeitauflösung (Δt)",
-                            value: String(format: "%.1f ms", fftConfig.timeResolutionMs),
+                            value: String(format: "%.1f ms", locale: .current, fftConfig.timeResolutionMs),
                             detail: "Zeit für einen FFT-Block"
                         )
 
@@ -385,7 +385,7 @@ private struct ResolutionSection: View {
                         // A4 = 440.0 Hz, A#4 = 466.16 Hz (Differenz ~26 Hz)
 
                         Text("""
-                        Mit Δf = \(String(format: "%.2f", fftConfig.frequencyResolution)) Hz \
+                        Mit Δf = \(String(format: "%.2f", locale: .current, fftConfig.frequencyResolution)) Hz \
                         \(canDistinguish ? "kannst du" : "kannst du NICHT") A4 (440 Hz) von A#4 (466 Hz) unterscheiden.
 
                         Für Musik-Tuning (±1 Hz Genauigkeit) brauchst du mindestens 8192 Samples.
@@ -463,7 +463,7 @@ private struct CurrentResolutionCard: View {
 
                 HStack(spacing: 20) {
                     VStack {
-                        Text(String(format: "%.1f", fftConfig.frequencyResolution))
+                        Text(String(format: "%.1f", locale: .current, fftConfig.frequencyResolution))
                             .font(.title2)
                             .fontWeight(.bold)
                             .foregroundStyle(.blue)
@@ -568,7 +568,7 @@ private struct WindowComparisonTable: View {
                     }
                     .frame(width: 100, alignment: .leading)
 
-                    Text(String(format: "%.1f×", window.mainLobeWidth))
+                    Text(String(format: "%.1f×", locale: .current, window.mainLobeWidth))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .frame(width: 50)

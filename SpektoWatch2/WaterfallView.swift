@@ -1250,12 +1250,12 @@ struct WaterfallView: View {
     }
 
     private func formatHz(_ hz: Float) -> String {
-        if hz >= 1000 { return String(format: "%.1f kHz", hz / 1000) }
+        if hz >= 1000 { return String(format: "%.1f kHz", locale: .current, hz / 1000) }
         return String(format: "%.0f Hz", hz)
     }
 
     private func formatSec(_ seconds: Double) -> String {
-        if seconds >= 1 { return String(format: "%.1fs", seconds) }
+        if seconds >= 1 { return String(format: "%.1fs", locale: .current, seconds) }
         return String(format: "%.0fms", seconds * 1000)
     }
 
@@ -1265,7 +1265,7 @@ struct WaterfallView: View {
             let s = Int(duration) % 60
             return String(format: "%02d:%02d", m, s)
         }
-        return String(format: "%.1fs", duration)
+        return String(format: "%.1fs", locale: .current, duration)
     }
 }
 

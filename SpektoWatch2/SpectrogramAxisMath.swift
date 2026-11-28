@@ -82,14 +82,14 @@ enum SpectrogramAxisMath {
     }
 
     /// Frequency tick label. kHz above 1000, integer Hz when whole,
-    /// one decimal otherwise (e.g. "31.5").
-    static func frequencyLabel(_ freq: Double) -> String {
+    /// one decimal otherwise (e.g. "31.5", "31,5" in German).
+    static func frequencyLabel(_ freq: Double, locale: Locale = .current) -> String {
         if freq >= 1000 {
             return String(format: "%.0f k", freq / 1000)
         } else if freq.truncatingRemainder(dividingBy: 1) == 0 {
             return String(format: "%.0f", freq)
         } else {
-            return String(format: "%.1f", freq)
+            return String(format: "%.1f", locale: locale, freq)
         }
     }
 
@@ -105,8 +105,8 @@ enum SpectrogramAxisMath {
 
     /// Time-axis label: one decimal under 10 s, integer seconds under a
     /// minute, m:ss above.
-    static func formatAxisTime(_ seconds: Double) -> String {
-        if seconds < 10 { return String(format: "%.1f", seconds) }
+    static func formatAxisTime(_ seconds: Double, locale: Locale = .current) -> String {
+        if seconds < 10 { return String(format: "%.1f", locale: locale, seconds) }
         if seconds < 60 { return String(format: "%.0f", seconds) }
         let total = Int(seconds.rounded())
         return String(format: "%d:%02d", total / 60, total % 60)

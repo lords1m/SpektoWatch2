@@ -176,7 +176,7 @@ final class PDFReportGenerator {
         for (row, key) in keys.enumerated() {
             drawText(key, rect: CGRect(x: tableRect.minX + 6, y: tableRect.minY + 20 * CGFloat(row) + 4, width: 120, height: 16), font: .systemFont(ofSize: 10))
             let value = values[key] ?? -120
-            drawText(String(format: "%.1f dB", value), rect: CGRect(x: tableRect.minX + 136, y: tableRect.minY + 20 * CGFloat(row) + 4, width: 100, height: 16), font: .systemFont(ofSize: 10))
+            drawText(String(format: "%.1f dB", locale: .current, value), rect: CGRect(x: tableRect.minX + 136, y: tableRect.minY + 20 * CGFloat(row) + 4, width: 100, height: 16), font: .systemFont(ofSize: 10))
         }
     }
 

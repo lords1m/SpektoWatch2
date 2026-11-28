@@ -1,4 +1,5 @@
 import SwiftUI
+import WatchConnectivity
 
 /// iPhone editor for all watch-app settings: live source, meter layout, mic gain.
 struct WatchAppSettingsView: View {
@@ -111,7 +112,7 @@ struct WatchAppSettingsView: View {
         .polishedFormChrome()
         .navigationTitle("Apple Watch")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { EditButton() }
+        .toolbar { LocalizedEditButton() }
         // Persistent bar: ferriteBar adds the scroll-edge effect on iOS 26.
         .ferriteBar(edge: .bottom, spacing: nil) { syncBar }
         .sheet(isPresented: $showingWidgetPicker) {
@@ -172,6 +173,11 @@ struct WatchAppSettingsView: View {
         }
     }
 
+    // Application-context updates queue for a sleeping watch but fail outright when none is paired.
+    private var isWatchAppPaired: Bool {
+        WCSession.isSupported() && WCSession.default.isPaired && WCSession.default.isWatchAppInstalled
+    }
+
     private var syncBar: some View {
         VStack(spacing: 10) {
             Button {
@@ -190,6 +196,18 @@ struct WatchAppSettingsView: View {
                 .overlay(RoundedRectangle(cornerRadius: FerriteRadius.tile, style: .continuous)
                     .strokeBorder(FerriteColor.label, lineWidth: FerriteStroke.line))
                 .foregroundStyle(ferriteLine.onColor)
+            }
+
+            .disabled(!isWatchAppPaired)
+
+            if !isWatchAppPaired {
+                Text("Keine Apple Watch mit SpektoWatch gekoppelt.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else if !services.connectivityManager.isReachable {
+                Text("Wird übertragen, sobald die Watch erreichbar ist.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Button {

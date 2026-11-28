@@ -88,8 +88,8 @@ struct LevelHistoryWidget: View {
                    phon >= 1, sone >= 0.05,
                    selectedHistoryMetric == WidgetSettings.defaultLevelHistoryMetric {
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(String(format: "%.1f phon", phon))
-                        Text(String(format: "%.2f sone", sone))
+                        Text(String(format: "%.1f phon", locale: .current, phon))
+                        Text(String(format: "%.2f sone", locale: .current, sone))
                     }
                     .font(.caption2)
                     .foregroundStyle(.white)
@@ -147,17 +147,19 @@ private struct LevelHistoryFullscreenView: View {
     let settings: [String: String]
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Color.black.ignoresSafeArea()
-            LevelHistoryView(store: store, settings: settings)
-            .ignoresSafeArea()
-
+        VStack(alignment: .trailing, spacing: 8) {
             Button { dismiss() } label: {
                 Image(systemName: "xmark.circle.fill")
                     .font(.system(size: 28))
                     .foregroundStyle(.white.opacity(0.9))
             }
-            .padding(12)
+            .padding([.top, .horizontal], 12)
+
+            LevelHistoryView(store: store, settings: settings)
+                .padding([.horizontal, .bottom], 12)
         }
+        .background(Color.black.ignoresSafeArea())
+        // The backdrop is always black, so the chart's primary-derived ink must resolve as dark mode.
+        .environment(\.colorScheme, .dark)
     }
 }

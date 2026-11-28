@@ -97,7 +97,7 @@ final class AudioSessionCoordinator: @unchecked Sendable {
     ) throws -> T {
         try withSessionLock {
             let session = AVAudioSession.sharedInstance()
-            try configureMeasurementCaptureLocked(
+            return try configureMeasurementCaptureLocked(
                 session: session,
                 preferredIOBufferDuration: preferredIOBufferDuration,
                 setInputGainToMaximum: setInputGainToMaximum,

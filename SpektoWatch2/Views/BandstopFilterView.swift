@@ -338,7 +338,7 @@ struct BandstopFilterEditView: View {
     
     private func formatFrequency(_ freq: Float) -> String {
         if freq >= 1000 {
-            return String(format: "%.2f kHz", freq / 1000)
+            return String(format: "%.2f kHz", locale: .current, freq / 1000)
         } else {
             return String(format: "%.0f Hz", freq)
         }

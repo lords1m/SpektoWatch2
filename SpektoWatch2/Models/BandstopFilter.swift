@@ -37,7 +37,7 @@ struct BandstopFilter: Identifiable, Codable, Equatable {
     
     var formattedRange: String {
         if lowFrequency >= 1000 {
-            return String(format: "%.1f - %.1f kHz", lowFrequency/1000, highFrequency/1000)
+            return String(format: "%.1f - %.1f kHz", locale: .current, lowFrequency/1000, highFrequency/1000)
         } else {
             return String(format: "%.0f - %.0f Hz", lowFrequency, highFrequency)
         }

@@ -158,7 +158,7 @@ enum FFTBlockSize: Int, CaseIterable, Identifiable {
 
     /// Beschreibung für UI
     var description: String {
-        let freqRes = String(format: "%.1f", frequencyResolution)
+        let freqRes = String(format: "%.1f", locale: .current, frequencyResolution)
         let timeRes = String(format: "%.0f", timeResolution)
         return "\(rawValue) Samples (\(freqRes) Hz / \(timeRes) ms)"
     }

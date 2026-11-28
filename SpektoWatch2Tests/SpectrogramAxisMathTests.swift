@@ -44,7 +44,8 @@ final class SpectrogramAxisMathTests: XCTestCase {
         XCTAssertEqual(SpectrogramAxisMath.frequencyLabel(1000), "1 k")
         XCTAssertEqual(SpectrogramAxisMath.frequencyLabel(63), "63")
         // The previously-divergent case: 31.5 must keep its decimal, not round to 32.
-        XCTAssertEqual(SpectrogramAxisMath.frequencyLabel(31.5), "31.5")
+        XCTAssertEqual(SpectrogramAxisMath.frequencyLabel(31.5, locale: Locale(identifier: "en_US")), "31.5")
+        XCTAssertEqual(SpectrogramAxisMath.frequencyLabel(31.5, locale: Locale(identifier: "de_DE")), "31,5")
     }
 
     // MARK: - xAxisTickStep
@@ -60,7 +61,8 @@ final class SpectrogramAxisMathTests: XCTestCase {
     // MARK: - formatAxisTime
 
     func testFormatAxisTime() {
-        XCTAssertEqual(SpectrogramAxisMath.formatAxisTime(5.5), "5.5")
+        XCTAssertEqual(SpectrogramAxisMath.formatAxisTime(5.5, locale: Locale(identifier: "en_US")), "5.5")
+        XCTAssertEqual(SpectrogramAxisMath.formatAxisTime(5.5, locale: Locale(identifier: "de_DE")), "5,5")
         XCTAssertEqual(SpectrogramAxisMath.formatAxisTime(30), "30")
         XCTAssertEqual(SpectrogramAxisMath.formatAxisTime(90), "1:30")
         XCTAssertEqual(SpectrogramAxisMath.formatAxisTime(605), "10:05")

@@ -159,7 +159,7 @@ struct TimeEditPanel: View {
             VStack(spacing: 10) {
                 sliderRow(
                     title: "Fade-In",
-                    valueText: String(format: "%.1f s", recipe.fadeInDuration),
+                    valueText: String(format: "%.1f s", locale: .current, recipe.fadeInDuration),
                     value: Binding(
                         get: { recipe.fadeInDuration },
                         set: { newVal in
@@ -174,7 +174,7 @@ struct TimeEditPanel: View {
 
                 sliderRow(
                     title: "Fade-Out",
-                    valueText: String(format: "%.1f s", recipe.fadeOutDuration),
+                    valueText: String(format: "%.1f s", locale: .current, recipe.fadeOutDuration),
                     value: Binding(
                         get: { recipe.fadeOutDuration },
                         set: { newVal in

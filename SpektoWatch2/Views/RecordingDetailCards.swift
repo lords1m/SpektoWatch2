@@ -42,9 +42,9 @@ struct RecordingStatisticsCard: View {
             Text("Statistik")
                 .font(.headline)
             Divider()
-            StatRow(icon: "waveform.path", title: "LAeq,Fast", value: String(format: "%.1f dB", laeqFast))
-            StatRow(icon: "arrow.up.circle", title: "Maximum", value: String(format: "%.1f dB", peakLevel))
-            StatRow(icon: "arrow.down.circle", title: "Minimum", value: String(format: "%.1f dB", minLevel))
+            StatRow(icon: "waveform.path", title: "LAeq", value: String(format: "%.1f dB", locale: .current, laeqFast))
+            StatRow(icon: "arrow.up.circle", title: "Maximum", value: String(format: "%.1f dB", locale: .current, peakLevel))
+            StatRow(icon: "arrow.down.circle", title: "Minimum", value: String(format: "%.1f dB", locale: .current, minLevel))
             StatRow(icon: "clock", title: "Dauer", value: formattedDuration)
         }
         .padding()
@@ -70,7 +70,7 @@ struct RecordingConfigurationCard: View {
             StatRow(icon: "slider.horizontal.3", title: "Frequenzbewertung", value: frequencyWeighting)
             StatRow(icon: "music.note", title: "Samplerate", value: "\(Int(sampleRate)) Hz")
             StatRow(icon: "hammer", title: "FFT", value: "\(fftBlockSize)")
-            StatRow(icon: "ruler", title: "Kalibrierung", value: String(format: "%.1f dB", calibrationOffset))
+            StatRow(icon: "ruler", title: "Kalibrierung", value: String(format: "%.1f dB", locale: .current, calibrationOffset))
         }
         .padding()
         .glassCard(cornerRadius: 14)

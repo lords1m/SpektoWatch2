@@ -463,7 +463,7 @@ struct LevelMeterWidget: View {
     /// Current level as the kernel headline (the card header no longer carries
     /// it). "—" below the floor; colored by the (muted) zone it falls in.
     private func levelText(_ level: Float, minDB: Float) -> String {
-        level.isFinite && level > minDB ? String(format: "%.1f", level) : "—"
+        level.isFinite && level > minDB ? String(format: "%.1f", locale: .current, level) : "—"
     }
     private func levelColor(_ level: Float, minDB: Float) -> Color {
         level > minDB ? MeterZone.color(for: level, low: zoneLow, high: zoneHigh) : .secondary
@@ -566,7 +566,7 @@ struct LevelMeterWidget: View {
 
     private func statValue(_ key: String) -> String {
         guard let v = levels[key], v.isFinite, v > -119 else { return "—" }
-        return String(format: "%.1f", v)
+        return String(format: "%.1f", locale: .current, v)
     }
 
     private func scaleRow(minDB: Float, maxDB: Float, peakDB: Float?) -> some View {
@@ -761,7 +761,7 @@ struct PhaseMeterWidget: View {
                 .foregroundStyle(.gray)
 
                 // Numeric readout
-                Text(String(format: "%.2f", live.currentStereoPhase))
+                Text(String(format: "%.2f", locale: .current, live.currentStereoPhase))
                     .font(.system(.body, design: .monospaced))
                     .foregroundStyle(indicatorColor(phase: live.currentStereoPhase))
             }

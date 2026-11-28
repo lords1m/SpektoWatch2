@@ -374,7 +374,7 @@ struct ProfileListView: View {
                     Button("Abbrechen") { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    EditButton()
+                    LocalizedEditButton()
                 }
             }
         }
