@@ -185,6 +185,8 @@ struct ControlBarView: View {
     @State private var recordingAlertMessage = ""
     @State private var recordingFeedbackMessage: String?
     @State private var recordingFeedbackTask: Task<Void, Never>?
+    @State private var microphonePrompt: MicrophonePrompt?
+    @State private var pendingMicrophoneAction: (() -> Void)?
 
     private let footerVerticalPadding: CGFloat = 10
     private let regularControlDiameter: CGFloat = 38
@@ -316,6 +318,7 @@ struct ControlBarView: View {
     /// Sheets, alerts and engine hooks shared by both styles.
     private func lifecycle<V: View>(_ content: V) -> some View {
         content
+        .microphonePermissionGate(prompt: $microphonePrompt, pendingAction: $pendingMicrophoneAction)
         .sheet(isPresented: $showRecordingsList) {
             RecordingsListView()
                 .environment(services)
@@ -333,7 +336,17 @@ struct ControlBarView: View {
             if error != nil { liveActivityAlert = true }
         }
         .onChange(of: audioEngine.engineStatus) { _, status in
-            guard case .error = status, services.recordingManager.isRecording else { return }
+            guard case .error = status else { return }
+            // Any start path (Watch, source switch, …) that hits a denied
+            // microphone gets the recovery sheet instead of failing silently.
+            if !MicrophoneAccess.isBypassed, MicrophoneAccess.current == .denied {
+                if services.recordingManager.isRecording {
+                    services.recordingManager.cancelRecordingStartup()
+                }
+                microphonePrompt = .denied
+                return
+            }
+            guard services.recordingManager.isRecording else { return }
             services.recordingManager.cancelRecordingStartup()
             recordingAlertTitle = String(localized: "recording.start_failed.title")
             recordingAlertMessage = String(localized: "recording.start_failed.message")
@@ -473,7 +486,24 @@ struct ControlBarView: View {
         if state.isLiveMode {
             audioEngine.stopLiveMode()
         } else {
-            audioEngine.startLiveMode()
+            withMicrophoneAccess { audioEngine.startLiveMode() }
+        }
+    }
+
+    /// Runs `action` once microphone access is available: immediately when
+    /// granted, after the explainer when undetermined, never when denied
+    /// (the recovery sheet is shown instead).
+    private func withMicrophoneAccess(_ action: @escaping () -> Void) {
+        guard !MicrophoneAccess.isBypassed else { action(); return }
+        switch MicrophoneAccess.current {
+        case .granted:
+            action()
+        case .undetermined:
+            pendingMicrophoneAction = action
+            microphonePrompt = .primer
+        case .denied:
+            pendingMicrophoneAction = action
+            microphonePrompt = .denied
         }
     }
 
@@ -566,21 +596,25 @@ struct ControlBarView: View {
                 }
             }
         } else {
-            audioEngine.recording.isMeasurementRecording = true
-            let recordingStarted = services.recordingManager.startRecording(audioEngine: audioEngine)
-            if recordingStarted {
-                let engineStarted = audioEngine.startRecording()
-                if !engineStarted {
-                    services.recordingManager.cancelRecordingStartup()
-                    recordingAlertTitle = String(localized: "recording.start_failed.title")
-                    recordingAlertMessage = String(localized: "recording.start_failed.message")
-                    showRecordingAlert = true
-                }
-            } else {
+            withMicrophoneAccess { startNewRecording() }
+        }
+    }
+
+    private func startNewRecording() {
+        audioEngine.recording.isMeasurementRecording = true
+        let recordingStarted = services.recordingManager.startRecording(audioEngine: audioEngine)
+        if recordingStarted {
+            let engineStarted = audioEngine.startRecording()
+            if !engineStarted {
+                services.recordingManager.cancelRecordingStartup()
                 recordingAlertTitle = String(localized: "recording.start_failed.title")
                 recordingAlertMessage = String(localized: "recording.start_failed.message")
                 showRecordingAlert = true
             }
+        } else {
+            recordingAlertTitle = String(localized: "recording.start_failed.title")
+            recordingAlertMessage = String(localized: "recording.start_failed.message")
+            showRecordingAlert = true
         }
     }
 
