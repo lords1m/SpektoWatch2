@@ -4,8 +4,8 @@ import SwiftUI
 /// Single container for the long-lived service graph.
 ///
 /// Consumer views read sub-services via `@Environment(AppServices.self)`;
-/// deferred audio engines are exposed as `services.audioEngine` /
-/// `services.maskingEngine` after `startAudio()`.
+/// the deferred audio engine is exposed as `services.audioEngine`
+/// after `startAudio()`.
 @Observable
 @MainActor
 final class AppServices {
@@ -16,21 +16,19 @@ final class AppServices {
     let connectivityManager: WatchConnectivityManager
     let recordingManager: RecordingManager
     let fftConfiguration: FFTConfiguration
-    let maskingProfileManager: MaskingProfileManager
     let audioSessionCoordinator: AudioSessionCoordinator
 
     // MARK: - Deferred audio surfaces
     //
     // AudioEngine needs the Metal device touched + FFT config applied
-    // after the first frame is on screen, so they construct
+    // after the first frame is on screen, so it constructs
     // asynchronously via `startAudio()`. This mirrors the previous
     // `AudioEngineContainer` behavior.
 
     private(set) var audioEngine: AudioEngine?
-    private(set) var maskingEngine: MaskingEngine?
 
-    /// True once `startAudio()` has produced both engines.
-    var isAudioReady: Bool { audioEngine != nil && maskingEngine != nil }
+    /// True once `startAudio()` has produced the audio engine.
+    var isAudioReady: Bool { audioEngine != nil }
 
     // MARK: - Init
 
@@ -39,14 +37,12 @@ final class AppServices {
         connectivityManager: WatchConnectivityManager,
         recordingManager: RecordingManager,
         fftConfiguration: FFTConfiguration,
-        maskingProfileManager: MaskingProfileManager,
         audioSessionCoordinator: AudioSessionCoordinator = .shared
     ) {
         self.filterManager = filterManager
         self.connectivityManager = connectivityManager
         self.recordingManager = recordingManager
         self.fftConfiguration = fftConfiguration
-        self.maskingProfileManager = maskingProfileManager
         self.audioSessionCoordinator = audioSessionCoordinator
 
         // Phone-side ingest of standalone watch recordings (M21 task-5).
@@ -67,12 +63,11 @@ final class AppServices {
             filterManager: BandstopFilterManager(),
             connectivityManager: WatchConnectivityManager(),
             recordingManager: RecordingManager(),
-            fftConfiguration: FFTConfiguration(),
-            maskingProfileManager: MaskingProfileManager()
+            fftConfiguration: FFTConfiguration()
         )
     }
 
-    /// Construct the audio + masking engines after the first frame.
+    /// Construct the audio engine after the first frame.
     /// Idempotent — calling twice is a no-op.
     func startAudio() {
         guard audioEngine == nil else { return }
@@ -93,10 +88,6 @@ final class AppServices {
                 self.observeRealtimeHopSettings(of: engine)
 
                 self.audioEngine = engine
-                self.maskingEngine = MaskingEngine(
-                    audioEngine: engine,
-                    audioSessionCoordinator: self.audioSessionCoordinator
-                )
 
                 if Self.shouldPrewarmCaptureGraph {
                     // Defer graph prewarm so published engine state reaches
@@ -131,7 +122,7 @@ extension AppServices {
 
 extension AppServices {
     /// Synchronous fixture for unit / snapshot tests. Constructs every
-    /// service, including AudioEngine + MaskingEngine immediately
+    /// service, including AudioEngine immediately
     /// (no deferred startup). Callers can override individual services
     /// by passing in pre-configured instances.
     static func testFixture(
@@ -139,7 +130,6 @@ extension AppServices {
         connectivityManager: WatchConnectivityManager? = nil,
         recordingManager: RecordingManager? = nil,
         fftConfiguration: FFTConfiguration? = nil,
-        maskingProfileManager: MaskingProfileManager? = nil,
         audioEngine: AudioEngine? = nil,
         audioSessionCoordinator: AudioSessionCoordinator = .shared
     ) -> AppServices {
@@ -147,14 +137,12 @@ extension AppServices {
         let cm = connectivityManager ?? WatchConnectivityManager()
         let rm = recordingManager ?? RecordingManager()
         let cfg = fftConfiguration ?? FFTConfiguration()
-        let mpm = maskingProfileManager ?? MaskingProfileManager()
 
         let services = AppServices(
             filterManager: fm,
             connectivityManager: cm,
             recordingManager: rm,
             fftConfiguration: cfg,
-            maskingProfileManager: mpm,
             audioSessionCoordinator: audioSessionCoordinator
         )
 
@@ -169,10 +157,6 @@ extension AppServices {
             engine.prewarmCaptureGraph()
         }
         services.audioEngine = engine
-        services.maskingEngine = MaskingEngine(
-            audioEngine: engine,
-            audioSessionCoordinator: audioSessionCoordinator
-        )
         return services
     }
 

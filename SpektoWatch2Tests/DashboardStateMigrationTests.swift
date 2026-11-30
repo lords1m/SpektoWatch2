@@ -57,4 +57,31 @@ final class DashboardStateMigrationTests: XCTestCase {
         XCTAssertFalse(decoded.presetSlots.contains { $0.presetID == "waterfall" })
         XCTAssertFalse(decoded.presetSlots.contains { $0.presetID == "masking" })
     }
+
+    func testLegacyRemovedWidgetTypeIsSkippedOnDecode() throws {
+        let json = """
+        {
+          "presetID": "overview",
+          "widgets": [
+            {
+              "id": "11111111-1111-1111-1111-111111111111",
+              "type": "Sound Masking",
+              "gridPosition": { "index": 0 },
+              "size": { "columns": 2, "rows": 1 },
+              "settings": {}
+            },
+            {
+              "id": "22222222-2222-2222-2222-222222222222",
+              "type": "Pegel-Meter",
+              "gridPosition": { "index": 1 },
+              "size": { "columns": 2, "rows": 1 },
+              "settings": {}
+            }
+          ]
+        }
+        """
+        let slot = try JSONDecoder().decode(PresetSlot.self, from: Data(json.utf8))
+        XCTAssertEqual(slot.widgets.count, 1)
+        XCTAssertEqual(slot.widgets.first?.type, .levelMeter)
+    }
 }

@@ -29,17 +29,38 @@ enum AudioWidgetType: String, Codable, CaseIterable, Identifiable {
     case audioEditor = "Audio-Editor"
     case recordings = "Aufnahmen"
     case settings = "Einstellungen"
-    case masking = "Sound Masking"
 
     var id: String { rawValue }
 
     /// Hidden from picker/presets; stripped from saved layouts on load.
     /// Enum cases remain for backward-compatible JSON decoding.
-    static let deactivated: Set<AudioWidgetType> = [.waterfall, .phaseMeter, .masking]
+    static let deactivated: Set<AudioWidgetType> = [.waterfall, .phaseMeter]
 
     var isAvailable: Bool { !Self.deactivated.contains(self) }
 
     static var allCases: [AudioWidgetType] { AudioToolCatalog.availableTypes }
+}
+
+/// Decodes a `WidgetConfiguration`, returning `nil` only when the entry has a
+/// valid JSON object whose `type` string refers to a removed `AudioWidgetType`
+/// (e.g. legacy `"Sound Masking"`). Genuinely malformed JSON still throws so
+/// corruption guards stay intact.
+struct LossyWidgetElement: Decodable {
+    let widget: WidgetConfiguration?
+
+    private enum TypeKey: String, CodingKey {
+        case type
+    }
+
+    init(from decoder: Decoder) throws {
+        let typeContainer = try decoder.container(keyedBy: TypeKey.self)
+        let rawType = try typeContainer.decode(String.self, forKey: .type)
+        guard AudioWidgetType(rawValue: rawType) != nil else {
+            self.widget = nil
+            return
+        }
+        self.widget = try WidgetConfiguration(from: decoder)
+    }
 }
 
 /// Discrete grid cell occupancy for a widget. Always integer rows + columns —
@@ -273,8 +294,6 @@ struct WidgetConfiguration: Identifiable, Codable, Equatable {
             return (min: WidgetSize(columns: 1, rows: 1), max: WidgetSize(columns: 3, rows: 3))
         case .audioEditor, .recordings, .settings:
             return (min: WidgetSize(columns: 2, rows: 1), max: WidgetSize(columns: 3, rows: 2))
-        case .masking:
-            return (min: WidgetSize(columns: 1, rows: 1), max: WidgetSize(columns: 3, rows: 3))
         }
     }
 
@@ -354,8 +373,6 @@ struct WidgetConfiguration: Identifiable, Codable, Equatable {
         case .audioEditor, .recordings:
             return WidgetSize(columns: 3, rows: 1)
         case .settings:
-            return WidgetSize(columns: 2, rows: 1)
-        case .masking:
             return WidgetSize(columns: 2, rows: 1)
         }
     }

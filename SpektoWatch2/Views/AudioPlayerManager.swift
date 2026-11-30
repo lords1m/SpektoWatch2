@@ -244,7 +244,7 @@ final class AudioPlayerManager: @unchecked Sendable {
 
     /// After live measurement the session is often `.record` / `.measurement`.
     /// Use a category that can actually route to the speaker, matching the
-    /// tone-generator and masking players.
+    /// tone-generator player.
     private func activatePlaybackSession() -> Bool {
         do {
             try audioSessionCoordinator.activatePlayback(for: .filePlayback)

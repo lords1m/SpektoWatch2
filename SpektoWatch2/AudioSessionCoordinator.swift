@@ -16,7 +16,6 @@ struct AudioSessionConfiguration: Equatable {
 enum AudioSessionPlaybackPurpose: Equatable {
     case filePlayback
     case toneGenerator
-    case maskingPreview
 
     var configuration: AudioSessionConfiguration {
         switch self {
@@ -31,12 +30,6 @@ enum AudioSessionPlaybackPurpose: Equatable {
                 category: .playAndRecord,
                 mode: .measurement,
                 options: [.defaultToSpeaker, .mixWithOthers]
-            )
-        case .maskingPreview:
-            AudioSessionConfiguration(
-                category: .playAndRecord,
-                mode: .measurement,
-                options: [.defaultToSpeaker, .allowBluetoothHFP]
             )
         }
     }
@@ -162,10 +155,6 @@ final class AudioSessionCoordinator: @unchecked Sendable {
                     || (current.category == .playAndRecord
                         && !current.options.contains(.defaultToSpeaker))
                 if needsConfiguration {
-                    try driver.setConfiguration(configuration)
-                }
-            case .maskingPreview:
-                if current != configuration {
                     try driver.setConfiguration(configuration)
                 }
             }

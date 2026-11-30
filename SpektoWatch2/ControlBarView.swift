@@ -87,8 +87,6 @@ private struct RecordStopButton: View {
     let diameter: CGFloat
     let iconSize: CGFloat
     let isEnabled: Bool
-    // When non-nil, overrides the derived isRecording state (used for masking trigger capture).
-    var activeOverride: Bool? = nil
     var dock: Bool = false
     let action: () -> Void
 
@@ -96,7 +94,7 @@ private struct RecordStopButton: View {
         ControlBarState(engineStatus: audioEngine.engineStatus, isRecordingToFile: audioEngine.recording.isRecordingToFile)
     }
 
-    private var isActive: Bool { activeOverride ?? baseState.isRecording }
+    private var isActive: Bool { baseState.isRecording }
 
     var body: some View {
         if dock { dockBody } else { barBody }
@@ -176,7 +174,6 @@ struct ControlBarView: View {
     var onRecordingFeedbackChange: ((String?) -> Void)? = nil
     @Environment(AppServices.self) private var services
 
-    private var maskingEngine: MaskingEngine { services.maskingEngine! }
     @Environment(\.designNumerals) private var numerals
 
     @State private var showRecordingsList = false
@@ -402,27 +399,14 @@ struct ControlBarView: View {
             )
             if dock { Spacer(minLength: 0) }
 
-            if maskingEngine.isCapturingTrigger {
-                // During trigger capture the record button becomes the tap-to-mark button.
-                RecordStopButton(
-                    audioEngine: audioEngine,
-                    diameter: diameter,
-                    iconSize: iconSize,
-                    isEnabled: true,
-                    activeOverride: maskingEngine.state == .marking,
-                    dock: dock,
-                    action: toggleMaskingCapture
-                )
-            } else {
-                RecordStopButton(
-                    audioEngine: audioEngine,
-                    diameter: diameter,
-                    iconSize: iconSize,
-                    isEnabled: true,
-                    dock: dock,
-                    action: toggleRecording
-                )
-            }
+            RecordStopButton(
+                audioEngine: audioEngine,
+                diameter: diameter,
+                iconSize: iconSize,
+                isEnabled: true,
+                dock: dock,
+                action: toggleRecording
+            )
         }
         if dock {
             group
@@ -450,7 +434,7 @@ struct ControlBarView: View {
         if let recordingFeedbackMessage {
             return recordingFeedbackMessage
         }
-        return ControlBarStatus.text(masking: maskingEngine, state: state)
+        return ControlBarStatus.text(state: state)
     }
 
     private func showRecordingStatusMessage(_ message: String) {
@@ -474,16 +458,7 @@ struct ControlBarView: View {
     }
 
     private var statusColor: Color {
-        ControlBarStatus.color(masking: maskingEngine, state: state)
-    }
-
-    private func toggleMaskingCapture() {
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        if maskingEngine.state == .marking {
-            maskingEngine.endMark()
-        } else if case .waitingForTrigger = maskingEngine.state {
-            maskingEngine.beginMark()
-        }
+        ControlBarStatus.color(state: state)
     }
 
     private func toggleLiveMode() {
@@ -643,36 +618,22 @@ private struct StatusLED: View {
 /// status label.
 enum ControlBarStatus {
     @MainActor
-    static func text(masking maskingEngine: MaskingEngine, state: ControlBarState) -> String {
-        switch maskingEngine.state {
-        case .marking:
-            return "Trigger · Aufzeichnung"
-        case .waitingForTrigger:
-            let n = maskingEngine.captureCount
-            let m = maskingEngine.minimumCaptures
-            return n > 0 ? "\(n)/\(m) Captures · Aufnahme drücken" : "Trigger · Aufnahme drücken"
-        default:
-            if state.engineStatus == .starting {
-                return state.isRecordingToFile
-                    ? String(localized: "recording.status.starting")
-                    : String(localized: "live_mode.status.starting")
-            }
-            if state.isRecording { return "Aufnahme läuft" }
-            if state.isLiveMode  { return "Live-Modus" }
-            return "Bereit"
+    static func text(state: ControlBarState) -> String {
+        if state.engineStatus == .starting {
+            return state.isRecordingToFile
+                ? String(localized: "recording.status.starting")
+                : String(localized: "live_mode.status.starting")
         }
+        if state.isRecording { return "Aufnahme läuft" }
+        if state.isLiveMode  { return "Live-Modus" }
+        return "Bereit"
     }
 
     @MainActor
-    static func color(masking maskingEngine: MaskingEngine, state: ControlBarState) -> Color {
-        switch maskingEngine.state {
-        case .marking:        return StatusColor.recording
-        case .waitingForTrigger: return StatusColor.trigger
-        default:
-            if state.isRecording { return StatusColor.recording }
-            if state.isLiveMode  { return StatusColor.live }
-            return .gray
-        }
+    static func color(state: ControlBarState) -> Color {
+        if state.isRecording { return StatusColor.recording }
+        if state.isLiveMode  { return StatusColor.live }
+        return .gray
     }
 }
 
@@ -710,11 +671,10 @@ struct HomeStatusLabel: View {
     }
 
     var body: some View {
-        let masking = services.maskingEngine!
         HStack(spacing: 6) {
-            StatusLED(color: ControlBarStatus.color(masking: masking, state: state),
+            StatusLED(color: ControlBarStatus.color(state: state),
                       pulsing: state.isLiveMode || state.isRecording)
-            Text(feedbackMessage ?? ControlBarStatus.text(masking: masking, state: state))
+            Text(feedbackMessage ?? ControlBarStatus.text(state: state))
                 .font(FerriteFont.caption.weight(.semibold))
                 .foregroundStyle(FerriteColor.label)
                 .lineLimit(1)

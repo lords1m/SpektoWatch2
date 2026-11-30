@@ -13,7 +13,7 @@ final class AudioToolCatalogTests: XCTestCase {
     }
 
     func testLegacyAndDeactivatedTypesStayOutOfDiscovery() {
-        for type in [AudioWidgetType.waterfall, .octaveBands, .phaseMeter, .masking] {
+        for type in [AudioWidgetType.waterfall, .octaveBands, .phaseMeter] {
             XCTAssertNil(AudioToolCatalog.descriptor(for: type), "\(type.rawValue) must not appear in discovery")
         }
     }

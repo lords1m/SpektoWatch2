@@ -143,8 +143,6 @@ enum StatusColor {
     static let live = FerriteStatus.live
     /// Recording to file (LED, record button, badges).
     static let recording = FerriteStatus.recording
-    /// Masking trigger-capture armed state.
-    static let trigger = FerriteStatus.info
     /// Count/notification badge (e.g. recordings count) — an attention marker,
     /// not a recording-state indicator, so it gets its own role even though it
     /// currently shares red.
@@ -343,7 +341,6 @@ extension AudioWidgetType {
         case .audioEditor:        return "slider.horizontal.3"
         case .recordings:         return "waveform.badge.mic"
         case .settings:           return "gearshape.fill"
-        case .masking:            return "square.grid.2x2"
         }
     }
 }
@@ -357,7 +354,7 @@ struct DashboardPreset: Identifiable, Equatable {
 }
 
 enum PresetCatalogue {
-    private static let deactivatedPresetIDs: Set<String> = ["waterfall", "phase", "masking"]
+    private static let deactivatedPresetIDs: Set<String> = ["waterfall", "phase"]
 
     static let all: [DashboardPreset] = [
         .init(id: "overview",    label: "Home",                 symbol: "house.fill"),

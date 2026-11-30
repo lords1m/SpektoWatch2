@@ -16,6 +16,22 @@ struct DashboardLayout: Identifiable, Codable, Equatable {
         self.widgets = widgets
         self.createdAt = createdAt
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case widgets
+        case createdAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.name = try container.decode(String.self, forKey: .name)
+        let elements = try container.decode([LossyWidgetElement].self, forKey: .widgets)
+        self.widgets = elements.compactMap(\.widget)
+        self.createdAt = try container.decode(Date.self, forKey: .createdAt)
+    }
 }
 
 private struct DashboardLayoutsStateV1: Codable {
@@ -155,7 +171,7 @@ class DashboardManager {
 
         if let data = legacyData {
             do {
-                let decoded = try decoder.decode([WidgetConfiguration].self, from: data)
+                let decoded = try decoder.decode([LossyWidgetElement].self, from: data).compactMap(\.widget)
                 let migrated = DashboardStateMigration.migrateFromLegacyWidgets(decoded)
                 return .loadedV2(reconcileSlots(migrated), needsMigrationSave: true)
             } catch {

@@ -71,7 +71,7 @@ extension WidgetConfiguration {
             return (HomeSpan(columns: 2, rows: 2), HomeSpan(columns: cols, rows: page))
         case .levelHistory, .frequencyDisplay, .octaveBands:
             return (HomeSpan(columns: 2, rows: 2), HomeSpan(columns: cols, rows: 6))
-        case .phaseMeter, .masking, .audioEditor, .recordings, .settings:
+        case .phaseMeter, .audioEditor, .recordings, .settings:
             return (HomeSpan(columns: 2, rows: 2), HomeSpan(columns: cols, rows: 4))
         }
     }
@@ -267,7 +267,6 @@ extension AudioWidgetType {
         case .audioEditor:        return "Editor"
         case .recordings:         return "Aufnahmen"
         case .settings:           return "Einstellungen"
-        case .masking:            return "Masking"
         }
     }
 
@@ -282,7 +281,7 @@ extension AudioWidgetType {
         case .frequencyDisplay, .octaveBands: return .u4
         case .spectrogram, .waterfall: return .u8
         case .levelHistory, .levelMeter, .singleValue: return .u1
-        case .phaseMeter, .masking: return .u3
+        case .phaseMeter:         return .u3
         case .settings:           return nil
         }
     }

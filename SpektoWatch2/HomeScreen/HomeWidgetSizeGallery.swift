@@ -15,7 +15,7 @@ enum HomeWidgetGalleryLaunch {
         // checks every type, so map the case names explicitly.
         let all: [AudioWidgetType] = [.spectrogram, .waterfall, .levelHistory, .frequencyDisplay, .levelMeter,
                                       .octaveBands, .phaseMeter, .singleValue, .toneGenerator, .spektralanalyseLab,
-                                      .audioEditor, .recordings, .settings, .masking]
+                                      .audioEditor, .recordings, .settings]
         return all.first { String(describing: $0) == name || $0.rawValue == name }
     }
 

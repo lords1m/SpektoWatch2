@@ -51,11 +51,6 @@ final class AudioSessionCoordinatorTests: XCTestCase {
         XCTAssertEqual(toneGenerator.mode, .measurement)
         XCTAssertTrue(toneGenerator.options.contains(.defaultToSpeaker))
         XCTAssertTrue(toneGenerator.options.contains(.mixWithOthers))
-
-        let maskingPreview = AudioSessionPlaybackPurpose.maskingPreview.configuration
-        XCTAssertEqual(maskingPreview.category, .playAndRecord)
-        XCTAssertEqual(maskingPreview.mode, .measurement)
-        XCTAssertTrue(maskingPreview.options.contains(.allowBluetoothHFP))
     }
 
     func testRepeatedPlaybackAndCaptureTransitionsRestoreMeasurementPolicy() throws {

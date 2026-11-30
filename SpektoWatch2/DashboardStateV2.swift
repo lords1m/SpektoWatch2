@@ -11,6 +11,18 @@ struct PresetSlot: Codable, Equatable, Identifiable {
         self.presetID = presetID
         self.widgets = widgets
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case presetID
+        case widgets
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.presetID = try container.decode(String.self, forKey: .presetID)
+        let elements = try container.decode([LossyWidgetElement].self, forKey: .widgets)
+        self.widgets = elements.compactMap(\.widget)
+    }
 }
 
 enum DashboardNavigation: Codable, Equatable {

@@ -12,7 +12,7 @@ enum PresetCompositions {
         switch id {
         case "overview":    return overview()
         case "spectrogram": return [.init(type: .spectrogram, size: WidgetSize(columns: 3, rows: 4))]
-        case "waterfall", "phase", "masking":
+        case "waterfall", "phase":
             return overview()
         case "level-time":  return [.init(type: .levelHistory, size: WidgetSize(columns: 3, rows: 3))]
         case "spectrum":    return [.init(type: .frequencyDisplay, size: WidgetSize(columns: 3, rows: 3))]

@@ -113,10 +113,6 @@ struct FeatureFullScreenHostView: View {
             WaterfallWidget(audioEngine: audioEngine, settings: widget.settings)
         case .phaseMeter:
             PhaseMeterWidget(audioEngine: audioEngine)
-        case .masking:
-            if let maskingEngine = services.maskingEngine {
-                MaskingEntryWidget(engine: maskingEngine)
-            }
         case .audioEditor, .recordings, .settings:
             EmptyView()
         }

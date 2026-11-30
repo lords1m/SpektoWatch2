@@ -29,19 +29,4 @@ final class ReviewHardeningRegressionTests: XCTestCase {
         XCTAssertEqual(output.count, 16)
         XCTAssertTrue(output.allSatisfy { $0.isFinite })
     }
-
-    func testTriggerSpectrumAccumulatorClampsZeroCapacityAndGuardsShortBands() {
-        let accumulator = TriggerSpectrumAccumulator(
-            sampleRate: 48_000,
-            hopSize: 1024,
-            historySeconds: 0
-        )
-        // Must not trap on % windowCapacity or short band arrays.
-        accumulator.feed(bands: [Float](repeating: -40, count: 5), rmsDB: -40)
-        accumulator.beginMark()
-        accumulator.feed(bands: [Float](repeating: -30, count: 5), rmsDB: -30)
-        _ = accumulator.endMark()
-        accumulator.calibrateAmbient()
-        XCTAssertNil(accumulator.ambientBands, "Short band frames must be ignored safely")
-    }
 }

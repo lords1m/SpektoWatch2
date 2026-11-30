@@ -9,7 +9,6 @@ struct WidgetCardView: View {
     var fftConfig: FFTConfiguration
     @Environment(AppServices.self) private var services
 
-    private var maskingEngine: MaskingEngine { services.maskingEngine! }
     var isEditMode: Bool
     var columnWidth: CGFloat = 160 // Default fallback
     /// Actual grid spacing from the dashboard (density-dependent, 6–16pt).
@@ -406,8 +405,6 @@ struct WidgetCardView: View {
                 RecordingsHomeWidget()
             case .settings:
                 SettingsQuickWidget(audioEngine: audioEngine)
-            case .masking:
-                MaskingEntryWidget(engine: maskingEngine)
             }
         }
     }
@@ -631,7 +628,7 @@ private struct CardMetaReader: View {
                 return (v.formatted(.number.precision(.fractionLength(1))), "dB Leq")
             }
             return nil
-        case .phaseMeter, .toneGenerator, .masking, .audioEditor, .recordings, .settings:
+        case .phaseMeter, .toneGenerator, .audioEditor, .recordings, .settings:
             return nil
         }
     }

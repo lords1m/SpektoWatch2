@@ -283,10 +283,6 @@ class AudioEngine {
     var lastError: SpektoWatchError?
     // MARK: - Live acoustic state
     let live = LiveAcousticState()
-    // Called on the main thread after each band-update cycle.
-    // MaskingEngine sets this to observe live spectrum data without a second audio tap.
-    // bands = Z-weighted 1/3-octave bands (31 values, dB SPL); rmsDB = broadband level.
-    @ObservationIgnored var onBandsUpdated: (([Float], Float) -> Void)?
 
     var timeWeighting: TimeWeighting = .fast {
         didSet {
@@ -1408,7 +1404,6 @@ class AudioEngine {
             if self.live.levelHistory.count > self.maxHistorySize + overshootBudget {
                 self.live.levelHistory.removeFirst(self.live.levelHistory.count - self.maxHistorySize)
             }
-            self.onBandsUpdated?(octaveBandsZ, data.broadbandLevel)
         }
     }
 
@@ -1880,7 +1875,6 @@ class AudioEngine {
             // if the metrics dict is somehow missing the key.
             self.live.currentPeakLevel = spectrogramData.levels["LCpeak"] ?? max(self.live.currentPeakLevel, peakLevel)
             self.live.currentLevel = broadbandLevel
-            self.onBandsUpdated?(octaveBandsZ, broadbandLevel)
 
             // Update min/max
             self.live.maxLevel = max(self.live.maxLevel, broadbandLevel)

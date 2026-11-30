@@ -49,7 +49,7 @@ final class ScreenshotCatalogTests: XCTestCase {
         _ = handleSystemAlertsIfNeeded(timeout: 5.0)
 
         // Wait for the play/pause button to appear — this confirms ModularDashboardView
-        // is on screen with audioEngine + maskingEngine both initialised. We search by
+        // is on screen with audioEngine initialised. We search by
         // both identifier and label because in iOS 26 named container identifiers are
         // inherited by PlainButtonStyle children, so we cannot rely solely on identifiers.
         let playById    = app.descendants(matching: .any)["playButton"].waitForExistence(timeout: launchWait)

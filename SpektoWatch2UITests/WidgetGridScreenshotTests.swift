@@ -84,8 +84,7 @@ final class WidgetGridScreenshotTests: XCTestCase {
             ("05", "Pegel-Meter"),
             ("06", "Einzelwert"),
             ("07", "Tongenerator"),
-            ("08", "Spektralanalyse-Labor"),
-            ("09", "Sound-Masking")
+            ("08", "Spektralanalyse-Labor")
         ]
 
         for (index, page) in pages.enumerated() {
@@ -141,8 +140,7 @@ final class WidgetGridScreenshotTests: XCTestCase {
             ("05", "Pegel-Meter"),
             ("06", "Einzelwert"),
             ("07", "Tongenerator"),
-            ("08", "Spektralanalyse-Labor"),
-            ("09", "Sound-Masking")
+            ("08", "Spektralanalyse-Labor")
         ]
 
         for (index, page) in pages.enumerated() {
