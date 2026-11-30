@@ -39,3 +39,7 @@ Screenshots/
 .trace-analysis/
 .understand-anything/
 Spectowatch Widget Screenshots /
+
+# Python
+__pycache__/
+*.pyc

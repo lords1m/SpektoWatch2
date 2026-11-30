@@ -26,7 +26,7 @@ SpektoWatch2Tests/
 - **Record baselines:** Set `RECORD_SNAPSHOTS=YES` (Xcode Cloud workflow env or shell). Re-run, then commit files under `__Snapshots__/`. Never leave `RECORD_SNAPSHOTS=YES` on the default verify workflow.
 
   ```sh
-  ./agent/scripts/record-snapshots.sh
+  ./scripts/record-snapshots.sh
   ```
 
 ## Pins

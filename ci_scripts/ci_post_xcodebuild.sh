@@ -36,7 +36,7 @@ OUTPUT_DIR="${CI_RESULT_BUNDLE_PATH%/*}/Screenshots"
 mkdir -p "$OUTPUT_DIR"
 
 REPO_ROOT="${CI_WORKSPACE:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}"
-SCRIPT="$REPO_ROOT/agent/scripts/capture-screenshots.py"
+SCRIPT="$REPO_ROOT/scripts/capture-screenshots.py"
 
 if [ ! -f "$SCRIPT" ]; then
     log "⚠️  capture-screenshots.py not found at $SCRIPT — skipping."

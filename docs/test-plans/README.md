@@ -27,5 +27,5 @@ Index of manual test matrices and Xcode `.xctestplan` configurations for SpektoW
 ## Related
 
 - `run_tests.sh` — scripted iOS smoke tests plus the Watch unit suite; set `DESTINATION_IOS` and `DESTINATION_WATCH` to select simulators
-- `agent/scripts/record-snapshots.sh` — re-record snapshot baselines (`-testPlan snapshots`)
-- `agent/scripts/capture-screenshots.py` — export UI test PNGs from `.xcresult`
+- `scripts/record-snapshots.sh` — re-record snapshot baselines (`-testPlan snapshots`)
+- `scripts/capture-screenshots.py` — export UI test PNGs from `.xcresult`

@@ -28,12 +28,10 @@ Wichtige Targets:
   TestFlight-Tests
 - `docs/test-plans/`: manuelle Testmatrix, Xcode-Testpläne, Snapshot/UI-Anleitungen
 - `FULLSTACK_UEBERSICHT.md`: Architekturüberblick
-- `AGENT.md`: Repository-Kontext und Validierungsworkflow
 
 ## Validierung
 
 ```sh
-./agent/scripts/acp-validate
 xcodebuild -list -project SpektoWatch2.xcodeproj
 ```
 

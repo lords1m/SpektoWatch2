@@ -1,6 +1,6 @@
 # Test plan: UI tests
 
-`SpektoWatch2UITests` produces labeled PNG screenshots attached to the xcresult bundle and exportable by `agent/scripts/capture-screenshots.py`.
+`SpektoWatch2UITests` produces labeled PNG screenshots attached to the xcresult bundle and exportable by `scripts/capture-screenshots.py`.
 
 For **Point-Free snapshot baselines** (PDF layout/copy regression), see [snapshot-testing.md](snapshot-testing.md) and the **snapshots** test plan (`TestPlans/snapshots.xctestplan`).
 
@@ -38,7 +38,7 @@ xcodebuild test \
   -testPlan ui-tests \
   -destination 'platform=iOS Simulator,name=iPhone 15' \
   -resultBundlePath ./TestResults/local.xcresult
-python3 agent/scripts/capture-screenshots.py \
+python3 scripts/capture-screenshots.py \
   --xcresult ./TestResults/local.xcresult \
   --output ./TestResults/Screenshots
 ```
