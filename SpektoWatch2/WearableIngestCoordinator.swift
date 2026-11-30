@@ -10,8 +10,8 @@ import Accelerate
 /// `ingestWearableSpectrogramData` UI-publish path and delegates the Leq
 /// integration here.
 ///
-/// Extracted from `AudioEngine` in VERBESSERUNGSPLAN Phase 3, Task 3.4. Logic
-/// is verbatim.
+/// Extracted from `AudioEngine` during the AudioEngine split.
+/// Logic is verbatim.
 final class WearableIngestCoordinator {
     private let metricsCalculator: AcousticMetricsCalculator
     private var lastIngestTime: Date?

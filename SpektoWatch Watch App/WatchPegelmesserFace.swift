@@ -19,7 +19,7 @@ struct WatchPegelmesserFace: View {
     /// Phosphor green from the iOS redesign accent palette.
     private let phosphor = Color(red: 0.45, green: 0.93, blue: 0.55)
     /// Peak-bar dB range. Shared constant — the iOS level-meter audit
-    /// (M9 task-5) flagged the same hardcoding; revisit when that fix
+    /// flagged the same hardcoding; revisit when that fix
     /// lands.
     private let peakBarRange: ClosedRange<Float> = 30...110
 

@@ -264,7 +264,7 @@ final class PDFReportGenerator {
     /// Reads broadband level history and energy-averaged third-octave bands
     /// in a single summary pass (`readFrameSummary`, skipping full FFT bins).
     ///
-    /// M15 task-6: averaging happens in the linear-power domain (`10^(dB/10)`),
+    /// Averaging happens in the linear-power domain (`10^(dB/10)`),
     /// then converts back via `10·log10(mean)` — energy-correct Leq per band.
     private func loadChartData(
         reader: MeasurementDataReader?

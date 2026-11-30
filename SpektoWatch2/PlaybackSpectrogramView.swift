@@ -182,7 +182,7 @@ class PlaybackSpectrogramRenderer: MTKView {
         setNeedsDisplay()
     }
 
-    // `computeFromAudioSamples` was removed in M6 task-9. It was an alternate
+    // `computeFromAudioSamples` was removed. It was an alternate
     // entry point that computed the spectrogram from raw audio samples on the
     // calling thread (synchronously on main, blocking for long recordings).
     // It had no callers; `updateUIView` always feeds `loadSpectrogramData`

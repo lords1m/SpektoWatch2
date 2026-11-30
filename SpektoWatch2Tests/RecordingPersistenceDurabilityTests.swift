@@ -2,7 +2,7 @@ import XCTest
 @testable import SpektoWatch2
 
 /// Tests covering the durability / correctness acceptance criteria for
-/// M15 task-1-recording-persistence-durability:
+/// recording persistence durability:
 ///   - soft-delete sidecar survives a simulated process kill
 ///   - committing a soft-delete clears the sidecar permanently
 ///   - a corrupt sidecar does not crash the manager on launch

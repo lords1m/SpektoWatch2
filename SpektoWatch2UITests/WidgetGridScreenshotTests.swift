@@ -3,8 +3,7 @@ import XCTest
 /// Captures a screenshot of every widget type at every allowed size by installing the
 /// "Screenshot-Preset: Widgetgrößen" layout and paging through the 9 resulting pages.
 ///
-/// Evidence for M9 widget-audit hardware screenshot pass:
-///   agent/tasks/milestone-9-widget-audit/task-11-acceptance.md
+/// Evidence for the widget-audit hardware screenshot pass.
 ///
 /// Run via xcodebuild -only-testing:SpektoWatch2UITests/WidgetGridScreenshotTests
 /// or capture-screenshots.py which extracts PNGs from the xcresult bundle.
@@ -88,7 +87,7 @@ final class WidgetGridScreenshotTests: XCTestCase {
         ]
 
         for (index, page) in pages.enumerated() {
-            capture("M9-\(page.num)-\(page.name)-sizes")
+            capture("WidgetGrid-\(page.num)-\(page.name)-sizes")
             if index < pages.count - 1 {
                 app.swipeLeft()
                 settle()
@@ -156,7 +155,7 @@ final class WidgetGridScreenshotTests: XCTestCase {
                 XCTAssertFalse((resizeHandle.value as? String ?? "").isEmpty, "Resize controls should report the current span")
             }
 
-            capture("M9-\(page.num)-\(page.name)-edit")
+            capture("WidgetGrid-\(page.num)-\(page.name)-edit")
             // Exit edit mode
             editButton.tap()
             settle()

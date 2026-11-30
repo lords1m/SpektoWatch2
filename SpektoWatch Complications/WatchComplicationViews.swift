@@ -3,7 +3,7 @@ import WidgetKit
 
 /// Phosphor green from the iOS redesign accent palette. Hardcoded for
 /// now — sharing iOS `AccentChoice` to the complication target needs
-/// App Group plumbing (M6 task-4 outstanding).
+/// App Group plumbing (still outstanding).
 private let phosphor = Color(red: 0.45, green: 0.93, blue: 0.55)
 
 // MARK: - Circular Small (arc + centered number)

@@ -10,7 +10,7 @@ import OSLog
 /// invoked from the input tap **on the audio render thread** — there is
 /// deliberately no Combine/`@Published` in this hot path.
 ///
-/// Extracted from `AudioEngine` in VERBESSERUNGSPLAN Phase 3, Task 3.2. All
+/// Extracted from `AudioEngine` during the AudioEngine split. All
 /// moved logic is verbatim; `AudioEngine` keeps the start/stop orchestration,
 /// permission flow, lifecycle state, writers, and the processing pipeline.
 final class AudioCaptureSession {

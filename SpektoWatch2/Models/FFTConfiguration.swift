@@ -9,7 +9,7 @@ class FFTConfiguration {
 
     // MARK: - Observable Properties
 
-    // Keys live in PersistenceKeys.FFT (M13 task-8).
+    // Keys live in PersistenceKeys.FFT.
 
     @ObservationIgnored var onConfigurationChanged: (() -> Void)?
     @ObservationIgnored private var isLoadingSettings = false

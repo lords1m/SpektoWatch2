@@ -9,7 +9,7 @@ import os.signpost
 /// plus `MetalWidgetRenderer` as a protocol type. None of those were called
 /// from anywhere in the project — the renderer cache was scaffolding for a
 /// widget abstraction (`AudioWidget` / `MetalAudioWidget` / `MetalWidgetRenderer`)
-/// that no concrete widget ever conformed to. Removed in M6 task-9 along
+/// that no concrete widget ever conformed to. Removed along
 /// with `AudioWidget.swift`. Only `sharedDevice` survives — it's the single
 /// `MTLDevice` reference passed to every Metal-backed widget initializer.
 class MetalWidgetManager {

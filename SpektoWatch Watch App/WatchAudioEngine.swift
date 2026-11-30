@@ -60,7 +60,7 @@ class WatchAudioEngine: NSObject, WKExtendedRuntimeSessionDelegate {
 
     // Lokale FFT Konfiguration (Abgespeckt für Watch)
     private let fftSize: Int = 2048
-    // M15 task-3: real-optimized DFT (matches `Processing/FFTProcessor.swift`
+    // Real-optimized DFT (matches `Processing/FFTProcessor.swift`
     // on iOS). The previous `vDSP_DFT_zop_CreateSetup` setup produced a full
     // complex spectrum with `2/N` normalization — that scale is only valid
     // for `zrop` (half-spectrum), so bins were ~6 dB hot. zrop also halves
@@ -88,7 +88,7 @@ class WatchAudioEngine: NSObject, WKExtendedRuntimeSessionDelegate {
     #endif
     private let watchMicCalibrationOffset: Float = 100.0
 
-    // Real IEC 61672 metrics on the watch (M21/task-2). Shared with iOS via
+    // Real IEC 61672 metrics on the watch. Shared with iOS via
     // `Shared/`. `weightingProcessor` supplies the precomputed A/C gain curves;
     // `metricsCalculator` integrates LAeq and holds LCpeak across the session.
     private let weightingProcessor: FrequencyWeightingProcessor
@@ -200,7 +200,7 @@ class WatchAudioEngine: NSObject, WKExtendedRuntimeSessionDelegate {
         // The subscription is replaced when we transition into wearableMic mode
         // so we don't pay for two streams at once.
         //
-        // Phone-absent UX (M21/task-1): if the user has chosen standalone, the
+        // Phone-absent UX: if the user has chosen standalone, the
         // watch is the source of truth — start in `.standalone` and do NOT
         // subscribe to the phone. Launch never blocks on or assumes a present
         // phone in this mode.
@@ -405,7 +405,7 @@ class WatchAudioEngine: NSObject, WKExtendedRuntimeSessionDelegate {
     }
 
     /// Begin watch-mic live preview (levels + spectrogram) without starting a
-    /// file recording. Used for watch-only / standalone operation per M21.
+    /// file recording. Used for watch-only / standalone operation.
     func startLiveMonitoring() {
         dispatchPrecondition(condition: .onQueue(.main))
         guard !shouldMirrorPhone() else { return }
@@ -716,7 +716,7 @@ class WatchAudioEngine: NSObject, WKExtendedRuntimeSessionDelegate {
             frequencies: binFrequencies, spectrum: splMagnitudesZ
         )
 
-        // Real IEC 61672 metrics (M21/task-2), mirroring the iOS AudioEngine:
+        // Real IEC 61672 metrics, mirroring the iOS AudioEngine:
         // square the linear spectrum to per-bin energy, then derive Z/A/C frame
         // energies via dot-products with the precomputed (squared) weighting
         // gains. Calibration is applied in the energy domain so the calculator
@@ -1041,7 +1041,7 @@ class WatchAudioEngine: NSObject, WKExtendedRuntimeSessionDelegate {
         var scale: Float = 2.0 / Float(fftSize)
         vDSP_vsmul(visualMagnitudes, 1, &scale, &visualMagnitudes, 1, vDSP_Length(fftSize))
 
-        // M15 task-3: explicit 20·log10 (amplitude convention) — DCT-II
+        // Explicit 20·log10 (amplitude convention) — DCT-II
         // coefficients are amplitude-domain values. Previously this used
         // `vDSP_vdbcon(..., 1)`; the explicit sequence matches the iOS
         // `VisualSpectrogramProcessor` code shape and is harder to misread.

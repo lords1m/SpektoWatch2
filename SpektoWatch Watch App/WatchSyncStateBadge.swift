@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Small colored glyph that communicates how far a recording has reached the
-/// phone. Drives off `WatchRecordingSyncState` ([[task-5-sync-back]]).
+/// phone. Drives off `WatchRecordingSyncState`.
 struct WatchSyncStateBadge: View {
     let state: WatchRecordingSyncState
 

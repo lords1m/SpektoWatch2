@@ -64,7 +64,7 @@ struct LossyWidgetElement: Decodable {
 }
 
 /// Discrete grid cell occupancy for a widget. Always integer rows + columns —
-/// half-rows are gone in M8 (see `agent/milestones/milestone-8-widget-sizing-refactor.md`).
+/// half-rows are gone.
 ///
 /// Construction does **not** enforce per-type bounds: a bare `WidgetSize` is
 /// the unit, and clamping against the widget type's range happens at the
@@ -74,7 +74,7 @@ struct LossyWidgetElement: Decodable {
 ///
 /// The only invariant enforced here is the absolute floor: a widget cannot
 /// have `< 1` columns or rows because that produces a zero-sized drawable and
-/// crashes the Metal-backed widgets' draw loop (originally the M3
+/// crashes the Metal-backed widgets' draw loop (formerly a
 /// `minimumRows = 0.5` clamp; now hard `1`).
 struct WidgetSize: Codable, Equatable {
     /// Hard floor enforced by the model. Per-type minimums are higher and

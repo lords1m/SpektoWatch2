@@ -1,7 +1,7 @@
 import XCTest
 @testable import SpektoWatch2
 
-/// Unit tests for MusicalNote model (M11 task-2).
+/// Unit tests for MusicalNote model.
 /// Covers frequency accuracy, octave relationships, labels, and MIDI numbering.
 final class NoteFrequencyModelTests: XCTestCase {
 

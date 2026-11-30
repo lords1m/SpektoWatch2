@@ -75,7 +75,7 @@ final class ToneGenerator: @unchecked Sendable {
 
     // All synthesis parameters accessed from the AVAudioSourceNode render
     // callback are held under OSAllocatedUnfairLock so the render thread
-    // never takes a blocking lock (NSLock was not real-time safe — M11/R1).
+    // never takes a blocking lock (NSLock was not real-time safe).
     // withLockUnchecked is used on the render path (no priority-inversion
     // check needed; the lock is always held briefly).
     private struct SynthState {
@@ -800,7 +800,7 @@ struct ToneGeneratorWidget: View {
                         ForEach(presetFrequencies, id: \.1) { preset in
                             // 5 % relative tolerance so drag-release near a preset
                             // highlights correctly (1 Hz was too tight on the
-                            // log-scaled slider — M9 task-8 finding).
+                            // log-scaled slider).
                             let isSelected = abs(toneGenerator.frequency - preset.1) / preset.1 < 0.05
                             Button(action: {
                                 toneGenerator.frequency = preset.1

@@ -1,12 +1,12 @@
 import XCTest
 @testable import SpektoWatch2
 
-/// Tests for the M8 widget-sizing migration: legacy `Double` rows (the
-/// pre-M8 0.5-step model) and out-of-range sizes must decode without
+/// Tests for the widget-sizing migration: legacy `Double` rows (the
+/// pre-migration 0.5-step model) and out-of-range sizes must decode without
 /// crash and end up clamped against `WidgetConfiguration.sizeRange(for:)`.
 ///
 /// These tests are pure decoder tests — no XCUI, no simulator state. They
-/// cover M8 task-2 acceptance check #2 ("App launches cleanly with an
+/// cover the acceptance check ("App launches cleanly with an
 /// existing dashboard with legacy `Double`-row values") from a code-side
 /// angle: if the decode path is correct, the per-widget runtime check is
 /// purely visual.
@@ -50,7 +50,7 @@ final class WidgetSizingMigrationTests: XCTestCase {
 
     // MARK: - WidgetConfiguration per-type clamping
 
-    /// A spectrogram persisted at 1×0.5 (impossible under M8) must clamp up
+    /// A spectrogram persisted at 1×0.5 (impossible under the current model) must clamp up
     /// to the spectrogram's min size 2×2 on decode.
     func testSpectrogramLegacySizeClampsUpToMin() throws {
         let json = #"""
@@ -71,7 +71,7 @@ final class WidgetSizingMigrationTests: XCTestCase {
         XCTAssertEqual(config.size.rows, 2)
     }
 
-    /// A singleValue persisted at 4×6 (impossible under M8) must clamp
+    /// A singleValue persisted at 4×6 (impossible under the current model) must clamp
     /// down to the singleValue's max size 3×3 on decode.
     func testSingleValueLegacySizeClampsDownToMax() throws {
         let json = #"""
@@ -94,7 +94,7 @@ final class WidgetSizingMigrationTests: XCTestCase {
 
     /// A legacy `octaveBands` widget should still decode (kept for
     /// backward compat; downstream `DashboardManager.normalizeWidgets`
-    /// rewrites it to `frequencyDisplay`). M8 just needs the decode to
+    /// rewrites it to `frequencyDisplay`). This test just needs the decode to
     /// succeed and the size to land inside the octaveBands range.
     func testLegacyOctaveBandsDecodes() throws {
         let json = #"""

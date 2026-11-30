@@ -21,7 +21,7 @@ struct RecordingDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(AppServices.self) private var services
-    // Main shared AudioEngine — used for playback via PlaybackAnalyzer (M14/R1).
+    // Main shared AudioEngine — used for playback via PlaybackAnalyzer.
     // The second @StateObject vizAudioEngine was removed: constructing a new
     // AudioEngine per detail view allocated a full second DSP pipeline including
     // WatchConnectivityManager, BandstopFilterManager, and all @Published state.
@@ -217,7 +217,7 @@ struct RecordingDetailView: View {
             }
 
             // PlaybackAnalyzer suspends the live mic engine and routes
-            // playback samples through the shared pipeline (M14/R1).
+            // playback samples through the shared pipeline.
             if hasMeasurementMetadata {
                 if let audioEngine {
                     playbackAnalyzer.start(engine: audioEngine, recording: recording)
@@ -1134,7 +1134,7 @@ struct RecordingDetailView: View {
 
 }
 
-// MARK: - Extracted as part of M13 task-2
+// MARK: - Extracted components
 //
 //   MiniLineChart, StatRow → Views/RecordingDetailComponents.swift
 //   AudioPlayerManager     → Views/AudioPlayerManager.swift

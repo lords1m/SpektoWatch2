@@ -4,10 +4,10 @@ import Foundation
 /// display widgets.
 ///
 /// Shared between iOS and watch targets. Extracted from
-/// `SpectrumBandChartView` as part of M13 task-6 (DSP out of view
+/// `SpectrumBandChartView` (DSP out of view
 /// bodies). The math was previously duplicated between the engine
 /// pre-compute path and the widget fallback — that drift caused the
-/// M12 "negative offset" bug.
+/// "negative offset" bug.
 ///
 /// Conventions
 /// -----------
@@ -175,7 +175,7 @@ enum SpectrumBandAggregator {
                 // (conventional 1/3-octave SPL). Previously this site
                 // and AudioEngine.computeDisplayThirdOctaveBands both
                 // used mean-of-power, under-reporting by
-                // 10·log10(bins-per-band). Fix landed in M12.
+                // 10·log10(bins-per-band). Fixed since.
                 bands[i] = 10.0 * log10(max(bandLinearSum, 1e-12))
                 continue
             }

@@ -93,7 +93,7 @@ public struct SpectrogramData: Codable, Sendable {
 
     // MARK: - Binary Encoding
     //
-    // Wire format (M13 task-7):
+    // Wire format:
     //   [0] version: UInt8 = currentVersion (0x01)
     //   [1..] payload — Float broadbandLevel, Double sampleRate, etc.
     //

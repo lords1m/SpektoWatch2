@@ -100,7 +100,7 @@ struct DashboardHeaderView: View {
 // Equatable conformance so .equatable() in ModularDashboardView can skip
 // body re-evaluation when the two values that drive visible content are
 // unchanged. Callbacks are intentionally excluded — they are stable
-// across renders and don't affect the rendered output (M19 task-5).
+// across renders and don't affect the rendered output.
 extension DashboardHeaderView: Equatable {
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.isEditMode == rhs.isEditMode &&

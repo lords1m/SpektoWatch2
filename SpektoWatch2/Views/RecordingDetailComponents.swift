@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Small visual helpers used by `RecordingDetailView`. Extracted from
-/// the main file as part of M13 task-2 (split RecordingDetailView).
+/// the main file.
 ///
 /// These views own no shared state with the parent — they receive
 /// data via plain parameters — so the extraction is purely mechanical.

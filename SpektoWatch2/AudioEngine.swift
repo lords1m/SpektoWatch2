@@ -58,7 +58,7 @@ enum StereoInputMode: String, CaseIterable {
 class AudioEngine {
     private static let performanceLog = OSLog(subsystem: "com.spektowatch", category: "performance.audio")
     // Canonical third-octave centers live in
-    // `Managers/SpectrumBandAggregator.swift` (M13 task-6); the empty-band
+    // `Managers/SpectrumBandAggregator.swift`; the empty-band
     // fallback now lives in `ProcessingPipeline`.
 
     // MARK: - Processing Components
@@ -202,7 +202,7 @@ class AudioEngine {
     @ObservationIgnored private let signalMonitor = InputSignalMonitor()
     @ObservationIgnored private var spectrumDiagnosticsCounter = 0
     @ObservationIgnored private var lastObservedInputSampleRate: Double = 44100.0
-    // State-isolated unfair lock matches the M6 task-6 pattern: the audio
+    // State-isolated unfair lock matches the established pattern: the audio
     // render path reads via `withLockUnchecked`, callers from main mutate
     // via `withLock`. Replaces an `NSLock` that was reachable from
     // `processFFTFrame` via `requiredSpectralWeightingsForCurrentFrame`.
@@ -219,7 +219,7 @@ class AudioEngine {
 
     // MARK: - Microphone Calibration
     // Device map, recommended-offset lookup, and load/save logic live
-    // in CalibrationProvider (M13 task-3). This file owns only the
+    // in CalibrationProvider. This file owns only the
     // active runtime value + its didSet persistence, so the settings
     // slider's `$audioEngine.calibrationOffset` binding still works.
     // dB SPL = dBFS + calibrationOffset.
@@ -525,7 +525,7 @@ class AudioEngine {
             self?.processSamples(samples)
         }
 
-        // liveBridge removed 2026-05-27 (M13 task-4 Phase-2 complete):
+        // liveBridge removed 2026-05-27 (complete):
         // every widget now observes `audioEngine.live` directly (or doesn't
         // need to observe live state at all), so engine-level
         // objectWillChange no longer needs to fan out live-tick updates.
@@ -552,7 +552,7 @@ class AudioEngine {
         }
 
         // Load saved calibration offset or use device-specific default.
-        // Logic + device map lives in CalibrationProvider (M13 task-3).
+        // Logic + device map lives in CalibrationProvider.
         calibrationOffset = CalibrationProvider.resolveStartupOffset()
 
         if let savedFrequencySmoothing = UserDefaults.standard.object(forKey: PersistenceKeys.spectrogramFrequencySmoothing) as? Double {
@@ -1609,7 +1609,7 @@ class AudioEngine {
         let needsBark = widgetBarkBandsRequiredLock.withLockUnchecked { $0 }
 
         // Pure per-frame DSP runs in ProcessingPipeline (Phase 3, Task 3.3).
-        // DCT/Mel pipeline removed from the real-time audio thread (M19 regression).
+        // DCT/Mel pipeline removed from the real-time audio thread.
         // AE-5: Logger calls are not real-time safe — periodic FFT-range logging
         // stays off the audio render thread (use os_signpost / Instruments).
         let dsp = processingPipeline.computeFrame(
@@ -1670,7 +1670,7 @@ class AudioEngine {
         // `measurementRecordingSink` (RecordingCoordinator bridge) handles
         // mid-session toggles. The per-frame call removed here did
         // FileManager + writer allocation on the audio render thread —
-        // forbidden by the M15 real-time-safety contract.
+        // forbidden by the real-time-safety contract.
         // Read flags via audio-thread-safe mirrors (AE-3).
         // Load the writer reference under the lock (AE-2).
         let atIsRecording = audioThreadIsRecordingToFile.withLockUnchecked { $0 }
@@ -1964,9 +1964,9 @@ class AudioEngine {
 
     /// Compute display 1/3-octave band SPL for the watch ingest /
     /// emission path. Logic lives in
-    /// `Managers/SpectrumBandAggregator.swift` (M13 task-6) — the
+    /// `Managers/SpectrumBandAggregator.swift` — the
     /// previous in-engine implementation was a duplicate of the
-    /// widget-side fallback, and the M12 "negative offset" bug came
+    /// widget-side fallback, and the "negative offset" bug came
     /// from those two implementations drifting apart.
     private func computeDisplayThirdOctaveBands(frequencies: [Float], magnitudes: [Float]) -> [Float] {
         SpectrumBandAggregator.thirdOctaveBands(frequencies: frequencies, spectrum: magnitudes)

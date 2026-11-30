@@ -15,7 +15,7 @@ import OSLog
 /// Recording-mode gating (`recording.isRecordingToFile` / `isMeasurementRecording`)
 /// stays in `AudioEngine`; this type only creates/closes the files it is told to.
 ///
-/// Extracted from `AudioEngine` in VERBESSERUNGSPLAN Phase 3 (post-3.5 shrink).
+/// Extracted from `AudioEngine` during the AudioEngine split.
 final class RecordingWriterCoordinator {
     let metricKeys: [String] = [
         "LAF", "LAS", "LCF", "LCS", "LZF", "LZS",

@@ -2,8 +2,7 @@ import XCTest
 @testable import SpektoWatch2
 
 /// Characterization tests locking the behaviour of the three `AudioEngine`
-/// paths that the Phase-3 strangler extractions will touch
-/// (VERBESSERUNGSPLAN Phase 3, Task 3.1):
+/// paths that the AudioEngine split (strangler extractions) will touch:
 ///
 /// 1. Sample buffering / offset compaction (`sampleBuffer` / `sampleBufferOffset`)
 /// 2. UI throttling intervals (60 Hz / 15 Hz)

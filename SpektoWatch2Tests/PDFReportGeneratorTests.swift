@@ -566,7 +566,7 @@ final class PDFReportGeneratorTests: XCTestCase {
         return tempURL
     }
 
-    // MARK: - M15 task-6: Energy-correct dB averaging
+    // MARK: - Energy-correct dB averaging
     //
     // Time-averaging dB values in the log domain understates the true
     // Leq for any signal with dynamic range. These tests pin the

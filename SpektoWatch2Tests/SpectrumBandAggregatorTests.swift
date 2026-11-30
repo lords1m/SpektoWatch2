@@ -2,9 +2,9 @@
 //  SpectrumBandAggregatorTests.swift
 //  SpektoWatch2Tests
 //
-//  Unit tests for the centralized band aggregator (M13 task-6).
+//  Unit tests for the centralized band aggregator.
 //  Verifies the band-power computation against synthetic inputs and
-//  guards against regression of the M12 "negative offset" bug
+//  guards against regression of the "negative offset" bug
 //  (mean-vs-sum band aggregation).
 //
 
@@ -65,11 +65,11 @@ final class SpectrumBandAggregatorTests: XCTestCase {
         XCTAssertEqual(bands[idx], expected, accuracy: 0.2)
     }
 
-    // MARK: - Aggregation math (M12 regression guard)
+    // MARK: - Aggregation math (regression guard)
 
     func testThirdOctavePowerSum_HigherThanPerBinForMultiBinBands() {
         // Sum-of-power aggregation: for N bins at level `L`, band SPL
-        // = L + 10·log10(N). Mean-of-power (the M12 bug) gave plain
+        // = L + 10·log10(N). Mean-of-power (the old bug) gave plain
         // `L`. We assert at least one mid-band lands above the
         // per-bin level — proves we're summing, not averaging.
         let perBinLevel: Float = 50.0

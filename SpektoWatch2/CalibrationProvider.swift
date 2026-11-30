@@ -3,7 +3,7 @@ import OSLog
 
 /// Microphone calibration helper extracted from `AudioEngine`.
 ///
-/// **Scope (M13 task-3, conservative phase 1):** owns the device-model
+/// **Scope (conservative):** owns the device-model
 /// detection, the per-model recommended offset table, and the
 /// `UserDefaults` load/save logic. It does NOT own the active
 /// `calibrationOffset` value at runtime — `AudioEngine` keeps that as
@@ -20,8 +20,7 @@ import OSLog
 /// - Gives later tasks (A14 backlog: AudioEngine protocol abstraction)
 ///   a clean seam to swap in a mock.
 ///
-/// Persistence keys consumed (will move into the persistence registry
-/// in M13 task-8):
+/// Persistence keys consumed (now registered in `PersistenceKeys`):
 /// - `calibrationVersion: Int` — schema marker (current: 2)
 /// - `calibrationOffset: Float` — last-applied offset
 enum CalibrationProvider {
@@ -101,8 +100,8 @@ enum CalibrationProvider {
 
     // MARK: - Persistence
 
-    // Keys + schema version centralised in PersistenceKeys (M13
-    // task-8). Local aliases keep call sites compact.
+    // Keys + schema version centralised in PersistenceKeys.
+    // Local aliases keep call sites compact.
     private enum Keys {
         static let version = PersistenceKeys.Calibration.version
         static let offset = PersistenceKeys.Calibration.offset

@@ -2,7 +2,7 @@
 //  WatchProtocolVersioningTests.swift
 //  SpektoWatch2Tests
 //
-//  M13 task-7 acceptance: version-byte rejection on legacy /
+//  Acceptance: version-byte rejection on legacy /
 //  unknown payloads, and round-trip integrity of the new
 //  WatchAppState envelope.
 //

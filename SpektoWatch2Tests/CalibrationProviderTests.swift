@@ -2,7 +2,7 @@
 //  CalibrationProviderTests.swift
 //  SpektoWatch2Tests
 //
-//  M13 task-3 acceptance: at least two device-model strings covered.
+//  Acceptance: at least two device-model strings covered.
 //
 
 import XCTest

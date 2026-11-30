@@ -30,7 +30,7 @@ final class CSVExporter {
         defer { stream.close() }
 
         // PE-3: CSV uses `;` field separator and `.` decimal (C locale).
-        // Decision recorded 2026-05-24 (M15 task-10): keep C-locale numeric
+        // Decision recorded 2026-05-24: keep C-locale numeric
         // format for unambiguous round-trip with tooling that consumes the
         // file (R, Python, MATLAB). Excel-DE imports via the semicolon
         // delimiter without locale conversion of the values themselves.

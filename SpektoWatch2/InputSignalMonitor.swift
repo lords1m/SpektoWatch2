@@ -6,7 +6,7 @@ import os
 /// thread and the UI thread: impulse end-to-end latency measurement and the
 /// one-shot silence warning.
 ///
-/// Extracted from `AudioEngine` in VERBESSERUNGSPLAN Phase 3 (post-3.5 shrink).
+/// Extracted from `AudioEngine` during the AudioEngine split.
 /// All cross-thread state is protected by an `OSAllocatedUnfairLock` and all
 /// logging happens on the main thread so the audio render callback remains
 /// real-time safe.

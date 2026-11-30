@@ -1,7 +1,7 @@
 import XCTest
 @testable import SpektoWatch2
 
-/// Targeted tests for the piano input selection flow (M11 task-4).
+/// Targeted tests for the piano input selection flow.
 /// Covers the smoke scenario documented in the acceptance criteria and
 /// the MIDI-based persistence round-trip.
 final class PianoSelectionTests: XCTestCase {

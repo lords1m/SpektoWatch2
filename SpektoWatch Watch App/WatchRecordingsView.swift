@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Browse and manage standalone watch recordings. Backed by the durable catalog
-/// in `WatchRecordingStore` ([[task-3-local-store]]). List → detail → delete.
+/// in `WatchRecordingStore`. List → detail → delete.
 struct WatchRecordingsView: View {
     private var store = WatchRecordingStore.shared
 

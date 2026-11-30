@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-// PlaybackAnalyzer — recording playback DSP coordinator (M14 task-8, R1).
+// PlaybackAnalyzer — recording playback DSP coordinator.
 //
 // Routes recording-playback audio through the shared main AudioEngine rather
 // than constructing a second full engine. During playback the main engine's

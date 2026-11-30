@@ -6,7 +6,7 @@ import os
 /// measurement sidecar (`.swr`, shared `MeasurementDataFormat`) under a stable
 /// app-container directory so the capture survives force-quit and relaunch.
 /// Files are named by a stable recording `id` that doubles as the sync-back
-/// idempotency key ([[task-5-sync-back]]).
+/// idempotency key.
 final class WatchRecordingSession {
     /// Ordered metric keys persisted per frame. Must match the value order in
     /// `writeMeasurementFrame`. The watch computes LAF/LAeq/LCpeak.

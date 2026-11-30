@@ -5,7 +5,7 @@ import Accelerate
 /// Parity tests for the watch FFT + DCT math against the iOS pipeline.
 ///
 /// `WatchAudioEngine` lives in the watch app target and can't be imported
-/// into this test target. To still verify the M15 task-3 fix, this test
+/// into this test target. To still verify the amplitude-convention fix, this test
 /// reproduces the watch's post-fix processing chain (vDSP_DFT_zrop +
 /// vDSP_ctoz + vDSP_zvabs + 2/N + dB) inline in test code, drives the
 /// same fixture through both `FFTProcessor` and the reproduction, and
@@ -27,7 +27,7 @@ final class WatchDSPParityTests: XCTestCase {
 
     // MARK: - Watch reproduction
 
-    /// Mirrors the post-M15-task-3 `WatchAudioEngine.performFFT` body.
+    /// Mirrors the post-fix `WatchAudioEngine.performFFT` body.
     /// If the watch code changes shape, update this reproduction in lockstep
     /// — the test exists to keep both paths in agreement.
     private func watchFFTReproduction(samples: [Float]) -> [Float] {
@@ -190,7 +190,7 @@ final class WatchDSPParityTests: XCTestCase {
 
     /// `performVisualDCT` on a unit-amplitude pure tone must produce a peak
     /// in the expected DCT bin within ±1 dB of 0 dBFS. Failure means the
-    /// M15 task-3 amplitude convention (20·log10) was silently changed.
+    /// The amplitude convention (20·log10) was silently changed.
     func test_performVisualDCTMirrorPeakIsNearZeroDBFS() {
         let size = 512
         let tone = (0..<size).map { i in sinf(Float.pi * Float(i) / Float(size)) }
@@ -210,8 +210,8 @@ final class WatchDSPParityTests: XCTestCase {
                           "Amplitude and power paths must produce different dB values")
     }
 
-    /// DCT magnitudes are amplitude-domain values. 20·log10 (the post-M15
-    /// task-3 convention) on a known DCT coefficient must produce twice
+    /// DCT magnitudes are amplitude-domain values. 20·log10 (the post-fix
+    /// convention) on a known DCT coefficient must produce twice
     /// the dB value of 10·log10 on the same input (sign included). This
     /// guards against silently regressing the `vDSP_vdbcon` flag.
     func test_dctLogConventionIsAmplitudeNotPower() {

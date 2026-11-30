@@ -1,8 +1,8 @@
 import Foundation
 
 /// Sync state of a standalone watch recording relative to the phone.
-/// Drives the catalog UI ([[task-4-recordings-ui]]) and the opportunistic
-/// transfer in [[task-5-sync-back]].
+/// Drives the catalog UI and the opportunistic
+/// transfer.
 public enum WatchRecordingSyncState: String, Codable, Sendable {
     /// Captured on the watch, not yet transferred to the phone.
     case local

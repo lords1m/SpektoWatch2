@@ -3,7 +3,7 @@ import Foundation
 /// Cross-target envelope for non-audio app state shared from the iOS
 /// app to the paired watch.
 ///
-/// Added in M13 task-7 to unblock watch faces 4a/4b/4c from
+/// Added to unblock watch faces 4a/4b/4c from
 /// hardcoding the phosphor accent: today they ship a baked-in
 /// `Color(red: 0.45, green: 0.93, blue: 0.55)` because there is no
 /// way to propagate the iOS `AccentChoice` across WatchConnectivity.

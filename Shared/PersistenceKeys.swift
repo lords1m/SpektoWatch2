@@ -3,7 +3,7 @@ import Foundation
 /// Single declared inventory of every UserDefaults / AppGroup /
 /// @AppStorage key the app reads or writes.
 ///
-/// Why this exists (M13 task-8):
+/// Why this exists:
 /// - Before this file, key strings were scattered across ~10 sites.
 ///   Renaming a key meant grepping for the literal; missing a site
 ///   produced silent migration failures.
@@ -12,7 +12,7 @@ import Foundation
 /// - Future correctness fixes (key renames, schema bumps) land in
 ///   one file, not many.
 ///
-/// Coverage as of M13 task-8 Phase 1:
+/// Coverage:
 /// - `UserDefaults.standard` keys: dashboard layouts, calibration,
 ///   spectrogram smoothing knobs, FFT configuration, bandstop
 ///   filters, legacy watch dashboard config.
@@ -25,8 +25,8 @@ import Foundation
 /// - The `@AppStorage` literals embedded in property wrappers
 ///   stayed as inline strings — they're already grouped by the
 ///   `design.*` / `dashboard.*` prefix and migrating to constants
-///   requires changing every declaration site. Documented in
-///   `task-8-persistence-registry.md` Phase 2.
+///   requires changing every declaration site. Migration is handled by
+///   `PersistenceMigrator`.
 public enum PersistenceKeys {
 
     // MARK: - App-level persistence schema

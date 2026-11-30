@@ -6,10 +6,9 @@ import XCTest
 /// ## Coverage
 ///
 /// - Basic metric correctness (LAF, LAeq floor, histogram percentiles).
-/// - **Concurrent-reset stress test** (M15 task-8 / AE-1):
+/// - **Concurrent-reset stress test** (AE-1):
 ///   A background task hammers `updateMetrics` while the test thread
-///   repeatedly calls `reset()`. The OSAllocatedUnfairLock added in
-///   task-8 must prevent torn / mixed-epoch accumulator state.
+///   repeatedly calls `reset()`. The OSAllocatedUnfairLock guarding the accumulator must prevent torn / mixed-epoch accumulator state.
 final class AcousticMetricsCalculatorTests: XCTestCase {
 
     // MARK: - Helpers
@@ -215,7 +214,7 @@ final class AcousticMetricsCalculatorTests: XCTestCase {
             "LAF5 (exceeded 5% of time) should be ≥ LAF95 (exceeded 95% of time)")
     }
 
-    // MARK: - Thread-safety stress test (AE-1 / M15 task-8)
+    // MARK: - Thread-safety stress test (AE-1)
 
     /// Hammers `updateMetrics` from a background thread while `reset()` is called
     /// repeatedly from the test thread.
@@ -311,7 +310,7 @@ final class AcousticMetricsCalculatorTests: XCTestCase {
             "laeqFast must be valid after dual-updater stress")
     }
 
-    // MARK: - Per-band Leq EMA (M14 task-3)
+    // MARK: - Per-band Leq EMA
 
     /// Feeding a constant band level seeds immediately on frame 1,
     /// then stays constant: EMA of a constant = that constant.

@@ -68,7 +68,7 @@ public class WatchConnectivityManager: NSObject, WCSessionDelegate {
     @ObservationIgnored private var hasLoggedSpectrogramUnreachability = false
 
     #if os(iOS)
-    // MARK: - Standalone recording sync-back (M21 task-5)
+    // MARK: - Standalone recording sync-back
     //
     /// Phone-side ingest hook. Returns true once the recording is in the iOS
     /// store (newly added OR already present — idempotent), which gates the
@@ -500,7 +500,7 @@ public class WatchConnectivityManager: NSObject, WCSessionDelegate {
         }
     }
 
-    // MARK: - Standalone recording sync-back (M21 task-5)
+    // MARK: - Standalone recording sync-back
 
     #if os(watchOS)
     /// Opportunistically push not-yet-synced standalone recordings to the phone

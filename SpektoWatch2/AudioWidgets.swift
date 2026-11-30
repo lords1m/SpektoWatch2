@@ -366,8 +366,8 @@ private struct SpectrumBandChartView: View {
     }
 
     private func computeBandData(mode: SpectrumBandMode, frequencies: [Float], spectrum: [Float]) -> SpectrumBandData {
-        // Aggregation math lives in `Managers/SpectrumBandAggregator.swift`
-        // (M13 task-6). View is responsible only for picking the mode and
+        // Aggregation math lives in `Managers/SpectrumBandAggregator.swift`.
+        // View is responsible only for picking the mode and
         // bundling labels.
         switch mode {
         case .continuous:
@@ -442,7 +442,7 @@ private struct SpectrumBandChartView: View {
 }
 
 // MARK: - Level Meter Widget
-/// M13 task-4 Phase 2 pilot: observes `LiveAcousticState` directly so re-renders
+/// Observes `LiveAcousticState` directly so re-renders
 /// are driven by live data ticks only. `audioEngine` is not retained after init —
 /// no re-renders from engine settings / status changes.
 struct LevelMeterWidget: View {

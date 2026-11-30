@@ -13,8 +13,8 @@ import Foundation
 /// unchanged. The frame-extraction scratch is reused across calls to avoid
 /// per-frame allocation on the audio render thread.
 ///
-/// Extracted from `AudioEngine.processSamples` in VERBESSERUNGSPLAN Phase 3
-/// (post-3.5 shrink). All buffer math is verbatim.
+/// Extracted from `AudioEngine.processSamples` during the
+/// AudioEngine split. All buffer math is verbatim.
 final class SampleRingBuffer {
     private var buffer: [Float] = []
     private var offset: Int = 0

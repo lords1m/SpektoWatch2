@@ -5,7 +5,7 @@ import Accelerate
 /// Tests for the IEC 61672 LCpeak computation path.
 ///
 /// LCpeak must be derived from the C-weighted spectrum, not from the raw broadband
-/// sample peak. These tests guard the M15 task-7 fix and document the expected
+/// sample peak. These tests guard the LCpeak fix and document the expected
 /// attenuation at low frequencies where C-weighting has measurable effect.
 final class LCpeakComputationTests: XCTestCase {
 

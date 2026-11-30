@@ -342,8 +342,7 @@ struct WaterfallView: View {
     // MARK: Body
 
     /// Tag enum for Canvas symbols — avoids per-frame CoreText layout for
-    /// labels that change only when the user rotates or pans the camera
-    /// (M19 task-3).
+    /// labels that change only when the user rotates or pans the camera.
     private enum LabelID: Hashable {
         case viewMode, duration, leftFreq, rightFreq, maxDB, minDB
     }

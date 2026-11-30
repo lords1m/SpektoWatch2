@@ -18,7 +18,7 @@ import Foundation
 /// thread, so no cross-thread field is shared (matching the pre-extraction
 /// `AudioEngine` behaviour).
 ///
-/// Extracted from `AudioEngine.updateUI` in VERBESSERUNGSPLAN Phase 3, Task 3.5.
+/// Extracted from `AudioEngine.updateUI` during the AudioEngine split.
 final class UIPublishThrottle {
     /// 60 Hz live-metric publish cadence.
     let uiInterval: TimeInterval = 1.0 / 60.0

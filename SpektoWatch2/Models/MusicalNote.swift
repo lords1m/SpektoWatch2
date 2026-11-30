@@ -1,5 +1,5 @@
 // Pure model for musical note selection and Hz conversion.
-// Used by the ToneGenerator piano input (M11 task-2).
+// Used by the ToneGenerator piano input.
 // No SwiftUI, AVFoundation, or UIKit dependencies.
 
 import Darwin  // pow, log2

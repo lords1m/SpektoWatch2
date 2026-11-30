@@ -45,7 +45,7 @@ final class AppServices {
         self.fftConfiguration = fftConfiguration
         self.audioSessionCoordinator = audioSessionCoordinator
 
-        // Phone-side ingest of standalone watch recordings (M21 task-5).
+        // Phone-side ingest of standalone watch recordings.
         // Runs on the main actor; idempotent by recording id.
         connectivityManager.onWatchRecordingReceived = { [weak recordingManager] recording in
             MainActor.assumeIsolated {

@@ -1,10 +1,10 @@
 import XCTest
 @testable import SpektoWatch2
 
-/// Tests for the M13 task-8 Phase 2 persistence migration runner.
+/// Tests for the persistence migration runner.
 ///
 /// Each test uses an isolated `UserDefaults(suiteName:)` so it never touches
-/// the real `.standard` domain. Covers: cold launch (fresh install), pre-M13
+/// the real `.standard` domain. Covers: cold launch (fresh install), pre-registry
 /// state cleanup, idempotency, and the invariant that live keys are never
 /// disturbed.
 final class PersistenceMigratorTests: XCTestCase {
@@ -39,7 +39,7 @@ final class PersistenceMigratorTests: XCTestCase {
         )
     }
 
-    // MARK: - Pre-M13 state
+    // MARK: - Pre-registry state
 
     /// A long-time user carries orphaned `DashboardConfiguration_v1…v4`
     /// snapshots. After migration they are gone, while the active `_v5`

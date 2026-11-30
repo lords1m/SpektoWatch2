@@ -156,8 +156,7 @@ struct WidgetSettingsView: View {
 
                         // `timeWeighting` (Fast/Slow) was removed 2026-05-21
                         // — the spectrogram render path never read the
-                        // setting; only the level-history widgets do. M9
-                        // task-1 audit pre-pass.
+                        // setting; only the level-history widgets do.
 
                         Picker("Frequenzbewertung", selection: Binding(
                             get: { settings["freqWeighting"] ?? "Z" },

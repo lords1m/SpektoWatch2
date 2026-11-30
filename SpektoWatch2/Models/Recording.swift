@@ -40,7 +40,7 @@ struct Recording: Identifiable, Codable {
     var laeqFast: Float  // LAF Mittelungspegel
     /// Peak level in dB SPL stored at recording-stop time.
     ///
-    /// **Semantic boundary (2026-05-24 / M15 task-7):**
+    /// **Semantic boundary (2026-05-24):**
     /// Recordings stopped *before* this date store the raw broadband sample peak
     /// plus calibration offset (not a C-weighted value, despite the "LCpeak" label
     /// used in CSV/PDF exports). Recordings stopped *on or after* this date store

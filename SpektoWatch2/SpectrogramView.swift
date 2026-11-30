@@ -4,7 +4,7 @@ import SwiftUI
 // legacy entry point that itself nested `ModularDashboardView`, with all the
 // audio-engine subscriptions duplicated. It was unreachable from the live
 // navigation graph (only `ContentView → ModularDashboardView` is on the live
-// path) and was deleted in M6 task-9. The `SpectrogramTimeSpan` enum below
+// path) and was deleted. The `SpectrogramTimeSpan` enum below
 // is still used by widget settings, the LAF graph, the spectrogram widget,
 // and the high-end spectrogram adapter, so it stayed here.
 

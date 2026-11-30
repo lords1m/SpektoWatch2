@@ -183,8 +183,8 @@ final class RecordingManager: NSObject {
         removeOrphanedRecordingFiles()
     }
 
-    /// Ingests a standalone watch recording transferred via WatchConnectivity
-    /// ([[task-5-sync-back]]). Idempotent by id: if a recording with the same id
+    /// Ingests a standalone watch recording transferred via WatchConnectivity.
+    /// Idempotent by id: if a recording with the same id
     /// is already present, this is a no-op that still reports success so the
     /// watch ack flips its catalog entry to `.synced`. Returns true when the
     /// recording is in the store (added now or already present).

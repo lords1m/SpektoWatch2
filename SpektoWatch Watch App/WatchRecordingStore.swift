@@ -4,8 +4,8 @@ import os
 
 /// Durable catalog of standalone watch recordings. The on-disk catalog (a JSON
 /// sidecar next to the audio + `.swr` files in the app container) is the source
-/// of truth for the recordings UI ([[task-4-recordings-ui]]) and sync-back
-/// ([[task-5-sync-back]]). Recordings live under Application Support — NOT
+/// of truth for the recordings UI and sync-back.
+/// Recordings live under Application Support — NOT
 /// `temporaryDirectory` — so they survive force-quit and relaunch.
 /// Mutations (`register`/`update`/`setSyncState`/`delete`) drive `@Observable`
 /// state and must be called on the main thread (they are — from `stopRecording`

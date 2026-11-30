@@ -184,7 +184,7 @@ class HighEndSpectrogramAdapter: MTKView {
     private var viewportTimeWidth: Float = 1
     private var viewportFreqStart: Float = 0
     private var viewportFreqHeight: Float = 1
-    // `manualScrollOffset` removed 2026-05-21 (M9 task-1 audit): zero callers
+    // `manualScrollOffset` removed 2026-05-21 (widget audit): zero callers
     // ever set a non-zero value, so the storage + accessor + draw-time add
     // were all unreachable.
     var onAxisMetricsChanged: ((SpectrogramAxisMetrics) -> Void)?
@@ -265,7 +265,7 @@ class HighEndSpectrogramAdapter: MTKView {
         // Guarantee a 3-drawable pool so nextDrawable() is always non-blocking
         // when the semaphore (value=2) limits concurrent in-flight frames to 2.
         // Without this, iOS may provision only 2 drawables and the semaphore
-        // cannot prevent the main-thread stall seen in the M19 trace.
+        // cannot prevent the main-thread stall seen in profiling traces.
         if let metalLayer = self.layer as? CAMetalLayer {
             metalLayer.maximumDrawableCount = 3
         }

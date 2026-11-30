@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Thin `PHPickerViewController` wrapper used by `RecordingDetailView`
 /// to attach a single photo to a recording. Extracted from
-/// `RecordingDetailView.swift` as part of M13 task-2.
+/// `RecordingDetailView.swift`.
 struct PhotoPickerView: UIViewControllerRepresentable {
     @Binding var isPresented: Bool
     let onPick: (Data?) -> Void

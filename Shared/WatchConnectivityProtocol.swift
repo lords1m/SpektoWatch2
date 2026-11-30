@@ -8,17 +8,17 @@ enum WatchConnectivityProtocol {
         case microphoneSource
         case frequencyWeighting
         case watchDashboardConfig
-        /// JSON `WatchMeterLayoutConfig` under `Key.config` (M21 meter face).
+        /// JSON `WatchMeterLayoutConfig` under `Key.config`.
         case watchMeterLayoutConfig
         /// `WatchMeasurementSourcePreference.rawValue` under `Key.value`.
         case watchMeasurementSourcePreference
         /// Envelope of non-audio app state (preset, recording flag,
-        /// accent, theme, tone state). Added in M13 task-7. Payload is
+        /// accent, theme, tone state). Payload is
         /// a JSON-encoded `WatchAppState` blob under
         /// `WatchConnectivityProtocol.Key.value`.
         case appStateUpdate
         /// Tag on a `transferFile` metadata dictionary for a standalone watch
-        /// recording's audio or `.swr` file (M21 task-5). NOT a live stream —
+        /// recording's audio or `.swr` file. NOT a live stream —
         /// these are OS-queued deferred file transfers.
         case recordingFileTransfer
         /// Phone → watch acknowledgement (sent via `transferUserInfo`, which is
@@ -236,7 +236,7 @@ enum WatchConnectivityProtocol {
             ?? WatchConnectivityMessageCodec.decodeConfigString(from: message, type: .watchMeterLayoutConfig)?.config
     }
 
-    // MARK: - Standalone recording sync-back (M21 task-5)
+    // MARK: - Standalone recording sync-back
 
     /// Metadata dictionary attached to a `transferFile` for one recording file.
     /// Carries the full `WatchRecordingMetadata` (JSON) on every transfer so the

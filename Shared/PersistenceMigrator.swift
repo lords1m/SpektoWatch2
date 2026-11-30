@@ -2,10 +2,9 @@ import Foundation
 import os
 import os.signpost
 
-/// One-shot, ordered, idempotent `UserDefaults` migration runner (M13 task-8
-/// Phase 2).
+/// One-shot, ordered, idempotent `UserDefaults` migration runner.
 ///
-/// Phase 1 (task-8) centralised every key string into `PersistenceKeys`. This
+/// `PersistenceKeys` centralises every key string. This
 /// is the runner the registry's doc comments referred to: a single declared
 /// list of versioned steps, executed once per launch, that brings a user's
 /// stored defaults from whatever schema generation they last ran up to the

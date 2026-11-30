@@ -6,7 +6,7 @@ public enum UITestLaunchFlags {
         ProcessInfo.processInfo.arguments.contains("-SnapshotCatalog")
     }
 
-    /// Screenshot preset for widget-size grids (M9 audit).
+    /// Screenshot preset for widget-size grids .
     public static var widgetSizeScreenshotPresetAvailable: Bool {
         #if DEBUG
         return true

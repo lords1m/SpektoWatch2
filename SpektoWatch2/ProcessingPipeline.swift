@@ -13,8 +13,8 @@ import Accelerate
 /// the caller under its `processingLock`), so this type needs no lock of its
 /// own; it is only ever touched from the audio render thread.
 ///
-/// Extracted from `AudioEngine.processFFTFrame` in VERBESSERUNGSPLAN Phase 3,
-/// Task 3.3. All math is verbatim.
+/// Extracted from `AudioEngine.processFFTFrame` during the AudioEngine split.
+/// All math is verbatim.
 final class ProcessingPipeline {
 
     /// All per-frame DSP outputs `AudioEngine` needs to feed metrics, the

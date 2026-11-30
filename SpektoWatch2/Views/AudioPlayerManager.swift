@@ -9,7 +9,7 @@ import os
 /// so the detail view can scrub, seek, and tap-out samples for the
 /// visualization pipeline.
 ///
-/// Extracted from `RecordingDetailView.swift` as part of M13 task-2.
+/// Extracted from `RecordingDetailView.swift`.
 /// Owns no shared state with the detail view — the extraction is
 /// purely mechanical.
 @Observable

@@ -521,7 +521,7 @@ struct WidgetCardView: View {
     private enum ResizeEdge { case right, left, bottom, top }
 
     private func handleResize(translation: CGSize, edge: ResizeEdge) {
-        // Per-type bounds (M8) — drag snaps in whole grid cells and is
+        // Per-type bounds — drag snaps in whole grid cells and is
         // clamped against the widget type's allowed range.
         let range = WidgetConfiguration.sizeRange(for: widget.type)
         let columnStride = columnWidth + gridSpacing
@@ -569,7 +569,7 @@ struct WidgetCardView: View {
 // Equatable conformance for .equatable() guard in dashboardGrid. Only
 // value-type inputs that affect visual output are compared; audioEngine
 // and fftConfig are class references whose identity is stable across
-// renders (M19 task-6).
+// renders.
 extension WidgetCardView: Equatable {
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.widget == rhs.widget &&
