@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """capture-screenshots.py — Run UI screenshot tests and dump PNGs into
-``agent/screenshots/`` so future agent sessions can read the current UI
-state without running anything.
+``Screenshots/`` so the current UI state can be reviewed without running
+anything.
 
 Pipeline:
   1. ``xcodebuild test`` on the UI screenshot suite (iOS by default,
      optionally watch).
   2. Walk the resulting ``.xcresult`` bundle via ``xcrun xcresulttool``
      to enumerate ``XCTAttachment`` records.
-  3. Export every screenshot attachment to ``agent/screenshots/<platform>/``.
-  4. Regenerate ``agent/screenshots/INDEX.md`` with embedded thumbnails
+  3. Export every screenshot attachment to ``Screenshots/<platform>/``.
+  4. Regenerate ``Screenshots/INDEX.md`` with embedded thumbnails
      so the folder is browsable.
 
 Usage:
-  ./agent/scripts/capture-screenshots.py                      # iOS only
-  ./agent/scripts/capture-screenshots.py --platform watch     # watch only
-  ./agent/scripts/capture-screenshots.py --platform all       # both
-  ./agent/scripts/capture-screenshots.py --skip-build         # only extract
+  ./scripts/capture-screenshots.py                      # iOS only
+  ./scripts/capture-screenshots.py --platform watch     # watch only
+  ./scripts/capture-screenshots.py --platform all       # both
+  ./scripts/capture-screenshots.py --skip-build         # only extract
                                                               # from the last
                                                               # result bundle
 
@@ -27,23 +27,23 @@ Local one-command recipe (run on a working dev machine or CI):
     -destination 'platform=iOS Simulator,name=iPhone 15' \\
     -resultBundlePath ./TestResults/local.xcresult \\
     -only-testing:SpektoWatch2UITests
-  python3 agent/scripts/capture-screenshots.py --skip-build
+  python3 scripts/capture-screenshots.py --skip-build
 
 Or to extract from an existing .xcresult directly:
 
-  python3 agent/scripts/capture-screenshots.py \\
+  python3 scripts/capture-screenshots.py \\
     --xcresult ./TestResults/local.xcresult \\
     --output   ./TestResults/Screenshots
 
 Unit tests (no Xcode required):
-  python3 -m unittest agent/scripts/test_capture_screenshots.py
+  python3 -m unittest scripts/test_capture_screenshots.py
 
 Requires:
   * macOS with Xcode + at least one matching simulator runtime installed.
   * Python 3.9+ (only stdlib used).
 
-Local simulator currently broken per AGENT.md — run this on a working
-dev machine or wire it into Xcode Cloud and commit the resulting PNGs.
+Run this on a dev machine with a working simulator, or wire it into
+Xcode Cloud and commit the resulting PNGs.
 """
 
 from __future__ import annotations
@@ -88,7 +88,7 @@ def sanitize_filename(name: str) -> str:
     return "".join(c if c in allowed else "_" for c in name).strip("_") or "screenshot"
 
 
-# ACP M18-task-5: xcresulttool output shape changed across Xcode versions.
+# xcresulttool output shape changed across Xcode versions.
 # Legacy format wraps arrays as {"_values": [...]}; newer format uses a
 # plain list.  _as_list() normalises both so callers are format-agnostic.
 def _as_list(node) -> list:

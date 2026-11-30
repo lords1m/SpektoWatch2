@@ -1,7 +1,7 @@
 """Unit tests for the attachment-walking helpers in capture-screenshots.py.
 
 Run with:
-  python3 -m unittest agent/scripts/test_capture_screenshots.py
+  python3 -m unittest scripts/test_capture_screenshots.py
 
 No Xcode or simulator required.
 """
@@ -119,7 +119,7 @@ class TestWalkAttachments(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["name"]["_value"], "only")
 
-    # --- Modern list format (ACP M18-task-5 fallback) ---
+    # --- Modern list format (fallback) ---
 
     def test_modern_list_attachments(self):
         tree = {"attachments": [_make_attachment_modern("a"), _make_attachment_modern("b")]}

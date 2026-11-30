@@ -396,80 +396,6 @@ function ScreenTone({ accentTrace = true }) {
   );
 }
 
-/* ---------- SOUND MASKING ---------- */
-function ScreenMasking() {
-  const sources = ["Sprache", "Tippen", "Verkehr", "Lüftung"];
-  const W = 320, H = 100;
-  const bars = useMemo(() => {
-    return Array.from({ length: 18 }, (_, i) => ({
-      target: 0.4 + Math.sin(i * 0.5) * 0.15 + 0.1,
-      actual: 0.35 + Math.cos(i * 0.3) * 0.18 + (Math.random() * 0.05),
-    }));
-  }, []);
-
-  return (
-    <>
-      <Widget title="Masking · Tippen" icon="Grid" meta={<><b>IDLE · ΔL 8.4 dB</b></>}>
-        <div className="canvas" style={{ height: H, position: "relative", padding: 10 }}>
-          <svg viewBox={`0 0 ${W} ${H - 20}`} width="100%" height="100%" preserveAspectRatio="none">
-            {bars.map((b, i) => {
-              const x = (i / bars.length) * W;
-              const w = W / bars.length - 2;
-              return (
-                <g key={i}>
-                  <rect x={x} y={(H-20) - b.target * (H-20)}
-                    width={w} height={b.target * (H-20)}
-                    fill="oklch(0.55 0.06 250 / 0.4)"
-                  />
-                  <rect x={x} y={(H-20) - b.actual * (H-20)}
-                    width={w} height={b.actual * (H-20)}
-                    fill="var(--accent)" opacity="0.9"
-                  />
-                </g>
-              );
-            })}
-          </svg>
-          <div className="status-floor">
-            <span>20 Hz</span>
-            <span>1 kHz</span>
-            <span>20 kHz</span>
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {sources.map((s, i) => (
-            <button key={s} className="chip" style={{
-              flex: "0 0 auto",
-              padding: "5px 10px",
-              border: "0.5px solid var(--glass-stroke)",
-              background: i === 1 ? "oklch(from var(--accent) l c h / 0.18)" : "var(--glass-fill)",
-              color: i === 1 ? "var(--accent)" : "var(--fg-muted)",
-              borderRadius: 999,
-            }}>{s}</button>
-          ))}
-        </div>
-      </Widget>
-      <Widget title="Masking-Übersicht" icon="Grid" meta={<><b>4 Quellen · LRA 12 dB</b></>}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          {sources.map((s, i) => (
-            <div key={s} className="canvas" style={{ padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <div className="canvas-label">{s}</div>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: i === 1 ? "var(--accent)" : "var(--fg-dim)" }}>
-                  {i === 1 ? "MASK" : "IDLE"}
-                </div>
-              </div>
-              <div className="bignum" style={{ fontSize: 22 }}>{(38 + i * 4.2).toFixed(1)}<span className="bignum-unit" style={{ marginLeft: 4, fontSize: 9 }}>dB</span></div>
-              <div className="peak">
-                <div className="peak-fill" style={{ width: `${30 + i * 12}%`, opacity: i === 1 ? 1 : 0.4 }}/>
-              </div>
-            </div>
-          ))}
-        </div>
-      </Widget>
-    </>
-  );
-}
-
 /* ---------- PHASE METER ---------- */
 function ScreenPhase() {
   return (
@@ -715,6 +641,6 @@ function ScreenOverview() {
 
 window.SpektoScreens = {
   ScreenOverview, ScreenSpectrogram, ScreenWaterfall, ScreenLevelTime, ScreenSpectrum,
-  ScreenLevelMeter, ScreenSingle, ScreenTone, ScreenMasking, ScreenPhase, ScreenLab
+  ScreenLevelMeter, ScreenSingle, ScreenTone, ScreenPhase, ScreenLab
 };
 })();

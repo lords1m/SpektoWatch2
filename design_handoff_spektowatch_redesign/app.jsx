@@ -35,7 +35,6 @@ function PresetScreen({ id, tweaks }) {
     case "level-meter": return <S.ScreenLevelMeter/>;
     case "single":      return <S.ScreenSingle/>;
     case "tone":        return <S.ScreenTone/>;
-    case "masking":     return <S.ScreenMasking/>;
     case "phase":       return <S.ScreenPhase/>;
     case "lab":         return <S.ScreenLab/>;
     default: return null;

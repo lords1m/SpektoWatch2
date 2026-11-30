@@ -162,8 +162,7 @@ Die Implementierungen teilen das typisierte Protokoll aus
 
 Der folgende Abschnitt dokumentiert den Ausgangspunkt des Performance-Audits
 und ist kein aktueller Backlog. Der Großteil dieser Punkte wurde in späteren
-Meilensteinen umgesetzt. Für den aktuellen Status sind `agent/progress.yaml`
-und die zugehörigen Acceptance-Reports maßgeblich.
+Meilensteinen umgesetzt; maßgeblich ist der aktuelle Code.
 
 Detaillierte Fixes mit Codebeispielen: `PERFORMANCE_REVIEW.md`
 
@@ -227,6 +226,6 @@ flowchart TD
 - Watch unterstützt Hybridbetrieb (lokale Sofort-FFT + iPhone-Hauptverarbeitung).
 - Metal/Shader-Seite ist optimiert (Jan 2026) — Performance ist im Budget.
 - Der historische Swift-DSP-Audit bleibt in Abschnitt 9 als Referenz erhalten;
-  der aktuelle Stand wird in `agent/progress.yaml` gepflegt.
+  maßgeblich ist der aktuelle Code.
 - Einzelne verbleibende 44,1-kHz-Annahmen außerhalb des Kernpfads sollten bei
   Änderungen an Zeitachsen und Buffergrößen erneut geprüft werden.

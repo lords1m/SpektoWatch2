@@ -10,8 +10,8 @@ import XCTest
 ///   - `Recording` decode rejects entries without an `id` and the
 ///     `RecordingManager` load path skips them rather than aborting.
 ///
-/// Tests run against the real Documents/Recordings directory — see
-/// AGENT.md M18 backlog for the planned test-isolation work. Each test
+/// Tests run against the real Documents/Recordings directory (test
+/// isolation is still open). Each test
 /// scopes its assertions to recordings it created itself and cleans
 /// them up in tearDown to avoid polluting other tests.
 @MainActor

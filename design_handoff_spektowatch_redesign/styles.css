@@ -621,21 +621,6 @@
   color: oklch(0.85 0.01 255 / 0.6);
 }
 
-/* status floor for masking */
-.status-floor {
-  position: absolute;
-  bottom: 8px;
-  left: 10px;
-  right: 10px;
-  display: flex;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--fg-dim);
-}
-
 /* Empty-state icon for "no stereo signal" */
 .empty-state {
   position: absolute;

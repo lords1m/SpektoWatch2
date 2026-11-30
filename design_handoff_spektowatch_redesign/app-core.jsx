@@ -162,7 +162,6 @@ const PRESETS = [
   { id: "level-meter", name: "Pegel-Meter",  icon: "Sliders" },
   { id: "single",      name: "Einzelwert",   icon: "Number" },
   { id: "tone",        name: "Tongenerator", icon: "Tone" },
-  { id: "masking",     name: "Sound Masking", icon: "Grid" },
   { id: "lab",         name: "Spektralanalyse-Labor", icon: "Atom" },
 ];
 

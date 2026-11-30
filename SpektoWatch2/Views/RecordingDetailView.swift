@@ -851,7 +851,8 @@ struct RecordingDetailView: View {
             return
         }
         do {
-            let decoded = try JSONDecoder().decode([WidgetConfiguration].self, from: data)
+            let decoded = try JSONDecoder().decode([LossyWidgetElement].self, from: data)
+                .compactMap(\.widget)
             playbackWidgets = decoded.map { widget in
                 var normalized = widget
                 if normalized.type == .octaveBands {

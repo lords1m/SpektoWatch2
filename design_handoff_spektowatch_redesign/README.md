@@ -2,7 +2,7 @@
 
 ## Overview
 
-This bundle contains a redesign of the SpektoWatch iOS app — a scientific audio measurement instrument (spectrogram, waterfall, LAF time-series, frequency spectrum, level meter, tone generator, masking, FFT lab) and its accompanying Apple Watch app + Complications.
+This bundle contains a redesign of the SpektoWatch iOS app — a scientific audio measurement instrument (spectrogram, waterfall, LAF time-series, frequency spectrum, level meter, tone generator, FFT lab) and its accompanying Apple Watch app + Complications.
 
 The goals of the redesign were:
 
@@ -49,7 +49,7 @@ The new dashboard chrome consists of:
 - **Pill chips:** 8pt vertical / 14pt horizontal padding, `pill` shape, 12pt Inter Medium label
 - **Default chip:** background `oklch(0.22 0.015 255)` (very dark navy), border `oklch(0.45 0.012 255)`, text `oklch(0.92 0.005 255)`
 - **Active chip:** solid accent fill (`oklch(0.84 0.18 145)` phosphor green by default), dark text, +`box-shadow: 0 0 16px accent/30%` glow
-- **All 11 presets:** Übersicht · Spektrogramm · Wasserfall · Pegelverlauf · Frequenz-Spektrum · Phasen-Meter · Pegel-Meter · Einzelwert · Tongenerator · Sound Masking · Spektralanalyse-Labor
+- **All 10 presets:** Übersicht · Spektrogramm · Wasserfall · Pegelverlauf · Frequenz-Spektrum · Phasen-Meter · Pegel-Meter · Einzelwert · Tongenerator · Spektralanalyse-Labor
 - The bar scrolls horizontally — no dot indicators (the named chips replace them)
 
 #### 1c. Compact Transport Bar
@@ -88,7 +88,6 @@ Every chart/metric card uses the same chrome:
 | `single` | Einzelwert | 2×2 grid of huge readouts |
 | `tone` | Tongenerator | Oscilloscope + freq slider + preset chips + wave-shape segmented |
 | `phase` | Phasen-Meter | Lissajous goniometer + empty state for mono signal |
-| `masking` | Sound Masking | Bar chart per source + per-source state pills |
 | `lab` | Spektralanalyse-Labor | Tabbed FFT config: Blockgröße, Fenster, Overlap, Δf/Δt/Bins metrics |
 
 #### Readout Pill (inside canvases)
