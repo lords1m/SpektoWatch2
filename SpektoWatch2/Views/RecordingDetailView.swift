@@ -72,6 +72,10 @@ struct RecordingDetailView: View {
     @State private var autoFitToastText: String?
     @State private var autoFitToastTask: Task<Void, Never>?
     @State private var showAudioEditor = false
+    @State private var showExportOptions = false
+    /// Format picked in the export sheet; started once the sheet has
+    /// dismissed so the share sheet can present.
+    @State private var pendingExportFormat: RecordingExportFormat?
 
     private var hasMeasurementMetadata: Bool {
         recording.assetKind == .measurement
@@ -116,59 +120,40 @@ struct RecordingDetailView: View {
             .navigationTitle(recording.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button {
-                            audioPlayer.pause()
-                            showAudioEditor = true
-                        } label: {
-                            Label("Audio bearbeiten & konvertieren", systemImage: "slider.horizontal.3")
-                        }
-
-                        Button {
-                            shareItems = [services.recordingManager.url(for: recording)]
-                            showShareSheet = true
-                        } label: {
-                            Label("Audio teilen", systemImage: "square.and.arrow.up")
-                        }
-
-                        if hasMeasurementMetadata {
-                            Button {
-                                createPDFReport()
-                            } label: {
-                                Label("PDF erstellen", systemImage: "doc.richtext")
-                            }
-                            .disabled(activeExportKind != nil)
-                        }
-
-                        if hasMeasurementMetadata {
-                            Button {
-                                exportSpectrogramImage()
-                            } label: {
-                                if isExportingSpectrogram {
-                                    Label("Spektrogramm wird exportiert…", systemImage: "hourglass")
-                                } else {
-                                    Label("Spektrogramm exportieren", systemImage: "photo")
-                                }
-                            }
-                            .disabled(isExportingSpectrogram)
-                        }
-
-                        if spectrogramModel.hasMeasurementData {
-                            Button {
-                                shareRawMeasurementData()
-                            } label: {
-                                Label("Messdaten teilen", systemImage: "doc.badge.arrow.up")
-                            }
-                        }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        audioPlayer.pause()
+                        showAudioEditor = true
                     } label: {
-                        Image(systemName: "ellipsis.circle")
+                        Image(systemName: "slider.horizontal.3")
                     }
+                    .disabled(!audioPlayer.isLoaded)
+                    .accessibilityLabel("Audio bearbeiten & konvertieren")
+
+                    Button {
+                        showExportOptions = true
+                    } label: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .disabled(isAnyExportRunning)
+                    .accessibilityLabel("Exportieren")
+                    .accessibilityIdentifier("recordingDetailExportButton")
                 }
             }
         }
         .sheet(isPresented: $showShareSheet) {
             ActivityView(activityItems: shareItems)
+        }
+        .sheet(isPresented: $showExportOptions, onDismiss: runPendingExport) {
+            RecordingExportOptionsSheet(
+                recordingName: recording.name,
+                options: exportOptions
+            ) { format in
+                pendingExportFormat = format
+                showExportOptions = false
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
         }
         .fullScreenCover(isPresented: $showAudioEditor) {
             AudioEditorView(source: services.recordingManager.audioAsset(for: recording)) { updated in
@@ -198,14 +183,17 @@ struct RecordingDetailView: View {
         } message: {
             Text(spectrogramExportError ?? "Unbekannter Fehler")
         }
-        .overlay {
-            if let activeExportKind {
-                ExportProgressOverlay(
-                    title: "\(activeExportKind.rawValue) wird erstellt",
-                    cancel: cancelActiveExport
-                )
+        // Non-blocking progress (Otter-style): the recording stays usable
+        // while an export runs, and every export kind can be cancelled.
+        .overlay(alignment: .top) {
+            if let progress = exportProgress {
+                ExportProgressBanner(title: progress.title, cancel: progress.cancel)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
+        .animation(.snappy(duration: 0.25), value: exportProgress?.title)
         .onAppear {
             reloadRecordingState()
             let audioURL = services.recordingManager.url(for: recording)
@@ -334,68 +322,23 @@ struct RecordingDetailView: View {
     }
 
     private var overviewExportCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Export")
-                .font(.headline)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
-                if hasMeasurementMetadata {
-                    ExportActionButton(
-                        title: "PDF",
-                        systemImage: activeExportKind == .pdf ? "hourglass" : "doc.richtext",
-                        isLoading: activeExportKind == .pdf,
-                        isDisabled: activeExportKind == .csv
-                    ) { createPDFReport() }
-                }
-
-                ExportActionButton(
-                    title: "Audio",
-                    systemImage: "square.and.arrow.up",
-                    isDisabled: !audioPlayer.isLoaded,
-                    disabledHint: "Audiodatei fehlt"
-                ) {
-                    shareItems = [services.recordingManager.url(for: recording)]
-                    showShareSheet = true
-                }
-
-                ExportActionButton(
-                    title: "Bearbeiten",
-                    systemImage: "slider.horizontal.3",
-                    isDisabled: !audioPlayer.isLoaded,
-                    disabledHint: "Audiodatei fehlt"
-                ) {
-                    audioPlayer.pause()
-                    showAudioEditor = true
-                }
-
-                if hasMeasurementMetadata {
-                    let spectrogramUnavailable = spectrogramModel.history.isEmpty && !audioPlayer.isLoaded
-                    ExportActionButton(
-                        title: "Spektrogramm",
-                        systemImage: isExportingSpectrogram ? "hourglass" : "photo",
-                        isLoading: isExportingSpectrogram,
-                        isDisabled: spectrogramUnavailable,
-                        disabledHint: "Keine Daten"
-                    ) { exportSpectrogramImage() }
-
-                    ExportActionButton(
-                        title: "CSV",
-                        systemImage: activeExportKind == .csv ? "hourglass" : "tablecells",
-                        isLoading: activeExportKind == .csv,
-                        isDisabled: !spectrogramModel.hasMeasurementData || activeExportKind == .pdf,
-                        disabledHint: spectrogramModel.hasMeasurementData ? nil : "Keine Messdaten"
-                    ) { createCSVExport() }
-
-                    ExportActionButton(
-                        title: "Messdaten",
-                        systemImage: "doc.badge.arrow.up",
-                        isDisabled: !spectrogramModel.hasMeasurementData,
-                        disabledHint: "Keine Messdaten"
-                    ) { shareRawMeasurementData() }
-                }
+        HStack(spacing: 10) {
+            ExportActionButton(
+                title: "Bearbeiten",
+                systemImage: "slider.horizontal.3",
+                isDisabled: !audioPlayer.isLoaded,
+                disabledHint: "Audiodatei fehlt"
+            ) {
+                audioPlayer.pause()
+                showAudioEditor = true
             }
+
+            ExportActionButton(
+                title: "Exportieren…",
+                systemImage: "square.and.arrow.up",
+                isLoading: isAnyExportRunning
+            ) { showExportOptions = true }
         }
-        .padding()
-        .glassCard(cornerRadius: 14)
     }
 
     private var spectralFallbackBanner: some View {
@@ -766,59 +709,90 @@ struct RecordingDetailView: View {
         .glassCard(cornerRadius: 14)
     }
 
+    /// The analysis tab keeps one contextual export: CSV honours the metric
+    /// selection made above. Everything else lives in the export sheet.
     private var exportCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Export")
-                .font(.headline)
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                Button {
-                    createCSVExport()
-                } label: {
-                    if activeExportKind == .csv {
-                        Label("CSV...", systemImage: "hourglass").frame(maxWidth: .infinity, alignment: .leading)
-                    } else {
-                        Label("CSV", systemImage: "tablecells").frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(activeExportKind != nil)
+        ExportActionButton(
+            title: selectedMetrics.isEmpty ? "Alle Kennwerte als CSV exportieren" : "Auswahl als CSV exportieren",
+            systemImage: "tablecells",
+            isLoading: activeExportKind == .csv,
+            isDisabled: activeExportKind != nil
+        ) { createCSVExport() }
+    }
 
-                Button {
-                    createPDFReport()
-                } label: {
-                    if activeExportKind == .pdf {
-                        Label("PDF...", systemImage: "hourglass").frame(maxWidth: .infinity, alignment: .leading)
-                    } else {
-                        Label("PDF", systemImage: "doc.richtext").frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .buttonStyle(.bordered)
-                .disabled(activeExportKind != nil)
+    // MARK: - Export options
 
-                Button {
-                    exportSpectrogramImage()
-                } label: {
-                    Group {
-                        if isExportingSpectrogram {
-                            Label("Spektrogramm…", systemImage: "hourglass").frame(maxWidth: .infinity, alignment: .leading)
-                        } else {
-                            Label("Spektrogramm", systemImage: "photo").frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                }
-                .buttonStyle(.bordered)
-                .disabled(isExportingSpectrogram)
+    private var isAnyExportRunning: Bool {
+        activeExportKind != nil || isExportingSpectrogram || isExportingWaterfall
+    }
 
-                Button {
-                    shareRawMeasurementData()
-                } label: {
-                    Label("Messdaten", systemImage: "doc.badge.arrow.up").frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(.bordered)
-            }
+    private var exportOptions: [RecordingExportOption] {
+        let hasMeasurement = spectrogramModel.hasMeasurementData
+        var options: [RecordingExportOption] = [
+            RecordingExportOption(
+                format: .audio,
+                fileType: services.recordingManager.url(for: recording).pathExtension.uppercased(),
+                unavailableReason: audioPlayer.isLoaded ? nil : "Audiodatei fehlt"
+            )
+        ]
+        if hasMeasurementMetadata {
+            options.append(RecordingExportOption(format: .pdf, fileType: "PDF", unavailableReason: nil))
+            options.append(RecordingExportOption(
+                format: .spectrogram,
+                fileType: "PNG",
+                unavailableReason: (spectrogramModel.history.isEmpty && !audioPlayer.isLoaded) ? "Keine Daten" : nil
+            ))
+            options.append(RecordingExportOption(
+                format: .csv,
+                fileType: "CSV",
+                unavailableReason: hasMeasurement ? nil : "Keine Messdaten"
+            ))
+            options.append(RecordingExportOption(
+                format: .measurementData,
+                fileType: "SPEKTO",
+                unavailableReason: hasMeasurement ? nil : "Keine Messdaten"
+            ))
         }
-        .padding()
-        .glassCard(cornerRadius: 14)
+        return options
+    }
+
+    private func runPendingExport() {
+        guard let format = pendingExportFormat else { return }
+        pendingExportFormat = nil
+        switch format {
+        case .audio:
+            shareItems = [services.recordingManager.url(for: recording)]
+            showShareSheet = true
+        case .pdf:
+            createPDFReport()
+        case .csv:
+            createCSVExport()
+        case .spectrogram:
+            exportSpectrogramImage()
+        case .measurementData:
+            shareRawMeasurementData()
+        }
+    }
+
+    private var exportProgress: (title: String, cancel: () -> Void)? {
+        if let activeExportKind {
+            return (String(localized: "\(activeExportKind.rawValue) wird erstellt…"), cancelActiveExport)
+        }
+        if isExportingSpectrogram {
+            return (String(localized: "Spektrogramm wird exportiert…"), {
+                spectrogramExportTask?.cancel()
+                spectrogramExportTask = nil
+                isExportingSpectrogram = false
+            })
+        }
+        if isExportingWaterfall {
+            return (String(localized: "Wasserfall wird exportiert…"), {
+                waterfallExportTask?.cancel()
+                waterfallExportTask = nil
+                isExportingWaterfall = false
+            })
+        }
+        return nil
     }
 
     // MARK: - Actions
@@ -1143,32 +1117,145 @@ struct RecordingDetailView: View {
 // The private ExportActionButton stays in this file because it's only
 // used by RecordingDetailView.
 
-// MARK: - ExportProgressOverlay
+// MARK: - Export progress banner
 
-private struct ExportProgressOverlay: View {
+private struct ExportProgressBanner: View {
     let title: String
     let cancel: () -> Void
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.22)
-                .ignoresSafeArea()
+        HStack(spacing: 12) {
+            ProgressView()
+            Text(verbatim: title)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            Button("Abbrechen", role: .cancel, action: cancel)
+                .font(.subheadline.weight(.semibold))
+                .accessibilityIdentifier("recordingExportCancelButton")
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 12)
+        .frame(height: 48)
+        .floatingPill()
+        .accessibilityElement(children: .contain)
+    }
+}
 
-            VStack(spacing: 14) {
-                ProgressView()
-                    .controlSize(.large)
+// MARK: - Export options sheet
 
-                Text(title)
-                    .font(.headline)
+enum RecordingExportFormat: String, Identifiable {
+    case audio, pdf, spectrogram, csv, measurementData
 
-                Button(role: .cancel, action: cancel) {
-                    Label("Abbrechen", systemImage: "xmark.circle")
+    var id: String { rawValue }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .audio: return "Audio"
+        case .pdf: return "PDF-Bericht"
+        case .spectrogram: return "Spektrogramm"
+        case .csv: return "Tabelle (CSV)"
+        case .measurementData: return "Messdaten"
+        }
+    }
+
+    var subtitle: LocalizedStringKey {
+        switch self {
+        case .audio: return "Originalaufnahme zum Anhören oder Weiterbearbeiten"
+        case .pdf: return "Kennwerte, Verlauf und Fotos zum Weitergeben"
+        case .spectrogram: return "Bild des gesamten Spektrogramms"
+        case .csv: return "Alle Kennwerte und Terzbänder für Excel & Co."
+        case .measurementData: return "Rohdaten zum Öffnen in SpektoWatch"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .audio: return "waveform"
+        case .pdf: return "doc.richtext"
+        case .spectrogram: return "photo"
+        case .csv: return "tablecells"
+        case .measurementData: return "doc.badge.arrow.up"
+        }
+    }
+}
+
+struct RecordingExportOption: Identifiable {
+    let format: RecordingExportFormat
+    let fileType: String
+    let unavailableReason: LocalizedStringKey?
+
+    var id: String { format.id }
+}
+
+private struct RecordingExportOptionsSheet: View {
+    let recordingName: String
+    let options: [RecordingExportOption]
+    let onSelect: (RecordingExportFormat) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.designAccent) private var accent
+
+    var body: some View {
+        NavigationStack {
+            List(options) { option in
+                Button {
+                    onSelect(option.format)
+                } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: option.format.symbol)
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(accent)
+                            .frame(width: 40, height: 40)
+                            .background(Circle().fill(FerriteColor.surfaceSunken))
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(option.format.title)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            if let reason = option.unavailableReason {
+                                Text(reason)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            } else {
+                                Text(option.format.subtitle)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer(minLength: 8)
+                        Text(verbatim: option.fileType)
+                            .font(.caption2.weight(.bold).monospaced())
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(Capsule().fill(FerriteColor.surfaceSunken))
+                    }
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.plain)
+                .disabled(option.unavailableReason != nil)
+                .opacity(option.unavailableReason != nil ? 0.45 : 1)
+                .accessibilityIdentifier("recordingExportOption_\(option.format.rawValue)")
             }
-            .padding(22)
-            .frame(maxWidth: 280)
-            .glassCard(cornerRadius: 14)
+            .listStyle(.insetGrouped)
+            .navigationTitle("Exportieren")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text("Exportieren").font(.headline)
+                        Text(verbatim: recordingName)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Schließen") { dismiss() }
+                }
+            }
         }
     }
 }
@@ -1176,11 +1263,11 @@ private struct ExportProgressOverlay: View {
 // MARK: - ExportActionButton
 
 private struct ExportActionButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
     var isLoading: Bool = false
     var isDisabled: Bool = false
-    var disabledHint: String? = nil
+    var disabledHint: LocalizedStringKey? = nil
     let action: () -> Void
 
     var body: some View {

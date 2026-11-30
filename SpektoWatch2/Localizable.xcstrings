@@ -4,19 +4,40 @@
     "" : {
 
     },
+    "%@ wird erstellt…" : {
+
+    },
+    "Alle Kennwerte als CSV exportieren" : {
+
+    },
+    "Alle Kennwerte und Terzbänder für Excel & Co." : {
+
+    },
     "Anpassen" : {
 
     },
     "Apple Watch optional" : {
 
     },
+    "Audio" : {
+
+    },
     "Audio wird nicht hochgeladen. Gespeichert wird nur, was du selbst aufnimmst." : {
+
+    },
+    "Audiodatei fehlt" : {
 
     },
     "Auf Auswahl zuschneiden" : {
 
     },
+    "Auswahl als CSV exportieren" : {
+
+    },
     "Auswahl löschen" : {
+
+    },
+    "Bild des gesamten Spektrogramms" : {
 
     },
     "Bleibt auf dem Gerät" : {
@@ -29,6 +50,12 @@
 
     },
     "EQ" : {
+
+    },
+    "Exportieren" : {
+
+    },
+    "Exportieren…" : {
 
     },
     "Fade-In" : {
@@ -53,6 +80,15 @@
 
     },
     "Hochpass" : {
+
+    },
+    "Keine Daten" : {
+
+    },
+    "Keine Messdaten" : {
+
+    },
+    "Kennwerte, Verlauf und Fotos zum Weitergeben" : {
 
     },
     "Klarheit" : {
@@ -82,6 +118,12 @@
     "Ohne Mikrofon kann SpektoWatch keine Pegel messen. Du kannst den Zugriff jederzeit in den Einstellungen erlauben." : {
 
     },
+    "Originalaufnahme zum Anhören oder Weiterbearbeiten" : {
+
+    },
+    "PDF-Bericht" : {
+
+    },
     "Pegel normalisieren" : {
 
     },
@@ -89,6 +131,9 @@
 
     },
     "Rauschen & Hall reduzieren" : {
+
+    },
+    "Rohdaten zum Öffnen in SpektoWatch" : {
 
     },
     "Schallpegel und Spektrum werden live aus dem Mikrofonsignal berechnet." : {
@@ -100,6 +145,9 @@
     "Sprache verbessern" : {
 
     },
+    "Tabelle (CSV)" : {
+
+    },
     "Tiefpass" : {
 
     },
@@ -107,6 +155,9 @@
 
     },
     "Warm" : {
+
+    },
+    "Wasserfall wird exportiert…" : {
 
     },
     "Zischen & Rauschen" : {
