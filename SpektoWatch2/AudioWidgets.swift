@@ -93,7 +93,27 @@ struct FrequencySpectrumWidget: View {
         .innerCanvas(cornerRadius: 0)
         .overlay(alignment: .topTrailing) {
             // Legend for the two series — without it the orange Leq markers
-            // read as unexplained ticks over the live-spectrum bars.
+            // read as unexplained ticks over the live-spectrum bars. Only
+            // from three columns up: in a small widget it would cover the bars.
+            GeometryReader { geo in
+                let fits = geo.size.width >= 220 && geo.size.height >= 120
+                ZStack(alignment: .topTrailing) {
+                    if fits { legend.transition(.widgetElement) }
+                }
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topTrailing)
+                .animation(.widgetReflow, value: fits)
+            }
+            .allowsHitTesting(false)
+        }
+        .onAppear {
+            #if DEBUG
+            print("[FrequencySpectrumWidget] View appeared (\(weighting), \(bandMode.rawValue), override=\(useWidgetOverrides))")
+            #endif
+        }
+    }
+
+    @ViewBuilder
+    private var legend: some View {
             if WidgetSettings.spectrumShowLeq(settings), bandMode != .continuous {
                 HStack(spacing: 10) {
                     HStack(spacing: 4) {
@@ -118,12 +138,6 @@ struct FrequencySpectrumWidget: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Legende: grün Spektrum, orange Leq")
             }
-        }
-        .onAppear {
-            #if DEBUG
-            print("[FrequencySpectrumWidget] View appeared (\(weighting), \(bandMode.rawValue), override=\(useWidgetOverrides))")
-            #endif
-        }
     }
 }
 
@@ -299,7 +313,12 @@ private struct SpectrumBandChartView: View {
                 )
             } else {
                 let barWidth = chartRect.width / CGFloat(max(bands.count, 1))
-                for i in stride(from: 0, to: bandData.labels.count, by: max(1, bandData.labelStride)) {
+                // Keep labels ≥ 28pt apart: thin out further in narrow
+                // widgets, in multiples of the mode's natural stride.
+                let base = max(1, bandData.labelStride)
+                let needed = Int((28 / max(barWidth, 0.1)).rounded(.up))
+                let labelStride = base * max(1, Int((Double(needed) / Double(base)).rounded(.up)))
+                for i in stride(from: 0, to: bandData.labels.count, by: labelStride) {
                     let x = chartRect.minX + CGFloat(i) * barWidth + barWidth / 2
                     context.draw(
                         Text(bandData.labels[i]).font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
@@ -468,15 +487,90 @@ struct LevelMeterWidget: View {
         let level = live.currentLevel
         let peak = live.currentPeakLevel
 
-        Group {
-            if orientation == .vertical {
-                verticalMeterBody(level: level, peak: peak, minDB: minDB, maxDB: maxDB)
-            } else {
-                horizontalMeterBody(level: level, peak: peak, minDB: minDB, maxDB: maxDB)
+        GeometryReader { geo in
+            // Inner size after the kernel's own padding.
+            let inner = CGSize(width: max(0, geo.size.width - 12), height: max(0, geo.size.height - 8))
+            let layout = orientation == .vertical
+                ? MeterLayout.vertical(inner, statCount: statKeys.count)
+                : MeterLayout.horizontal(inner, statCount: statKeys.count)
+            Group {
+                if orientation == .vertical {
+                    verticalMeterBody(layout, level: level, peak: peak, minDB: minDB, maxDB: maxDB)
+                } else {
+                    horizontalMeterBody(layout, level: level, peak: peak, minDB: minDB, maxDB: maxDB)
+                }
             }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            // Arrangement changes (title, scale, stats appearing) spring;
+            // continuous size changes in between just follow the card.
+            .animation(.widgetReflow, value: layout)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .innerCanvas(cornerRadius: 0)
+    }
+
+    /// Which parts of the meter fit, from the one-row strip up to a whole
+    /// page. Every flag is a step, so the reflow animation fires only when
+    /// the arrangement really changes.
+    struct MeterLayout: Equatable {
+        var showsTitle = true
+        var showsUnit = true
+        var showsScale = true
+        /// Stats as label/value rows beside the reading (wide, short cards).
+        var sideStats = 0
+        /// Stats as tiles under the bar (tall cards).
+        var tileStats = 0
+        var tilesPerRow = 1
+        /// Vertical meter: number stacked above a centred bar (one column).
+        var stacked = false
+        var numberSize: CGFloat = 34
+        var barThickness: CGFloat = 12
+        /// Tall card: the reading moves to the vertical centre instead of
+        /// leaving an empty band between it and the bar.
+        var centersReading = false
+
+        static func horizontal(_ s: CGSize, statCount: Int) -> MeterLayout {
+            var l = MeterLayout()
+            l.showsTitle = s.height >= 88
+            l.showsScale = s.height >= 104
+            l.centersReading = s.height >= 300
+            l.barThickness = s.height > 420 ? 24 : (s.height > 300 ? 20 : (s.height > 150 ? 14 : 10))
+            // Quantised to 2pt so a drag doesn't re-render text every point.
+            let raw = min(s.height * (l.showsTitle ? 0.26 : 0.5), s.width * 0.26, l.centersReading ? 96 : 76)
+            l.numberSize = (max(22, raw) / 2).rounded() * 2
+            l.showsUnit = s.width >= 110
+            guard statCount > 0 else { return l }
+            if s.height >= 200 {
+                l.tilesPerRow = max(1, min(statCount, Int((s.width + 6) / 74)))
+                let rows = s.height >= 420 ? 2 : 1
+                l.tileStats = min(statCount, l.tilesPerRow * rows)
+            } else if s.width >= 250, s.height >= 104 {
+                l.sideStats = min(statCount, 3)
+            }
+            return l
+        }
+
+        static func vertical(_ s: CGSize, statCount: Int) -> MeterLayout {
+            var l = MeterLayout()
+            l.stacked = s.width < 96
+            l.barThickness = s.width > 250 ? 20 : 14
+            if l.stacked {
+                l.showsTitle = false
+                l.showsScale = false
+                l.showsUnit = s.height >= 120
+                l.numberSize = (max(18, min(s.width * 0.42, 28)) / 2).rounded() * 2
+                return l
+            }
+            l.showsTitle = s.height >= 96
+            l.showsScale = false
+            let textWidth = s.width - l.barThickness - 14
+            let raw = min(s.height * 0.2, textWidth * 0.32, 64)
+            l.numberSize = (max(22, raw) / 2).rounded() * 2
+            let used = (l.showsTitle ? 20 : 0) + l.numberSize * 1.2 + 8
+            l.sideStats = max(0, min(statCount, Int((s.height - used) / 20)))
+            return l
+        }
     }
 
     /// Current level as the kernel headline (the card header no longer carries
@@ -485,89 +579,145 @@ struct LevelMeterWidget: View {
         level.isFinite && level > minDB ? String(format: "%.1f", locale: .current, level) : "—"
     }
 
-    @ViewBuilder
-    private func horizontalMeterBody(level: Float, peak: Float, minDB: Float, maxDB: Float) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            meterTitle
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(levelText(level, minDB: minDB))
-                    .font(.numerals(numerals, size: 38, weight: .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .contentTransition(.numericText())
+    private func reading(_ level: Float, minDB: Float, layout: MeterLayout) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(levelText(level, minDB: minDB))
+                .font(.numerals(numerals, size: layout.numberSize, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .contentTransition(.numericText())
+            if layout.showsUnit {
                 Text(weightingLabel)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: layout.numberSize > 40 ? 15 : 12, weight: .medium))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .transition(.widgetElement)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func horizontalMeterBody(_ layout: MeterLayout, level: Float, peak: Float, minDB: Float, maxDB: Float) -> some View {
+        VStack(alignment: .leading, spacing: layout.showsTitle ? 8 : 6) {
+            if layout.centersReading {
+                meterTitle
                 Spacer(minLength: 0)
+            }
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    if layout.showsTitle && !layout.centersReading {
+                        meterTitle.transition(.widgetElement)
+                    }
+                    reading(level, minDB: minDB, layout: layout)
+                }
+                Spacer(minLength: 0)
+                if layout.sideStats > 0 {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        ForEach(statKeys.prefix(layout.sideStats), id: \.self) { key in
+                            statRow(key)
+                        }
+                    }
+                    .frame(maxWidth: 130)
+                    .transition(.widgetElement)
+                }
             }
 
             Spacer(minLength: 0)
+
+            if layout.tileStats > 0 {
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: layout.tilesPerRow),
+                    spacing: 6
+                ) {
+                    ForEach(statKeys.prefix(layout.tileStats), id: \.self) { key in
+                        statTile(key)
+                    }
+                }
+                .transition(.widgetElement)
+            }
 
             GlassLevelBar(
                 value: level, peak: peak, minDB: minDB, maxDB: maxDB,
                 zoneLow: zoneLow, zoneHigh: zoneHigh, showPeak: showPeak, axis: .horizontal
             )
-            .frame(height: 12)
+            .frame(height: layout.barThickness)
 
-            scaleRow(minDB: minDB, maxDB: maxDB, peakDB: showPeak ? peak : nil)
-
-            if !statKeys.isEmpty {
-                HStack(spacing: 6) {
-                    ForEach(statKeys, id: \.self) { key in
-                        statTile(key)
-                    }
-                }
+            if layout.showsScale {
+                scaleRow(minDB: minDB, maxDB: maxDB, peakDB: showPeak ? peak : nil)
+                    .transition(.widgetElement)
             }
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
     }
 
     @ViewBuilder
-    private func verticalMeterBody(level: Float, peak: Float, minDB: Float, maxDB: Float) -> some View {
-        HStack(spacing: 14) {
-            GlassLevelBar(
-                value: level, peak: peak, minDB: minDB, maxDB: maxDB,
-                zoneLow: zoneLow, zoneHigh: zoneHigh, showPeak: showPeak, axis: .vertical
-            )
-            .frame(width: 14)
-
-            VStack(alignment: .leading, spacing: 4) {
-                meterTitle
-                HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(levelText(level, minDB: minDB))
-                        .font(.numerals(numerals, size: 34, weight: .bold))
-                        .monospacedDigit()
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        .contentTransition(.numericText())
+    private func verticalMeterBody(_ layout: MeterLayout, level: Float, peak: Float, minDB: Float, maxDB: Float) -> some View {
+        if layout.stacked {
+            // One column wide: reading on top, the bar fills the rest.
+            VStack(spacing: 6) {
+                Text(levelText(level, minDB: minDB))
+                    .font(.numerals(numerals, size: layout.numberSize, weight: .bold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .contentTransition(.numericText())
+                if layout.showsUnit {
                     Text(weightingLabel)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .transition(.widgetElement)
                 }
-                Spacer(minLength: 2)
-                // Compact label-left / value-right rows so a few stats fit
-                // without clipping even in a short widget.
-                ForEach(statKeys, id: \.self) { key in
-                    HStack(spacing: 4) {
-                        Text(WidgetSettings.levelMeterStatLabel(key))
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(.secondary)
-                        Spacer(minLength: 2)
-                        Text(statValue(key))
-                            .font(.numerals(numerals, size: 15, weight: .semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(statColor(key))
+                GlassLevelBar(
+                    value: level, peak: peak, minDB: minDB, maxDB: maxDB,
+                    zoneLow: zoneLow, zoneHigh: zoneHigh, showPeak: showPeak, axis: .vertical
+                )
+                .frame(width: layout.barThickness)
+                .frame(maxHeight: .infinity)
+            }
+            .frame(maxWidth: .infinity)
+        } else {
+            HStack(spacing: 14) {
+                GlassLevelBar(
+                    value: level, peak: peak, minDB: minDB, maxDB: maxDB,
+                    zoneLow: zoneLow, zoneHigh: zoneHigh, showPeak: showPeak, axis: .vertical
+                )
+                .frame(width: layout.barThickness)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    if layout.showsTitle {
+                        meterTitle.transition(.widgetElement)
+                    }
+                    reading(level, minDB: minDB, layout: layout)
+                    Spacer(minLength: 2)
+                    // Compact label-left / value-right rows: as many as the
+                    // card's height allows.
+                    ForEach(statKeys.prefix(layout.sideStats), id: \.self) { key in
+                        statRow(key)
+                            .transition(.widgetElement)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
+    }
+
+    private func statRow(_ key: String) -> some View {
+        HStack(spacing: 6) {
+            Text(WidgetSettings.levelMeterStatLabel(key))
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Spacer(minLength: 2)
+            Text(statValue(key))
+                .font(.numerals(numerals, size: 15, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(statColor(key))
+                .lineLimit(1)
+        }
     }
 
     /// Designation of the meter: the widget no longer shows a header when
@@ -676,12 +826,17 @@ struct PhaseMeterWidget: View {
     }
 
     var body: some View {
-        Group {
-            if live.isStereoActive {
-                stereoContent
-            } else {
-                monoPlaceholder
+        GeometryReader { geo in
+            let layout = PhaseLayout(geo.size)
+            Group {
+                if live.isStereoActive {
+                    stereoContent(layout)
+                } else {
+                    monoPlaceholder(layout)
+                }
             }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .animation(.widgetReflow, value: layout)
         }
         .innerCanvas(cornerRadius: 0)
         .accessibilityElement(children: .combine)
@@ -693,19 +848,64 @@ struct PhaseMeterWidget: View {
         )
     }
 
+    /// Goniometer beside the bar (wide), under it (tall) or left out (small).
+    private struct PhaseLayout: Equatable {
+        enum Scope: Equatable { case none, side, below }
+        var scope: Scope
+        var showsCaption: Bool
+        var showsHint: Bool
+        var showsIcon: Bool
+        var numberSize: CGFloat
+
+        init(_ s: CGSize) {
+            scope = s.width >= 230 ? .side : (s.height >= 230 ? .below : .none)
+            showsCaption = s.height >= 90
+            showsHint = s.height >= 120 && s.width >= 120
+            showsIcon = s.height >= 96
+            numberSize = s.height >= 200 && s.width >= 230 ? 40 : 30
+        }
+    }
+
     // MARK: Stereo view
 
-    private var stereoContent: some View {
-        HStack(spacing: 16) {
-            // Correlation bar
+    @ViewBuilder
+    private func stereoContent(_ layout: PhaseLayout) -> some View {
+        switch layout.scope {
+        case .side:
+            HStack(spacing: 16) {
+                correlationColumn(layout)
+                goniometer
+                    .aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: 220)
+                    .transition(.widgetElement)
+            }
+        case .below:
+            VStack(spacing: 12) {
+                correlationColumn(layout)
+                goniometer
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.widgetElement)
+            }
+        case .none:
+            correlationColumn(layout)
+                .frame(maxHeight: .infinity)
+        }
+    }
+
+    private func correlationColumn(_ layout: PhaseLayout) -> some View {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Korrelation")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.secondary)
+                if layout.showsCaption {
+                    Text("Korrelation")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .transition(.widgetElement)
+                }
 
                 Text(String(format: "%+.2f", locale: .current, live.currentStereoPhase))
-                    .font(.system(size: 30, weight: .bold).monospacedDigit())
+                    .font(.system(size: layout.numberSize, weight: .bold).monospacedDigit())
                     .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .contentTransition(.numericText())
 
                 GeometryReader { geo in
@@ -748,10 +948,12 @@ struct PhaseMeterWidget: View {
                 .font(.system(size: 10, weight: .medium).monospacedDigit())
                 .foregroundStyle(.tertiary)
             }
-            .padding(.leading, 8)
+            .padding(.horizontal, 8)
             .padding(.vertical, 8)
+    }
 
-            // Correlation ellipse (phase-scope approximation)
+    /// Correlation ellipse (phase-scope approximation).
+    private var goniometer: some View {
             Canvas { context, size in
                 let center = CGPoint(x: size.width / 2, y: size.height / 2)
                 let radius = min(size.width, size.height) / 2 - 6
@@ -792,27 +994,34 @@ struct PhaseMeterWidget: View {
                                    style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                 }
             }
-            .frame(width: 110)
-        }
     }
 
     // MARK: Mono placeholder
 
-    private var monoPlaceholder: some View {
+    private func monoPlaceholder(_ layout: PhaseLayout) -> some View {
         VStack(spacing: 6) {
-            Image(systemName: "mic.slash.fill")
-                .font(.system(size: 22, weight: .semibold))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(AudioWidgetType.phaseMeter.glassTint)
-                .frame(width: 44, height: 44)
-                .background(Circle().fill(AudioWidgetType.phaseMeter.glassTint.opacity(0.15)))
+            if layout.showsIcon {
+                Image(systemName: "mic.slash.fill")
+                    .font(.system(size: 22, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(AudioWidgetType.phaseMeter.glassTint)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(AudioWidgetType.phaseMeter.glassTint.opacity(0.15)))
+                    .transition(.widgetElement)
+            }
             Text("Kein Stereo-Signal")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.primary)
-            Text("Stereo-Mikrofon in den Einstellungen aktivieren")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            if layout.showsHint {
+                Text("Stereo-Mikrofon in den Einstellungen aktivieren")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .transition(.widgetElement)
+            }
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

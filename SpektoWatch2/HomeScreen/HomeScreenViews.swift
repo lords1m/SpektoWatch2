@@ -164,9 +164,21 @@ struct HomeScreenTileView: View {
     @State private var showSettings = false
     @State private var resizeStart: HomeSpan?
     @State private var resizeTarget: HomeSpan?
+    /// Card size at the moment the drag began.
+    @State private var resizeStartSize: CGSize?
+    /// Size the card is drawn at while an edge is dragged: follows the
+    /// finger continuously (rubber-banding past the limits); the grid
+    /// re-flows around the snapped target underneath.
+    @State private var liveSize: CGSize?
+    /// True while a grip is touched. Resets on its own when the system
+    /// cancels the gesture (where `onEnded` never fires).
+    @GestureState private var gripActive = false
 
     private var isIcon: Bool { widget.isHomeIcon }
     private var isResizing: Bool { resizeTarget != nil }
+    /// What the card is drawn at: the finger-following size while
+    /// resizing, the grid frame otherwise.
+    private var displaySize: CGSize { liveSize ?? size }
 
     /// Stable per-tile phase so tiles jiggle out of sync (UUID byte sum,
     /// not the per-launch-salted hashValue).
@@ -193,8 +205,29 @@ struct HomeScreenTileView: View {
             .overlay(alignment: .topLeading) {
                 if isEditMode && !isResizing { removeBadge }
             }
+            .frame(width: displaySize.width, height: displaySize.height)
+            // Anchored top-leading in the grid cell: the card grows to the
+            // right and down, under the finger, and may overhang the cell
+            // while the drag is in progress.
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .background(alignment: .topLeading) {
+                if isResizing { snapPlaceholder }
+            }
             // Hold still while an edge is dragged, so the grip stays under the finger.
             .editJiggle(active: isEditMode && !isResizing, phase: jigglePhase, amplitude: isIcon ? 1.6 : 0.7)
+            .onChange(of: gripActive) { _, active in
+                // Cancelled gesture: `onEnded` is skipped, so finish here.
+                if !active { finishResize() }
+            }
+            .onChange(of: isEditMode) { _, editing in
+                // A drag cut short (Done tapped, app backgrounded) must not
+                // leave the card stuck at its finger-following size.
+                guard !editing, resizeStartSize != nil || liveSize != nil else { return }
+                resizeStart = nil
+                resizeTarget = nil
+                resizeStartSize = nil
+                withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) { liveSize = nil }
+            }
             .contextMenu {
                 if !isEditMode { menu }
             } preview: {
@@ -237,10 +270,10 @@ struct HomeScreenTileView: View {
                 onUpdateSettings: onUpdateSettings,
                 onUpdateStyle: onUpdateStyle,
                 chrome: .homeWidget,
-                heightOverride: size.height
+                heightOverride: displaySize.height
             )
             .equatable()
-            .frame(width: size.width, height: size.height)
+            .frame(width: displaySize.width, height: displaySize.height)
             // In jiggle mode a tap edits the widget, like iOS; the live
             // content underneath stops taking touches.
             .overlay {
@@ -280,20 +313,28 @@ struct HomeScreenTileView: View {
 
     private enum ResizeEdge { case trailing, bottom, corner }
 
-    /// Grips on the right edge, the bottom edge and the bottom-right corner.
-    /// Dragging snaps to whole grid cells; the page re-flows live.
+    /// Thickness of the touch strip along a draggable edge; half of it
+    /// lies outside the card so the edge itself is easy to grab.
+    private static let edgeStrip: CGFloat = 32
+
+    /// The whole right edge, the whole bottom edge and the bottom-right
+    /// corner are grab zones. The card follows the finger; the page
+    /// re-flows around the nearest whole-cell size, which the card springs
+    /// to when the finger lifts.
     private var resizeHandles: some View {
-        ZStack {
+        let strip = Self.edgeStrip
+        return ZStack(alignment: .topLeading) {
             resizeGrip(.trailing)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-                .offset(x: 16)
+                .frame(width: strip, height: max(0, displaySize.height - strip))
+                .offset(x: displaySize.width - strip / 2, y: 0)
             resizeGrip(.bottom)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .offset(y: 16)
+                .frame(width: max(0, displaySize.width - strip), height: strip)
+                .offset(x: 0, y: displaySize.height - strip / 2)
             resizeGrip(.corner)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                .offset(x: 12, y: 12)
+                .frame(width: 44, height: 44)
+                .offset(x: displaySize.width - 26, y: displaySize.height - 26)
         }
+        .frame(width: displaySize.width, height: displaySize.height, alignment: .topLeading)
         .transition(.opacity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Größe von \(widget.type.rawValue)")
@@ -306,59 +347,135 @@ struct HomeScreenTileView: View {
     }
 
     private func resizeGrip(_ edge: ResizeEdge) -> some View {
-        Group {
+        let active = isResizing
+        return ZStack {
+            Color.clear
             switch edge {
             case .trailing:
-                Capsule().fill(FerriteColor.label).frame(width: 5, height: 30)
-                    .overlay(Capsule().strokeBorder(FerriteColor.background, lineWidth: FerriteStroke.hairline))
+                gripPill(width: 5, height: active ? 44 : 32)
             case .bottom:
-                Capsule().fill(FerriteColor.label).frame(width: 30, height: 5)
-                    .overlay(Capsule().strokeBorder(FerriteColor.background, lineWidth: FerriteStroke.hairline))
+                gripPill(width: active ? 44 : 32, height: 5)
             case .corner:
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(FerriteColor.label)
-                    .frame(width: 24, height: 24)
+                    .frame(width: 26, height: 26)
                     .background(Circle().fill(FerriteGlass.fillStrong))
                     .overlay(Circle().strokeBorder(FerriteColor.label, lineWidth: FerriteStroke.hairline))
+                    .shadow(color: .black.opacity(0.18), radius: 3, y: 1)
+                    .scaleEffect(active ? 1.12 : 1)
             }
         }
-        .frame(width: 44, height: 44)
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: active)
         .contentShape(Rectangle())
-        // Beats the reorder drag and the page scroll: touching a grip resizes.
+        // Beats the reorder drag and the page scroll: dragging an edge
+        // resizes. A few points of slop keep a plain tap near the edge
+        // opening the widget's settings as before.
         .highPriorityGesture(resizeGesture(edge))
     }
 
+    private func gripPill(width: CGFloat, height: CGFloat) -> some View {
+        Capsule()
+            .fill(FerriteColor.label)
+            .frame(width: width, height: height)
+            .overlay(Capsule().strokeBorder(FerriteColor.background, lineWidth: FerriteStroke.hairline))
+            .shadow(color: .black.opacity(0.18), radius: 2, y: 0.5)
+    }
+
+    private func cardWidth(columns: Int) -> CGFloat {
+        CGFloat(columns - 1) * metrics.pitch + metrics.iconSize
+    }
+
+    private func cardHeight(rows: Int) -> CGFloat {
+        CGFloat(rows - 1) * metrics.pitch + metrics.iconSize
+    }
+
+    /// iOS-like resistance past a limit: the card keeps moving with the
+    /// finger, but less and less.
+    private func rubberBand(_ value: CGFloat, min lo: CGFloat, max hi: CGFloat) -> CGFloat {
+        if value > hi { return hi + pow(value - hi, 0.7) }
+        if value < lo { return max(lo * 0.85, lo - pow(lo - value, 0.7)) }
+        return value
+    }
+
     private func resizeGesture(_ edge: ResizeEdge) -> some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+        DragGesture(minimumDistance: edge == .corner ? 0 : 3, coordinateSpace: .global)
+            .updating($gripActive) { _, active, _ in active = true }
             .onChanged { value in
                 let start: HomeSpan
-                if let resizeStart {
+                let startSize: CGSize
+                if let resizeStart, let resizeStartSize {
                     start = resizeStart
+                    startSize = resizeStartSize
                 } else {
                     start = span
+                    startSize = size
                     resizeStart = span
+                    resizeStartSize = size
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 }
-                let dc = edge == .bottom ? 0 : Int((value.translation.width / metrics.pitch).rounded())
-                let dr = edge == .trailing ? 0 : Int((value.translation.height / metrics.pitch).rounded())
-                let target = constrained(HomeSpan(columns: start.columns + dc, rows: start.rows + dr))
+                let lo = constrained(.single)
+                let hi = constrained(HomeSpan(columns: HomeGridMetrics.columns, rows: HomeGridMetrics.maxRows))
+
+                // Raw size under the finger, then the nearest whole span.
+                let rawWidth = edge == .bottom ? startSize.width : startSize.width + value.translation.width
+                let rawHeight = edge == .trailing ? startSize.height : startSize.height + value.translation.height
+                let columns = edge == .bottom ? start.columns
+                    : Int(((rawWidth - metrics.iconSize) / metrics.pitch).rounded()) + 1
+                let rows = edge == .trailing ? start.rows
+                    : Int(((rawHeight - metrics.iconSize) / metrics.pitch).rounded()) + 1
+                let target = constrained(HomeSpan(columns: columns, rows: rows))
+
+                var live = Transaction()
+                live.disablesAnimations = true
+                withTransaction(live) {
+                    liveSize = CGSize(
+                        width: rubberBand(rawWidth, min: cardWidth(columns: lo.columns), max: cardWidth(columns: hi.columns)),
+                        height: rubberBand(rawHeight, min: cardHeight(rows: lo.rows), max: cardHeight(rows: hi.rows))
+                    )
+                }
+
                 guard target != resizeTarget else { return }
                 if resizeTarget != nil { UISelectionFeedbackGenerator().selectionChanged() }
                 resizeTarget = target
                 onResizePreview(target)
             }
-            .onEnded { _ in
-                let start = resizeStart
-                let target = resizeTarget
-                resizeStart = nil
-                resizeTarget = nil
-                if let target, target != start {
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                    onResize(target)
-                }
-                onResizePreview(nil)
-            }
+            .onEnded { _ in finishResize() }
+    }
+
+    /// Lifts the finger (or the system cancelled the drag): commit the
+    /// snapped span and settle the card onto its cells.
+    private func finishResize() {
+        guard resizeStartSize != nil || liveSize != nil else { return }
+        let start = resizeStart
+        let target = resizeTarget
+        resizeStart = nil
+        resizeTarget = nil
+        resizeStartSize = nil
+        if let target, target != start {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        }
+        // One spring for all of it: the card settles from under the
+        // finger onto its cells while the page finishes re-flowing.
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+            liveSize = nil
+            if let target, target != start { onResize(target) }
+            onResizePreview(nil)
+        }
+    }
+
+    /// Where the card will land: a soft frosted slot at the snapped size.
+    private var snapPlaceholder: some View {
+        let shape = RoundedRectangle(
+            cornerRadius: size.height < 100 ? FerriteRadius.homeIcon(size.height) : FerriteRadius.homeWidget,
+            style: .continuous)
+        return shape
+            .fill(Color.white.opacity(0.16))
+            .overlay(shape.strokeBorder(Color.white.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
+            .frame(width: size.width, height: size.height)
+            .transition(.opacity)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     /// Per-type limits, and no wider than the room to the right page edge.

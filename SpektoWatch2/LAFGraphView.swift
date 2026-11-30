@@ -162,6 +162,10 @@ struct LevelHistoryView: View {
                     }
 
                     let timeDivisions = 5
+                    // A label is ~32pt wide: in narrow widgets label every
+                    // other division (or just the ends) so they never run together.
+                    let spacing = chartRect.width / CGFloat(timeDivisions)
+                    let labelEvery = spacing >= 34 ? 1 : (spacing * 2 >= 34 ? 2 : timeDivisions)
                     for division in 0...timeDivisions {
                         let x = chartRect.minX + CGFloat(division) / CGFloat(timeDivisions) * chartRect.width
                         var vGrid = Path()
@@ -173,7 +177,11 @@ struct LevelHistoryView: View {
                         let label = Text("\(secondsFromNow.formatted(.number.precision(.fractionLength(1))))s")
                             .font(.readout(size: 8, weight: .regular))
                             .foregroundStyle(ScientificChartPalette.axis)
-                        context.draw(label, at: CGPoint(x: x, y: chartRect.maxY + 10))
+                        if division % labelEvery == 0 {
+                            // Outer labels align inward so they stay inside the card.
+                            let anchor: UnitPoint = division == 0 ? .leading : (division == timeDivisions ? .trailing : .center)
+                            context.draw(label, at: CGPoint(x: x, y: chartRect.maxY + 10), anchor: anchor)
+                        }
                     }
 
                     let offsetSamples = 0

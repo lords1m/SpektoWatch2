@@ -1149,9 +1149,30 @@ struct WaterfallView: View {
         drawSymbol(.viewMode,
                    at: CGPoint(x: bounds.minX + 4, y: topLabelY),
                    anchor: .leading, context: &context)
+        // Duration follows the mode tag on the left: the top-right corner
+        // belongs to the widget's expand button.
+        let modeWidth = context.resolveSymbol(id: LabelID.viewMode)?.size.width ?? 0
         drawSymbol(.duration,
-                   at: CGPoint(x: bounds.maxX - 4, y: topLabelY),
-                   anchor: .trailing, context: &context)
+                   at: CGPoint(x: bounds.minX + 4 + modeWidth + 8, y: topLabelY),
+                   anchor: .leading, context: &context)
+
+        // Edge frequencies: when the plot is too narrow for both, the right
+        // one moves to the card edge, and the left one is dropped if they
+        // still collide.
+        let leftWidth = context.resolveSymbol(id: LabelID.leftFreq)?.size.width ?? 0
+        let rightWidth = context.resolveSymbol(id: LabelID.rightFreq)?.size.width ?? 0
+        let rightX = plot.width >= leftWidth + rightWidth + 8 ? plot.maxX : bounds.maxX - 4
+        let showsLeftFreq = rightX - rightWidth - 8 >= plot.minX + leftWidth
+        func drawEdgeFrequencies(_ context: inout GraphicsContext) {
+            if showsLeftFreq {
+                drawSymbol(.leftFreq,
+                           at: CGPoint(x: plot.minX, y: bottomLabelY),
+                           anchor: .leading, context: &context)
+            }
+            drawSymbol(.rightFreq,
+                       at: CGPoint(x: rightX, y: bottomLabelY),
+                       anchor: .trailing, context: &context)
+        }
 
         switch viewMode {
         case .oblique3D:
@@ -1161,12 +1182,7 @@ struct WaterfallView: View {
             drawSymbol(.minDB,
                        at: CGPoint(x: plot.minX - 4, y: plot.maxY - 6),
                        anchor: .trailing, context: &context)
-            drawSymbol(.leftFreq,
-                       at: CGPoint(x: plot.minX, y: bottomLabelY),
-                       anchor: .leading, context: &context)
-            drawSymbol(.rightFreq,
-                       at: CGPoint(x: plot.maxX, y: bottomLabelY),
-                       anchor: .trailing, context: &context)
+            drawEdgeFrequencies(&context)
 
         case .topDown2D:
             // "aktuell"/"älter" are static strings — CoreText's own cache handles them.
@@ -1176,12 +1192,7 @@ struct WaterfallView: View {
             drawText("älter",
                      at: CGPoint(x: plot.minX - 4, y: plot.minY + 6),
                      anchor: .trailing, context: &context)
-            drawSymbol(.leftFreq,
-                       at: CGPoint(x: plot.minX, y: bottomLabelY),
-                       anchor: .leading, context: &context)
-            drawSymbol(.rightFreq,
-                       at: CGPoint(x: plot.maxX, y: bottomLabelY),
-                       anchor: .trailing, context: &context)
+            drawEdgeFrequencies(&context)
 
         case .sideLevelHistory2D:
             drawSymbol(.maxDB,

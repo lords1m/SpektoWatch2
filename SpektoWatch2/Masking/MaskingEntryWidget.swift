@@ -22,6 +22,22 @@ struct MaskingEntryWidget: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.horizontal, 4)
                 .padding(.bottom, 6)
+                .overlay {
+                    // Idle, the spectrum is an empty grid: say what a tap does,
+                    // once there is room for it.
+                    GeometryReader { geo in
+                        let prompt = isIdle && geo.size.height >= 70
+                        ZStack {
+                            if prompt {
+                                idlePrompt(compact: geo.size.height < 140, narrow: geo.size.width < 200)
+                                    .transition(.widgetElement)
+                            }
+                        }
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .animation(.widgetReflow, value: prompt)
+                    }
+                    .allowsHitTesting(false)
+                }
 
                 // Footer: state dot + readout in a soft capsule (the card
                 // header already names the widget).
@@ -62,6 +78,39 @@ struct MaskingEntryWidget: View {
         } message: {
             Text("Die aktuelle Kalibrierung und alle Aufnahmen gehen verloren.")
         }
+    }
+
+    private var isIdle: Bool {
+        if case .idle = engine.state { return true }
+        return false
+    }
+
+    private func idlePrompt(compact: Bool, narrow: Bool) -> some View {
+        let tint = AudioWidgetType.masking.glassTint
+        return VStack(spacing: 6) {
+            Image(systemName: "waveform.badge.plus")
+                .font(.system(size: compact ? 18 : 22, weight: .semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(tint)
+                .frame(width: compact ? 36 : 44, height: compact ? 36 : 44)
+                .background(Circle().fill(tint.opacity(0.15)))
+            if !compact {
+                Text("Störgeräusch aufnehmen")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                if !narrow {
+                    Text("Tippen, um den passenden Masker zu finden")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .accessibilityHidden(true)
     }
 
     // MARK: – State indicator dot

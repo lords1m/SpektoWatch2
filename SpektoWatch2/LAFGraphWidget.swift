@@ -71,32 +71,15 @@ struct LevelHistoryWidget: View {
                 .padding(.top, 6)
                 .padding(.leading, 40)
         }
-        .overlay(alignment: .topTrailing) {
-            HStack(alignment: .top, spacing: 6) {
-                // Phon/sone are A-weighted perceptual units; showing them alongside
-                // an explicit non-A metric (e.g. LCpeak) would be misleading.
-                // Suppress at/near silence — phon≈0 / sone≈0 are not meaningful
-                // loudness readings and rendered as "0.0 phon / 0.00 sone" they
-                // read as a broken value rather than "quiet".
-                if let phon = phonValue, let sone = soneValue,
-                   phon >= 1, sone >= 0.05,
-                   selectedHistoryMetric == WidgetSettings.defaultLevelHistoryMetric {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(String(format: "%.1f phon", locale: .current, phon))
-                        Text(String(format: "%.2f sone", locale: .current, sone))
-                    }
-                    .font(.system(size: 10, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.06)))
-                    .padding(.top, 8)
-                }
-
-                MediaExpandButton(label: "Pegelverlauf vergrößern", onMedia: false) { showFullscreen = true }
+        .overlay {
+            // The loudness box needs room beside the metric chip and the
+            // expand button: from three columns up only.
+            GeometryReader { geo in
+                let roomy = geo.size.width >= 230 && geo.size.height >= 110
+                trailingOverlay(showsLoudness: roomy)
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .topTrailing)
+                    .animation(.widgetReflow, value: roomy)
             }
-            .padding(.trailing, -4)
-            .padding(.top, -4)
         }
         .task(id: resolvedMetricKey) {
             await ObservationTrackingLoop.observeThrottled(minimumInterval: 0) {
@@ -117,6 +100,36 @@ struct LevelHistoryWidget: View {
             // the presenting tile stays mounted and keeps feeding it.
             LevelHistoryFullscreenView(store: store, settings: settings)
         }
+    }
+
+    private func trailingOverlay(showsLoudness: Bool) -> some View {
+            HStack(alignment: .top, spacing: 6) {
+                // Phon/sone are A-weighted perceptual units; showing them alongside
+                // an explicit non-A metric (e.g. LCpeak) would be misleading.
+                // Suppress at/near silence — phon≈0 / sone≈0 are not meaningful
+                // loudness readings and rendered as "0.0 phon / 0.00 sone" they
+                // read as a broken value rather than "quiet".
+                if showsLoudness,
+                   let phon = phonValue, let sone = soneValue,
+                   phon >= 1, sone >= 0.05,
+                   selectedHistoryMetric == WidgetSettings.defaultLevelHistoryMetric {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(String(format: "%.1f phon", locale: .current, phon))
+                        Text(String(format: "%.2f sone", locale: .current, sone))
+                    }
+                    .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.06)))
+                    .padding(.top, 8)
+                    .transition(.widgetElement)
+                }
+
+                MediaExpandButton(label: "Pegelverlauf vergrößern", onMedia: false) { showFullscreen = true }
+            }
+            .padding(.trailing, -4)
+            .padding(.top, -4)
     }
 
     private func updateLoudness(from data: SpectrogramData) {

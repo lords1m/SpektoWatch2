@@ -27,6 +27,16 @@ struct SpektralanalyseLaborWidget: View {
     private var labTint: Color { AudioWidgetType.spektralanalyseLab.glassTint }
 
     var body: some View {
+        GeometryReader { geo in
+            // Narrow card: icon-only tabs instead of squeezed titles.
+            let iconTabs = geo.size.width < 230
+            labContent(iconTabs: iconTabs, width: geo.size.width)
+                .animation(.widgetReflow, value: iconTabs)
+        }
+        .innerCanvas(cornerRadius: 0)
+    }
+
+    private func labContent(iconTabs: Bool, width: CGFloat) -> some View {
         VStack(spacing: 0) {
             // Tab bar: segmented capsule with a soft tinted selection.
             HStack(spacing: 2) {
@@ -39,10 +49,13 @@ struct SpektralanalyseLaborWidget: View {
                         HStack(spacing: 4) {
                             Image(systemName: tab.icon)
                                 .font(.system(size: 11, weight: .semibold))
-                            Text(tab.rawValue)
-                                .font(.system(size: 12, weight: .semibold))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
+                            if !iconTabs {
+                                Text(tab.rawValue)
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                                    .transition(.opacity)
+                            }
                         }
                         .frame(maxWidth: .infinity, minHeight: 32)
                         .foregroundStyle(selectedTab == tab ? labTint : .secondary)
@@ -54,6 +67,7 @@ struct SpektralanalyseLaborWidget: View {
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(tab.rawValue)
                 }
             }
             .padding(3)
@@ -64,15 +78,14 @@ struct SpektralanalyseLaborWidget: View {
             ScrollView {
                 switch selectedTab {
                 case .parameters:
-                    ParametersTabView(fftConfig: fftConfig, audioEngine: audioEngine)
+                    ParametersTabView(fftConfig: fftConfig, audioEngine: audioEngine, width: width)
                 case .window:
-                    WindowTabView(fftConfig: fftConfig)
+                    WindowTabView(fftConfig: fftConfig, narrow: width < 230)
                 case .resolution:
                     ResolutionTabView(fftConfig: fftConfig)
                 }
             }
         }
-        .innerCanvas(cornerRadius: 0)
     }
 }
 
@@ -81,46 +94,99 @@ struct SpektralanalyseLaborWidget: View {
 private struct ParametersTabView: View {
     @Bindable var fftConfig: FFTConfiguration
     var audioEngine: AudioEngine
+    /// Card content width: six block sizes need ~320pt as segments, the
+    /// four overlap steps ~200pt; below that they become menus.
+    var width: CGFloat = 400
+
+    private var compactBlockSize: Bool { width < 320 }
+    private var compactOverlap: Bool { width < 200 }
+
+    private var overlapSelection: Binding<Int> {
+        Binding(
+            get: {
+                // Snap to nearest valid option — default is 87.5 % which
+                // falls outside the picker range, so it maps to 75 %.
+                let v = fftConfig.overlapPercent
+                let valid: [Float] = [0, 25, 50, 75]
+                return Int(valid.min(by: { abs($0 - v) < abs($1 - v) }) ?? 75)
+            },
+            set: { fftConfig.overlapPercent = Float($0) }
+        )
+    }
+
+    /// Capsule menu, the same look as the window-function chooser.
+    private func menuCapsule<Content: View>(_ title: String, @ViewBuilder items: () -> Content) -> some View {
+        Menu {
+            items()
+        } label: {
+            HStack {
+                Text(title)
+                    .font(.caption)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption2)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(Capsule().fill(Color.primary.opacity(0.06)))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func sectionLabel(_ title: LocalizedStringKey, symbol: String, color: Color) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol)
+                .foregroundStyle(color)
+                .font(.caption)
+            Text(title)
+                .font(.caption)
+                .fontWeight(.medium)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // Block Size
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Image(systemName: "square.grid.3x3")
-                        .foregroundStyle(.blue)
-                        .font(.caption)
-                    Text("Blockgröße")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                    Spacer()
-                    Text("\(fftConfig.blockSize.rawValue)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Picker("", selection: $fftConfig.blockSize) {
-                    ForEach(FFTBlockSize.allCases) { size in
-                        Text(size.shortDescription).tag(size)
+                    sectionLabel("Blockgröße", symbol: "square.grid.3x3", color: .blue)
+                    Spacer(minLength: 4)
+                    if !compactBlockSize {
+                        Text("\(fftConfig.blockSize.rawValue)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                 }
-                .pickerStyle(.segmented)
-                .controlSize(.small)
+
+                if compactBlockSize {
+                    menuCapsule("\(fftConfig.blockSize.rawValue)") {
+                        Picker("Blockgröße", selection: $fftConfig.blockSize) {
+                            ForEach(FFTBlockSize.allCases) { size in
+                                Text("\(size.rawValue)").tag(size)
+                            }
+                        }
+                    }
+                    .transition(.widgetElement)
+                } else {
+                    Picker("", selection: $fftConfig.blockSize) {
+                        ForEach(FFTBlockSize.allCases) { size in
+                            Text(size.shortDescription).tag(size)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .controlSize(.small)
+                    .transition(.widgetElement)
+                }
             }
 
             Divider()
 
             // Window Function
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Image(systemName: "waveform.path")
-                        .foregroundStyle(.green)
-                        .font(.caption)
-                    Text("Fensterfunktion")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                    Spacer()
-                }
+                sectionLabel("Fensterfunktion", symbol: "waveform.path", color: .green)
 
                 Menu {
                     ForEach(WindowFunction.allCases) { window in
@@ -139,7 +205,9 @@ private struct ParametersTabView: View {
                     HStack {
                         Text(fftConfig.windowFunction.localizedName)
                             .font(.caption)
-                        Spacer()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Spacer(minLength: 4)
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.caption2)
                     }
@@ -155,43 +223,45 @@ private struct ParametersTabView: View {
             // Overlap — only 4 discrete positions (0/25/50/75 %); use a
             // segmented picker so the UI matches the actual discrete values.
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Image(systemName: "square.on.square")
-                        .foregroundStyle(.orange)
-                        .font(.caption)
-                    Text("Overlap")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                }
+                sectionLabel("Overlap", symbol: "square.on.square", color: .orange)
 
-                Picker("Overlap", selection: Binding(
-                    get: {
-                        // Snap to nearest valid option — default is 87.5 % which
-                        // falls outside the picker range, so it maps to 75 %.
-                        let v = fftConfig.overlapPercent
-                        let valid: [Float] = [0, 25, 50, 75]
-                        return Int(valid.min(by: { abs($0 - v) < abs($1 - v) }) ?? 75)
-                    },
-                    set: { fftConfig.overlapPercent = Float($0) }
-                )) {
-                    Text("0%").tag(0)
-                    Text("25%").tag(25)
-                    Text("50%").tag(50)
-                    Text("75%").tag(75)
+                if compactOverlap {
+                    menuCapsule("\(overlapSelection.wrappedValue) %") {
+                        Picker("Overlap", selection: overlapSelection) {
+                            ForEach([0, 25, 50, 75], id: \.self) { Text("\($0) %").tag($0) }
+                        }
+                    }
+                    .transition(.widgetElement)
+                } else {
+                    Picker("Overlap", selection: overlapSelection) {
+                        Text("0%").tag(0)
+                        Text("25%").tag(25)
+                        Text("50%").tag(50)
+                        Text("75%").tag(75)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .transition(.widgetElement)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
             }
 
             Divider()
 
-            // Resolution Summary
-            HStack(spacing: 16) {
+            // Resolution Summary: three badges side by side, or rows when
+            // a badge would be narrower than its number.
+            let badges = Group {
                 ResolutionBadge(value: fftConfig.frequencyResolution.formatted(.number.precision(.fractionLength(1))), unit: "Hz", label: "Δf", color: .blue)
                 ResolutionBadge(value: fftConfig.timeResolutionMs.formatted(.number.precision(.fractionLength(0))), unit: "ms", label: "Δt", color: .orange)
                 ResolutionBadge(value: "\(fftConfig.binCount)", unit: "", label: "Bins", color: .green)
             }
-            .frame(maxWidth: .infinity)
+            if width < 230 {
+                VStack(spacing: 6) { badges }
+                    .transition(.widgetElement)
+            } else {
+                HStack(spacing: 8) { badges }
+                    .frame(maxWidth: .infinity)
+                    .transition(.widgetElement)
+            }
 
             Divider()
 
@@ -224,6 +294,7 @@ private struct ParametersTabView: View {
 
 private struct WindowTabView: View {
     var fftConfig: FFTConfiguration
+    var narrow: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -238,10 +309,15 @@ private struct WindowTabView: View {
             }
 
             // Stats
-            HStack(spacing: 12) {
+            let stats = Group {
                 StatBadge(label: "Hauptlappen", value: "\(fftConfig.windowFunction.mainLobeWidth.formatted(.number.precision(.fractionLength(1))))×", color: .blue)
                 StatBadge(label: "Seitenlappen", value: "\(Int(fftConfig.windowFunction.sidelobeAttenuation)) dB", color: .orange)
                 StatBadge(label: "Gain", value: fftConfig.windowFunction.coherentGain.formatted(.number.precision(.fractionLength(2))), color: .green)
+            }
+            if narrow {
+                VStack(spacing: 8) { stats }
+            } else {
+                HStack(spacing: 12) { stats }
             }
 
             Divider()
@@ -303,6 +379,8 @@ private struct ResolutionBadge: View {
                 Text(value)
                     .font(.system(size: 15, weight: .bold).monospacedDigit())
                     .foregroundStyle(color)
+                    .lineLimit(1)
+                    .fixedSize()
                 if !unit.isEmpty {
                     Text(unit)
                         .font(.caption2)
@@ -330,9 +408,12 @@ private struct StatBadge: View {
                 .font(.caption)
                 .fontWeight(.semibold)
                 .foregroundStyle(color)
+                .lineLimit(1)
             Text(label)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
     }

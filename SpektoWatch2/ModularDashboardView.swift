@@ -36,7 +36,23 @@ struct ModularDashboardView: View {
 
     var body: some View {
         DesignTokensReader { _ in
+            Group {
+#if DEBUG
+            if let galleryType = HomeWidgetGalleryLaunch.type {
+                HomeWidgetSizeGallery(
+                    type: galleryType,
+                    rows: HomeWidgetGalleryLaunch.rows,
+                    settings: HomeWidgetGalleryLaunch.settings,
+                    audioEngine: viewModel.audioEngine,
+                    fftConfig: services.fftConfiguration
+                )
+            } else {
+                mainBody
+            }
+#else
             mainBody
+#endif
+            }
         }
     }
 

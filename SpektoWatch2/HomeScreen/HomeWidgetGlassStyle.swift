@@ -36,6 +36,20 @@ extension AudioWidgetType {
     var glassTitle: String { homeShortName }
 }
 
+// MARK: Resize reflow
+
+extension Animation {
+    /// A widget's content switching arrangement as the card is resized
+    /// (elements appearing, disappearing or moving): one calm spring for
+    /// every widget so they all reflow alike.
+    static let widgetReflow = Animation.spring(response: 0.34, dampingFraction: 0.86)
+}
+
+extension AnyTransition {
+    /// An element that a widget shows only from a certain size up.
+    static let widgetElement = AnyTransition.opacity.combined(with: .scale(scale: 0.92))
+}
+
 // MARK: Header
 
 /// Card header: tinted SF Symbol, title, and an optional trailing view
@@ -57,6 +71,9 @@ struct GlassWidgetHeader<Trailing: View>: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
+                // "Einstellungen" in a two-column card: shrink a little
+                // rather than truncate.
+                .minimumScaleFactor(0.8)
             Spacer(minLength: 6)
             trailing
         }

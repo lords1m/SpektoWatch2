@@ -15,7 +15,70 @@ struct RecordingsHomeWidget: View {
 
     private var tint: Color { AudioWidgetType.recordings.glassTint }
 
+    /// Narrow cards get icon-only buttons; tall cards list the next few
+    /// recordings under the latest one.
+    private struct Layout: Equatable {
+        var iconOnlyButtons: Bool
+        var listCount: Int
+
+        init(_ s: CGSize, available: Int) {
+            iconOnlyButtons = s.width < 190
+            // Latest row 44 + button row 36 + spacing; each further row ~38.
+            let room = s.height - 44 - 36 - 30
+            listCount = max(0, min(available, Int(room / 38)))
+        }
+    }
+
     var body: some View {
+        GeometryReader { geo in
+            let layout = Layout(CGSize(width: geo.size.width - 12, height: geo.size.height - 4),
+                                available: max(0, recordings.count - 1))
+            content(layout)
+                .animation(.widgetReflow, value: layout)
+        }
+        .sheet(isPresented: $showRecordingsList) {
+            RecordingsListView()
+                .environment(services)
+                .polishedSheetChrome()
+        }
+        .sheet(item: $selectedRecording) { rec in
+            NavigationStack {
+                RecordingDetailView(recording: rec)
+                    .environment(services)
+            }
+            .polishedSheetChrome()
+        }
+    }
+
+    private func recentRow(_ recording: Recording) -> some View {
+        Button {
+            selectedRecording = recording
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: recording.assetKind == .measurement ? "gauge.with.dots.needle.33percent" : "waveform")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 28, height: 28)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(tint.opacity(0.12)))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(recording.name)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Text("\(recording.formattedDate) · \(recording.formattedDuration)")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(height: 32)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func content(_ layout: Layout) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             if let latest = recordings.first {
                 HStack(spacing: 10) {
@@ -52,6 +115,15 @@ struct RecordingsHomeWidget: View {
                     Spacer(minLength: 0)
                 }
 
+                if layout.listCount > 0 {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(recordings.dropFirst().prefix(layout.listCount)) { recording in
+                            recentRow(recording)
+                                .transition(.widgetElement)
+                        }
+                    }
+                }
+
                 Spacer(minLength: 0)
 
                 HStack(spacing: 8) {
@@ -59,15 +131,19 @@ struct RecordingsHomeWidget: View {
                         selectedRecording = latest
                     } label: {
                         Label("Öffnen", systemImage: "play.fill")
+                            .labelStyle(AdaptiveLabelStyle(iconOnly: layout.iconOnlyButtons))
                     }
                     .buttonStyle(.glassWidget(tint, prominent: true))
+                    .accessibilityLabel("Öffnen")
 
                     Button {
                         showRecordingsList = true
                     } label: {
                         Label("Alle \(recordings.count)", systemImage: "list.bullet")
+                            .labelStyle(AdaptiveLabelStyle(iconOnly: layout.iconOnlyButtons))
                     }
                     .buttonStyle(.glassWidget(tint))
+                    .accessibilityLabel("Alle \(recordings.count) Aufnahmen")
                 }
             } else {
                 Spacer(minLength: 0)
@@ -89,17 +165,21 @@ struct RecordingsHomeWidget: View {
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .sheet(isPresented: $showRecordingsList) {
-            RecordingsListView()
-                .environment(services)
-                .polishedSheetChrome()
-        }
-        .sheet(item: $selectedRecording) { rec in
-            NavigationStack {
-                RecordingDetailView(recording: rec)
-                    .environment(services)
+    }
+}
+
+/// Title and icon, or the icon alone in a narrow widget; the switch
+/// cross-fades instead of truncating the title mid-word.
+struct AdaptiveLabelStyle: LabelStyle {
+    var iconOnly: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon
+            if !iconOnly {
+                configuration.title
+                    .transition(.opacity)
             }
-            .polishedSheetChrome()
         }
     }
 }
@@ -120,6 +200,53 @@ struct SettingsQuickWidget: View {
     }
 
     var body: some View {
+        GeometryReader { geo in
+            // Narrow: calibration on its own line, short segment titles.
+            let narrow = geo.size.width < 230
+            // Tall: the current measurement setup as a short status list.
+            let showsStatus = geo.size.height >= 210 && geo.size.width >= 200
+            content(narrow: narrow, showsStatus: showsStatus)
+                .animation(.widgetReflow, value: narrow)
+                .animation(.widgetReflow, value: showsStatus)
+        }
+        .sheet(isPresented: $showSettings) {
+            SettingsRootView(
+                selectedMicrophoneSource: $selectedSource,
+                watchGain: $watchGain,
+                audioEngine: audioEngine
+            )
+            .environment(services)
+            .polishedSheetChrome()
+        }
+    }
+
+    private var calibrationText: some View {
+        Text(String(format: "Kal. %+.1f dB", audioEngine.calibrationOffset))
+            .font(.system(size: 12, weight: .medium).monospacedDigit())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+    }
+
+    private func statusRow(_ label: LocalizedStringKey, _ value: String, symbol: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 20)
+            Text(label)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Spacer(minLength: 6)
+            Text(value)
+                .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+        }
+        .frame(minHeight: 28)
+    }
+
+    private func content(narrow: Bool, showsStatus: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 GlassChip(
@@ -128,9 +255,23 @@ struct SettingsQuickWidget: View {
                     tint: .primary
                 )
                 Spacer(minLength: 4)
-                Text(String(format: "Kal. %+.1f dB", audioEngine.calibrationOffset))
-                    .font(.system(size: 12, weight: .medium).monospacedDigit())
-                    .foregroundStyle(.secondary)
+                if !narrow && !showsStatus {
+                    calibrationText.transition(.widgetElement)
+                }
+            }
+            if narrow && !showsStatus {
+                calibrationText.transition(.widgetElement)
+            }
+
+            if showsStatus {
+                VStack(spacing: 2) {
+                    statusRow("Mikrofon", activeSourceLabel, symbol: "mic.fill")
+                    statusRow("Kalibrierung", String(format: "%+.1f dB", audioEngine.calibrationOffset), symbol: "tuningfork")
+                    statusRow("Bewertung", "dB(\(audioEngine.frequencyWeighting.rawValue))", symbol: "waveform.path")
+                    statusRow("Zeit", audioEngine.timeWeighting.rawValue, symbol: "timer")
+                }
+                .padding(.vertical, 4)
+                .transition(.widgetElement)
             }
 
             Spacer(minLength: 0)
@@ -141,7 +282,7 @@ struct SettingsQuickWidget: View {
                     set: { audioEngine.setFrequencyWeighting($0) }
                 )) {
                     ForEach(FrequencyWeighting.allCases, id: \.self) { w in
-                        Text("dB(\(w.rawValue))").tag(w)
+                        Text(narrow ? w.rawValue : "dB(\(w.rawValue))").tag(w)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -165,14 +306,5 @@ struct SettingsQuickWidget: View {
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .sheet(isPresented: $showSettings) {
-            SettingsRootView(
-                selectedMicrophoneSource: $selectedSource,
-                watchGain: $watchGain,
-                audioEngine: audioEngine
-            )
-            .environment(services)
-            .polishedSheetChrome()
-        }
     }
 }

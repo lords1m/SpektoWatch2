@@ -3,6 +3,7 @@ import AVFoundation
 import CoreMotion
 import Observation
 import os.lock
+import OSLog
 
 private enum PhysicalScopeScale {
     // Fixed physical viewport size so the oscilloscope appears equally large on all iPhones.
@@ -157,7 +158,7 @@ final class ToneGenerator: @unchecked Sendable {
             isPlaying = true
 
         } catch {
-            print("[ToneGenerator] Error starting: \(error)")
+            Logger.audioEngine.error("Tone generator failed to start: \(error.localizedDescription)")
         }
     }
 
@@ -737,75 +738,61 @@ struct ToneGeneratorWidget: View {
         ("16k", 16000)
     ]
 
+    /// Which controls fit. The frequency and the play button always do;
+    /// the rest arrives step by step as the card grows.
+    private struct ToneLayout: Equatable {
+        var showsScope: Bool
+        var showsInput: Bool
+        var showsPresetsOnly: Bool
+        var showsWaveVolume: Bool
+        var numberSize: CGFloat
+
+        init(_ s: CGSize) {
+            showsScope = s.height >= 330
+            showsInput = s.height >= 250
+            showsPresetsOnly = !showsInput && s.height >= 150
+            showsWaveVolume = s.height >= 200 && s.width >= 240
+            numberSize = s.height >= 150 ? 30 : 24
+        }
+    }
+
     var body: some View {
-        VStack(spacing: 6) {
-            // Oscilloscope
-            ZStack(alignment: .topTrailing) {
-                OscilloscopeView(
-                    frequency: toneGenerator.frequency,
-                    amplitude: toneGenerator.amplitude,
-                    waveform: toneGenerator.waveform,
-                    isPlaying: toneGenerator.isPlaying
-                )
-                .frame(maxWidth: .infinity)
-                // Grows into spare height on tall widgets instead of
-                // leaving an empty band under the controls.
-                .frame(minHeight: minOscilloscopeHeight, maxHeight: .infinity)
-                .gesture(
-                    MagnificationGesture()
-                        .onEnded { scale in
-                            if scale > 1.15 {
-                                showFullscreenOscilloscope = true
-                            }
-                        }
-                )
-
-                MediaExpandButton(label: "Wellenansicht vergrößern") { showFullscreenOscilloscope = true }
-                    .padding(2)
-            }
-
-            // Frequency Display — value and unit are a single typographic unit:
-            // big mono number + small unit ("Hz" / "kHz"), no stray "k Hz" split.
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(frequencyValueText)
-                    .font(.system(size: 30, weight: .bold).monospacedDigit())
-                    .foregroundStyle(toneGenerator.isPlaying ? toneTint : .primary)
-                    .contentTransition(.numericText())
-                Text(frequencyUnitText)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.secondary)
-            }
-
-            // Input mode switch: Hz direct entry  /  Piano keyboard
-            Picker("Eingabemodus", selection: inputModeBinding) {
-                Text("Hz").tag(InputMode.hz)
-                Text("Piano").tag(InputMode.piano)
-            }
-            .pickerStyle(.segmented)
-
-            if inputMode == .hz {
-                // Frequency Slider
-                VStack(spacing: 4) {
-                    Slider(
-                        value: Binding(
-                            get: { log10(toneGenerator.frequency) },
-                            set: { toneGenerator.frequency = pow(10, $0) }
-                        ),
-                        in: log10(20)...log10(20000)
-                    )
-                    .tint(toneTint)
-
-                    HStack {
-                        Text("20")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Text("20k")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
+        GeometryReader { geo in
+            let layout = ToneLayout(geo.size)
+            content(layout)
+                .animation(.widgetReflow, value: layout)
+        }
+        .onAppear {
+            // Restore synthesis parameters from last session.
+            toneGenerator.frequency = Float(storedFrequency)
+            toneGenerator.amplitude = Float(storedAmplitude)
+            toneGenerator.waveform  = ToneGenerator.Waveform(rawValue: storedWaveformRaw) ?? .sine
+            // Restore the last tapped piano note from its persisted MIDI number.
+            if selectedMidi >= 12 && selectedMidi <= 119 {
+                let octave   = selectedMidi / 12 - 1
+                let semitone = selectedMidi % 12
+                if let name = MusicalNote.Name(rawValue: semitone) {
+                    selectedNote = MusicalNote(name: name, octave: octave)
                 }
+            }
+        }
+        .onChange(of: toneGenerator.frequency) { _, v in storedFrequency = Double(v) }
+        .onChange(of: toneGenerator.amplitude) { _, v in storedAmplitude = Double(v) }
+        .onChange(of: toneGenerator.waveform)  { _, v in storedWaveformRaw = v.rawValue }
+        .onDisappear {
+            toneGenerator.stop()
+        }
+        .fullScreenCover(isPresented: $showFullscreenOscilloscope) {
+            WaveformFullscreenView(
+                frequency: toneGenerator.frequency,
+                amplitude: toneGenerator.amplitude,
+                waveform: toneGenerator.waveform,
+                isPlaying: toneGenerator.isPlaying
+            )
+        }
+    }
 
+    private var presetRow: some View {
                 // Preset Buttons — octave centers. Trailing fade signals that the
                 // row scrolls past the visible edge (16k lives off-screen).
                 ScrollView(.horizontal) {
@@ -844,6 +831,87 @@ struct ToneGeneratorWidget: View {
                     )
                 )
                 .scrollIndicators(.hidden)
+    }
+
+    private func content(_ layout: ToneLayout) -> some View {
+        VStack(spacing: 6) {
+            // Oscilloscope
+            if layout.showsScope {
+            ZStack(alignment: .topTrailing) {
+                OscilloscopeView(
+                    frequency: toneGenerator.frequency,
+                    amplitude: toneGenerator.amplitude,
+                    waveform: toneGenerator.waveform,
+                    isPlaying: toneGenerator.isPlaying
+                )
+                .frame(maxWidth: .infinity)
+                // Grows into spare height on tall widgets instead of
+                // leaving an empty band under the controls.
+                .frame(minHeight: minOscilloscopeHeight, maxHeight: .infinity)
+                .gesture(
+                    MagnificationGesture()
+                        .onEnded { scale in
+                            if scale > 1.15 {
+                                showFullscreenOscilloscope = true
+                            }
+                        }
+                )
+
+                MediaExpandButton(label: "Wellenansicht vergrößern") { showFullscreenOscilloscope = true }
+                    .padding(2)
+            }
+            .transition(.widgetElement)
+            }
+
+            // Frequency Display — value and unit are a single typographic unit:
+            // big mono number + small unit ("Hz" / "kHz"), no stray "k Hz" split.
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(frequencyValueText)
+                    .font(.system(size: layout.numberSize, weight: .bold).monospacedDigit())
+                    .foregroundStyle(toneGenerator.isPlaying ? toneTint : .primary)
+                    .contentTransition(.numericText())
+                Text(frequencyUnitText)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+
+            if layout.showsPresetsOnly {
+                presetRow.transition(.widgetElement)
+            }
+
+            if layout.showsInput {
+            Group {
+            // Input mode switch: Hz direct entry  /  Piano keyboard
+            Picker("Eingabemodus", selection: inputModeBinding) {
+                Text("Hz").tag(InputMode.hz)
+                Text("Piano").tag(InputMode.piano)
+            }
+            .pickerStyle(.segmented)
+
+            if inputMode == .hz {
+                // Frequency Slider
+                VStack(spacing: 4) {
+                    Slider(
+                        value: Binding(
+                            get: { log10(toneGenerator.frequency) },
+                            set: { toneGenerator.frequency = pow(10, $0) }
+                        ),
+                        in: log10(20)...log10(20000)
+                    )
+                    .tint(toneTint)
+
+                    HStack {
+                        Text("20")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text("20k")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                presetRow
             } else {
                 // Piano keyboard input
                 VStack(spacing: 6) {
@@ -882,8 +950,12 @@ struct ToneGeneratorWidget: View {
                     .frame(height: 64)
                 }
             }
+            }
+            .transition(.widgetElement)
+            }
 
             // Waveform and Volume
+            if layout.showsWaveVolume {
             HStack(spacing: 12) {
                 // Waveform Picker
                 Picker("", selection: $toneGenerator.waveform) {
@@ -916,6 +988,10 @@ struct ToneGeneratorWidget: View {
                         .foregroundStyle(.gray)
                 }
             }
+            .transition(.widgetElement)
+            }
+
+            Spacer(minLength: 0)
 
             // Play/Stop Button
             Button(action: {
@@ -930,34 +1006,6 @@ struct ToneGeneratorWidget: View {
         .padding(.horizontal, outerPadding)
         .padding(.vertical, outerPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .onAppear {
-            // Restore synthesis parameters from last session.
-            toneGenerator.frequency = Float(storedFrequency)
-            toneGenerator.amplitude = Float(storedAmplitude)
-            toneGenerator.waveform  = ToneGenerator.Waveform(rawValue: storedWaveformRaw) ?? .sine
-            // Restore the last tapped piano note from its persisted MIDI number.
-            if selectedMidi >= 12 && selectedMidi <= 119 {
-                let octave   = selectedMidi / 12 - 1
-                let semitone = selectedMidi % 12
-                if let name = MusicalNote.Name(rawValue: semitone) {
-                    selectedNote = MusicalNote(name: name, octave: octave)
-                }
-            }
-        }
-        .onChange(of: toneGenerator.frequency) { _, v in storedFrequency = Double(v) }
-        .onChange(of: toneGenerator.amplitude) { _, v in storedAmplitude = Double(v) }
-        .onChange(of: toneGenerator.waveform)  { _, v in storedWaveformRaw = v.rawValue }
-        .onDisappear {
-            toneGenerator.stop()
-        }
-        .fullScreenCover(isPresented: $showFullscreenOscilloscope) {
-            WaveformFullscreenView(
-                frequency: toneGenerator.frequency,
-                amplitude: toneGenerator.amplitude,
-                waveform: toneGenerator.waveform,
-                isPlaying: toneGenerator.isPlaying
-            )
-        }
     }
 
     private var frequencyValueText: String {

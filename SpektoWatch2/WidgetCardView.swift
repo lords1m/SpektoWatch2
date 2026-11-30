@@ -109,9 +109,18 @@ struct WidgetCardView: View {
     private var homeHeight: CGFloat { heightOverride ?? widget.frameHeight }
     /// A one-row tile is icon-sized: icon corner radius, tighter margins.
     private var isCompactHomeTile: Bool { homeHeight < 100 }
-    private var homeContentInset: CGFloat { isCompactHomeTile ? 4 : 10 }
+    /// 0 at icon height (one row), 1 from two rows up. Drives the margins
+    /// and the corner radius continuously, so a live drag-resize between
+    /// one and two rows doesn't snap the card's shape at a threshold.
+    private var homeTallness: CGFloat {
+        let iconHeight: CGFloat = 62
+        let twoRows: CGFloat = 140
+        return max(0, min(1, (homeHeight - iconHeight) / (twoRows - iconHeight)))
+    }
+    private var homeContentInset: CGFloat { 4 + 6 * homeTallness }
     private var homeCornerRadius: CGFloat {
-        isCompactHomeTile ? FerriteRadius.homeIcon(homeHeight) : FerriteRadius.homeWidget
+        let icon = FerriteRadius.homeIcon(min(homeHeight, 100))
+        return icon + (FerriteRadius.homeWidget - icon) * homeTallness
     }
     /// Inner radius concentric with the card at the content inset.
     private var homeInnerRadius: CGFloat { max(4, homeCornerRadius - homeContentInset) }
@@ -139,7 +148,13 @@ struct WidgetCardView: View {
         let innerShape = RoundedRectangle(cornerRadius: homeInnerRadius, style: .continuous)
         return VStack(spacing: 0) {
             if !hidesHeaderWhenIdle {
-                homeHeader
+                // The live readout only where it fits beside the title
+                // (not in two-column cards).
+                GeometryReader { g in
+                    let showsMeta = g.size.width >= 190
+                    homeHeader(showsMeta: showsMeta)
+                        .animation(.widgetReflow, value: showsMeta)
+                }
                     .frame(height: headerHeight)
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
@@ -274,18 +289,21 @@ struct WidgetCardView: View {
     }
 
     /// Home Screen header: tinted symbol, sentence-case title, live readout.
-    private var homeHeader: some View {
+    private func homeHeader(showsMeta: Bool) -> some View {
         GlassWidgetHeader(
             symbol: widget.type.sfSymbol,
             title: widget.type == .singleValue ? headerTitle : widget.type.glassTitle,
             tint: widget.type.glassTint
         ) {
-            CardMetaReader(
-                widgetType: widget.type,
-                live: audioEngine.live,
-                numerals: numerals,
-                dimmed: isEditMode
-            )
+            if showsMeta {
+                CardMetaReader(
+                    widgetType: widget.type,
+                    live: audioEngine.live,
+                    numerals: numerals,
+                    dimmed: isEditMode
+                )
+                .transition(.widgetElement)
+            }
         }
     }
 

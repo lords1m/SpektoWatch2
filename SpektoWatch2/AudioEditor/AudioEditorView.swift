@@ -401,6 +401,67 @@ struct AudioEditorHomeWidget: View {
     private var tint: Color { AudioWidgetType.audioEditor.glassTint }
 
     var body: some View {
+        GeometryReader { geo in
+            // Narrow: icon-only buttons instead of truncated titles.
+            let narrow = geo.size.width < 250
+            // Tall: further audio files to open directly.
+            let listCount = max(0, min(services.recordingManager.audioAssets.count - 1,
+                                       Int((geo.size.height - 44 - 36 - 30) / 38)))
+            widgetContent(narrow: narrow, listCount: listCount)
+                .animation(.widgetReflow, value: narrow)
+                .animation(.widgetReflow, value: listCount)
+        }
+        .fullScreenCover(item: $activeSource) { source in
+            AudioEditorView(source: source)
+                .environment(services)
+        }
+        .sheet(isPresented: $showLauncher) {
+            AudioEditorLauncherView()
+                .environment(services)
+                .polishedSheetChrome()
+        }
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.audio]) { result in
+            handleImport(result)
+        }
+        .alert("Import fehlgeschlagen", isPresented: Binding(
+            get: { importError != nil },
+            set: { if !$0 { importError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(importError ?? "")
+        }
+    }
+
+    private func assetRow(_ asset: AudioAsset) -> some View {
+        Button {
+            activeSource = asset
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "waveform")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 28, height: 28)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(tint.opacity(0.12)))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(asset.displayTitle)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Text("\(asset.formattedDuration ?? "—") · \(asset.fileURL.pathExtension.uppercased())")
+                        .font(.system(size: 11).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(height: 32)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func widgetContent(narrow: Bool, listCount: Int) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Image(systemName: "waveform")
@@ -430,6 +491,14 @@ struct AudioEditorHomeWidget: View {
                 Spacer(minLength: 0)
             }
 
+            if listCount > 0 {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(services.recordingManager.audioAssets.dropFirst().prefix(listCount)) { asset in
+                        assetRow(asset).transition(.widgetElement)
+                    }
+                }
+            }
+
             Spacer(minLength: 0)
 
             HStack(spacing: 8) {
@@ -441,30 +510,27 @@ struct AudioEditorHomeWidget: View {
                     }
                 } label: {
                     Label("Bearbeiten", systemImage: "slider.horizontal.3")
+                        .labelStyle(AdaptiveLabelStyle(iconOnly: narrow))
                 }
                 .buttonStyle(.glassWidget(tint, prominent: true))
+                .accessibilityLabel("Bearbeiten")
 
                 Button {
                     showFileImporter = true
                 } label: {
                     Label("Import", systemImage: "square.and.arrow.down")
+                        .labelStyle(AdaptiveLabelStyle(iconOnly: narrow))
                 }
                 .buttonStyle(.glassWidget(tint))
+                .accessibilityLabel("Import")
             }
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .fullScreenCover(item: $activeSource) { source in
-            AudioEditorView(source: source)
-                .environment(services)
-        }
-        .sheet(isPresented: $showLauncher) {
-            AudioEditorLauncherView()
-                .environment(services)
-                .polishedSheetChrome()
-        }
-        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.audio]) { result in
+    }
+
+    private func handleImport(_ result: Result<URL, Error>) {
             switch result {
             case .success(let url):
                 let accessed = url.startAccessingSecurityScopedResource()
@@ -481,14 +547,5 @@ struct AudioEditorHomeWidget: View {
             case .failure(let error):
                 importError = error.localizedDescription
             }
-        }
-        .alert("Import fehlgeschlagen", isPresented: Binding(
-            get: { importError != nil },
-            set: { if !$0 { importError = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(importError ?? "")
-        }
     }
 }
