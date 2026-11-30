@@ -187,6 +187,12 @@ struct ControlBarView: View {
     @State private var recordingFeedbackTask: Task<Void, Never>?
     @State private var microphonePrompt: MicrophonePrompt?
     @State private var pendingMicrophoneAction: (() -> Void)?
+    @State private var savedSnackbar: SavedRecordingSnackbar?
+    @State private var savedSnackbarTask: Task<Void, Never>?
+    @State private var renameTarget: Recording?
+    @State private var showRenameAlert = false
+    @State private var renameText = ""
+    @State private var openedRecording: Recording?
 
     private let footerVerticalPadding: CGFloat = 10
     private let regularControlDiameter: CGFloat = 38
@@ -317,7 +323,34 @@ struct ControlBarView: View {
 
     /// Sheets, alerts and engine hooks shared by both styles.
     private func lifecycle<V: View>(_ content: V) -> some View {
-        content
+        VStack(spacing: 10) {
+            if let savedSnackbar {
+                savedRecordingSnackbar(savedSnackbar)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            content
+        }
+        .animation(.snappy(duration: 0.25), value: savedSnackbar)
+        .alert("Aufnahme umbenennen", isPresented: $showRenameAlert) {
+            TextField("Name", text: $renameText)
+            Button("Abbrechen", role: .cancel) {
+                renameTarget = nil
+                dismissSavedSnackbar()
+            }
+            Button("Speichern") { commitRename() }
+        }
+        .sheet(item: $openedRecording) { recording in
+            NavigationStack {
+                RecordingDetailView(recording: recording)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Schließen") { openedRecording = nil }
+                        }
+                    }
+            }
+            .environment(services)
+            .polishedSheetChrome()
+        }
         .microphonePermissionGate(prompt: $microphonePrompt, pendingAction: $pendingMicrophoneAction)
         .sheet(isPresented: $showRecordingsList) {
             RecordingsListView()
@@ -524,11 +557,11 @@ struct ControlBarView: View {
 
         if state.isRecording {
             guard services.recordingManager.currentRecordingDuration >= 1.0 else {
+                // Non-blocking: the recording keeps running, the status line
+                // says why Stop was ignored.
                 let notificationGenerator = UINotificationFeedbackGenerator()
                 notificationGenerator.notificationOccurred(.warning)
-                recordingAlertTitle = String(localized: "recording.too_short.title")
-                recordingAlertMessage = String(localized: "recording.too_short.message")
-                showRecordingAlert = true
+                showRecordingStatusMessage(String(localized: "recording.too_short.title"))
                 return
             }
 
@@ -586,7 +619,7 @@ struct ControlBarView: View {
                     if services.recordingManager.persistenceError == nil {
                         let notificationGenerator = UINotificationFeedbackGenerator()
                         notificationGenerator.notificationOccurred(.success)
-                        showRecordingStatusMessage(String(localized: "recording.saved"))
+                        presentSavedSnackbar(for: recording)
                     }
                     
                 } else {
@@ -601,6 +634,7 @@ struct ControlBarView: View {
     }
 
     private func startNewRecording() {
+        dismissSavedSnackbar()
         audioEngine.recording.isMeasurementRecording = true
         let recordingStarted = services.recordingManager.startRecording(audioEngine: audioEngine)
         if recordingStarted {
@@ -616,6 +650,140 @@ struct ControlBarView: View {
             recordingAlertMessage = String(localized: "recording.start_failed.message")
             showRecordingAlert = true
         }
+    }
+
+    // MARK: - Saved-recording snackbar
+
+    /// Auto-save stays (no data loss for measurements); the snackbar makes
+    /// the save actionable: rename, open, or discard with undo.
+    private func savedRecordingSnackbar(_ snackbar: SavedRecordingSnackbar) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: snackbar.isDiscarded ? "trash.fill" : "checkmark.circle.fill")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(snackbar.isDiscarded ? Color.secondary : FerriteStatus.live)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(snackbar.isDiscarded ? LocalizedStringKey("Aufnahme verworfen") : LocalizedStringKey("recording.saved"))
+                    .font(.subheadline.weight(.semibold))
+                Text(verbatim: snackbar.name)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if snackbar.isDiscarded {
+                Button("Rückgängig") { undoDiscard() }
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityIdentifier("savedRecordingUndoButton")
+            } else {
+                Button {
+                    beginRenameSaved()
+                } label: {
+                    Image(systemName: "pencil")
+                        .frame(width: 36, height: 36)
+                }
+                .accessibilityLabel("Umbenennen")
+
+                Button {
+                    discardSaved()
+                } label: {
+                    Image(systemName: "trash")
+                        .frame(width: 36, height: 36)
+                }
+                .accessibilityLabel("Verwerfen")
+                .accessibilityIdentifier("savedRecordingDiscardButton")
+
+                Button("Öffnen") { openSaved() }
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityIdentifier("savedRecordingOpenButton")
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, 14)
+        .padding(.trailing, 12)
+        .frame(minHeight: 52)
+        .ferriteGlass()
+        .padding(.horizontal, 12)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("savedRecordingSnackbar")
+    }
+
+    private func presentSavedSnackbar(for recording: Recording) {
+        finalizePendingDiscard()
+        savedSnackbar = SavedRecordingSnackbar(recordingID: recording.id, name: recording.name, isDiscarded: false)
+        scheduleSnackbarDismiss(after: .seconds(6))
+    }
+
+    private func scheduleSnackbarDismiss(after delay: Duration) {
+        savedSnackbarTask?.cancel()
+        savedSnackbarTask = Task { @MainActor in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            dismissSavedSnackbar()
+        }
+    }
+
+    private func dismissSavedSnackbar() {
+        savedSnackbarTask?.cancel()
+        savedSnackbarTask = nil
+        finalizePendingDiscard()
+        savedSnackbar = nil
+    }
+
+    /// A discarded recording is soft-deleted; leaving the undo window
+    /// makes it permanent.
+    private func finalizePendingDiscard() {
+        guard savedSnackbar?.isDiscarded == true else { return }
+        services.recordingManager.commitPendingSoftDeletes()
+    }
+
+    private func savedRecording() -> Recording? {
+        guard let id = savedSnackbar?.recordingID else { return nil }
+        return services.recordingManager.recordings.first { $0.id == id }
+    }
+
+    private func beginRenameSaved() {
+        guard let recording = savedRecording() else { return dismissSavedSnackbar() }
+        savedSnackbarTask?.cancel()
+        renameText = recording.name
+        renameTarget = recording
+        showRenameAlert = true
+    }
+
+    private func commitRename() {
+        guard var recording = renameTarget else { return }
+        renameTarget = nil
+        let trimmed = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty, trimmed != recording.name {
+            recording.name = trimmed
+            services.recordingManager.updateRecording(recording)
+        }
+        dismissSavedSnackbar()
+    }
+
+    private func openSaved() {
+        let recording = savedRecording()
+        dismissSavedSnackbar()
+        openedRecording = recording
+    }
+
+    private func discardSaved() {
+        guard var snackbar = savedSnackbar else { return }
+        services.recordingManager.softDeleteRecordings(ids: [snackbar.recordingID])
+        snackbar.isDiscarded = true
+        savedSnackbar = snackbar
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        scheduleSnackbarDismiss(after: .seconds(5))
+    }
+
+    private func undoDiscard() {
+        guard var snackbar = savedSnackbar, snackbar.isDiscarded else { return }
+        services.recordingManager.undoLastSoftDelete()
+        snackbar.isDiscarded = false
+        savedSnackbar = snackbar
+        scheduleSnackbarDismiss(after: .seconds(6))
     }
 
     private func timeString(from timeInterval: TimeInterval) -> String {
@@ -728,4 +896,11 @@ struct HomeStatusLabel: View {
         let s = Int(t)
         return String(format: "%02d:%02d", s / 60, s % 60)
     }
+}
+
+/// State of the post-save snackbar shown above the transport controls.
+struct SavedRecordingSnackbar: Equatable {
+    let recordingID: UUID
+    let name: String
+    var isDiscarded: Bool
 }
