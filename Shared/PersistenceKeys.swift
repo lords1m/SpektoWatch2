@@ -62,6 +62,17 @@ public enum PersistenceKeys {
     /// declaration in `ModularDashboardView` still uses the literal.
     public static let dashboardActivePreset = "dashboard.activePreset"
 
+    // MARK: - First-run setup checklist
+
+    public enum SetupChecklist {
+        /// User hid the Home Screen setup card (`Bool`).
+        public static let dismissed = "setupChecklist.dismissed"
+
+        /// User opened the calibration step at least once (`Bool`). Counts
+        /// as reviewed even if the device default offset was kept.
+        public static let calibrationReviewed = "setupChecklist.calibrationReviewed"
+    }
+
     // MARK: - Calibration
 
     public enum Calibration {

@@ -7,13 +7,22 @@
     "%@ wird erstellt…" : {
 
     },
+    "%lld von %lld erledigt" : {
+
+    },
     "Alle Kennwerte als CSV exportieren" : {
 
     },
     "Alle Kennwerte und Terzbänder für Excel & Co." : {
 
     },
+    "Alle Schritte anzeigen" : {
+
+    },
     "Anpassen" : {
+
+    },
+    "Apple Watch einrichten" : {
 
     },
     "Apple Watch optional" : {
@@ -58,6 +67,21 @@
     "EQ" : {
 
     },
+    "Einrichtung" : {
+
+    },
+    "Einrichtung ausblenden" : {
+
+    },
+    "Erlauben" : {
+
+    },
+    "Erledigt" : {
+
+    },
+    "Erste Messung aufnehmen" : {
+
+    },
     "Exportieren" : {
 
     },
@@ -76,6 +100,9 @@
     "Flat" : {
 
     },
+    "Geräte-Standard übernehmen oder mit Kalibrator abgleichen." : {
+
+    },
     "Gesamte Aufnahme" : {
 
     },
@@ -86,6 +113,9 @@
 
     },
     "Hochpass" : {
+
+    },
+    "Kalibrierung prüfen" : {
 
     },
     "Keine Daten" : {
@@ -121,6 +151,9 @@
     "Notch" : {
 
     },
+    "Nötig für Pegel, Spektrum und Aufnahmen." : {
+
+    },
     "Ohne Mikrofon kann SpektoWatch keine Pegel messen. Du kannst den Zugriff jederzeit in den Einstellungen erlauben." : {
 
     },
@@ -136,6 +169,9 @@
     "Pegel, Spektrum und Spektrogramm in Echtzeit." : {
 
     },
+    "Prüfen" : {
+
+    },
     "Rauschen & Hall reduzieren" : {
 
     },
@@ -143,6 +179,9 @@
 
     },
     "Schallpegel und Spektrum werden live aus dem Mikrofonsignal berechnet." : {
+
+    },
+    "SpektoWatch auf der Watch installieren, um am Handgelenk zu messen." : {
 
     },
     "Sprache" : {
@@ -160,13 +199,22 @@
     "Trittschall & Rumpeln" : {
 
     },
+    "Unten auf Aufnehmen tippen – gespeichert wird automatisch." : {
+
+    },
     "Warm" : {
 
     },
     "Wasserfall wird exportiert…" : {
 
     },
+    "Weniger anzeigen" : {
+
+    },
     "Zischen & Rauschen" : {
+
+    },
+    "Zugriff ist deaktiviert – in den Einstellungen erlauben." : {
 
     },
     "Zum Messen braucht SpektoWatch das Mikrofon" : {

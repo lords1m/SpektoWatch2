@@ -94,6 +94,12 @@ struct ModularDashboardView: View {
                 )
                 // Reduce Motion: fade only, no slide.
                 .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+            } else if !MicrophoneAccess.isBypassed {
+                // First-run setup; renders nothing once done or hidden.
+                SetupChecklistCard(onOpenSettings: { viewModel.showSettings = true })
+                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
+                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             }
         }
         .ferriteBar(edge: .bottom) {
