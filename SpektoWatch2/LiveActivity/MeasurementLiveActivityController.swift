@@ -70,7 +70,7 @@ final class MeasurementLiveActivityController {
             return nil
         } catch {
             logger.error("Failed to start Live Activity: \(error.localizedDescription, privacy: .public)")
-            print("[LiveActivity] ERROR: \(error)")
+            Logger.ui.error("LiveActivity start failed: \(error.localizedDescription)")
             return "Live Activity failed: \(error.localizedDescription)"
         }
     }

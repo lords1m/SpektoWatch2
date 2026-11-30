@@ -2,6 +2,7 @@ import SwiftUI
 import AVFoundation
 import Accelerate
 import PhotosUI
+import OSLog
 
 struct RecordingDetailView: View {
     enum DetailTab: String, Identifiable {
@@ -862,7 +863,7 @@ struct RecordingDetailView: View {
                 return normalized
             }
         } catch {
-            print("[RecordingDetailView] Failed to decode widget configurations: \(error)")
+            Logger.ui.error("Failed to decode widget configurations: \(error.localizedDescription)")
             playbackWidgets = []
         }
     }

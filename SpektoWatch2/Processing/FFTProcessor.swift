@@ -2,6 +2,7 @@ import Foundation
 import Accelerate
 import os.signpost
 import os.lock
+import OSLog
 
 // MARK: - Window Function Types
 
@@ -266,7 +267,7 @@ class FFTProcessor: @unchecked Sendable {
 
             // Prüfe ob Setup erfolgreich erstellt wurde
             guard newSetup != nil else {
-                print("[FFTProcessor] Failed to create FFT setup for size: \(newSize)")
+                Logger.audioEngine.error("FFTProcessor failed to create FFT setup for size: \(newSize)")
                 return
             }
 

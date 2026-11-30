@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OSLog
 
 struct StoredMetricRow: Identifiable {
     let id = UUID()
@@ -111,7 +112,7 @@ final class StoredDataProvider: AudioDataProvider {
                 sampleRate: reader.header.sampleRate
             )
         } catch {
-            print("[StoredDataProvider] Scrub failed: \(error)")
+            Logger.recording.error("Scrub failed: \(error.localizedDescription)")
         }
     }
 

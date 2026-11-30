@@ -1,6 +1,7 @@
 import SwiftUI
 import MetalKit
 import Accelerate
+import OSLog
 
 // MARK: - Playback Spectrogram Renderer (uses new minimal shaders)
 
@@ -75,7 +76,7 @@ class PlaybackSpectrogramRenderer: MTKView {
 
     private func setupMetal() {
         guard let device = device else {
-            print("[PlaybackSpectrogramRenderer] Metal device unavailable — falling back to disabled renderer.")
+            Logger.metal.error("Metal device unavailable — falling back to disabled renderer")
             isMetalReady = false
             return
         }
@@ -87,7 +88,7 @@ class PlaybackSpectrogramRenderer: MTKView {
         self.colorPixelFormat = .bgra8Unorm
 
         guard let queue = device.makeCommandQueue() else {
-            print("[PlaybackSpectrogramRenderer] Failed to create Metal command queue.")
+            Logger.metal.error("Failed to create Metal command queue")
             isMetalReady = false
             return
         }
@@ -102,7 +103,7 @@ class PlaybackSpectrogramRenderer: MTKView {
             length: MemoryLayout<SIMD4<Float>>.stride,
             options: .storageModeShared
         ) else {
-            print("[PlaybackSpectrogramRenderer] Failed to create viewport buffer.")
+            Logger.metal.error("Failed to create viewport buffer")
             isMetalReady = false
             return
         }
@@ -112,7 +113,7 @@ class PlaybackSpectrogramRenderer: MTKView {
             length: MemoryLayout<PlaybackMapping>.stride,
             options: .storageModeShared
         ) else {
-            print("[PlaybackSpectrogramRenderer] Failed to create mapping buffer.")
+            Logger.metal.error("Failed to create mapping buffer")
             isMetalReady = false
             return
         }
@@ -141,7 +142,7 @@ class PlaybackSpectrogramRenderer: MTKView {
     private func setupPipeline() -> Bool {
         guard let device = device,
               let library = device.makeDefaultLibrary() else {
-            print("[PlaybackSpectrogramRenderer] Default Metal library unavailable.")
+            Logger.metal.error("Default Metal library unavailable")
             return false
         }
 
@@ -154,7 +155,7 @@ class PlaybackSpectrogramRenderer: MTKView {
             pipelineState = try device.makeRenderPipelineState(descriptor: desc)
             return true
         } catch {
-            print("[PlaybackSpectrogramRenderer] Failed to create pipeline: \(error)")
+            Logger.metal.error("Failed to create pipeline: \(error.localizedDescription)")
             return false
         }
     }

@@ -94,7 +94,7 @@ final class AudioPlayerManager: @unchecked Sendable {
         do {
             let file = try AVAudioFile(forReading: url)
             guard file.length > 0 else {
-                print("[AudioPlayerManager] ERROR: audio file has zero frames: \(url.lastPathComponent)")
+                Logger.audioEngine.error("AudioPlayerManager: audio file has zero frames: \(url.lastPathComponent)")
                 audioFile = nil
                 isLoaded = false
                 duration = 0
@@ -110,7 +110,7 @@ final class AudioPlayerManager: @unchecked Sendable {
             isLoaded = duration > 0
             return isLoaded
         } catch {
-            print("[AudioPlayerManager] ERROR loading audio: \(error.localizedDescription)")
+            Logger.audioEngine.error("AudioPlayerManager failed to load audio: \(error.localizedDescription)")
             audioFile = nil
             isLoaded = false
             return false
@@ -126,7 +126,7 @@ final class AudioPlayerManager: @unchecked Sendable {
             do {
                 try engine.start()
             } catch {
-                print("[AudioPlayerManager] Engine start failed: \(error)")
+                Logger.audioEngine.error("AudioPlayerManager engine start failed: \(error.localizedDescription)")
                 return
             }
         }
@@ -250,7 +250,7 @@ final class AudioPlayerManager: @unchecked Sendable {
             try audioSessionCoordinator.activatePlayback(for: .filePlayback)
             return true
         } catch {
-            print("[AudioPlayerManager] Session error: \(error)")
+            Logger.audioEngine.error("AudioPlayerManager session error: \(error.localizedDescription)")
             return false
         }
     }

@@ -2,6 +2,7 @@ import Foundation
 import AVFoundation
 import Accelerate
 import Observation
+import OSLog
 
 /// Owns the stored-measurement spectrogram pipeline for `RecordingDetailView`:
 /// loading the `.spekto` overview (or recomputing from audio), applying
@@ -133,7 +134,7 @@ final class RecordingSpectrogramModel {
                     self.onMeasurementDataReady?(provider)
                     self.isLoading = false
                 case .failure(let error):
-                    print("[RecordingSpectrogramModel] Failed to load stored measurement data: \(error)")
+                    Logger.recording.error("Failed to load stored measurement data: \(error.localizedDescription)")
                     self.isLoading = false
                     self.loadFallback(weighting: self.currentWeighting)
                 }
@@ -246,7 +247,7 @@ final class RecordingSpectrogramModel {
                 }
             } catch {
                 if Task.isCancelled { return }
-                print("[RecordingSpectrogramModel] Failed to load \(weighting.rawValue)-weighted overview: \(error)")
+                Logger.recording.error("Failed to load \(weighting.rawValue)-weighted overview: \(error.localizedDescription)")
             }
         }
     }

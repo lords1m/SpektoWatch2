@@ -388,7 +388,7 @@ final class RecordingManager: NSObject {
         let srcAudioURL = url(for: source)
         let dstAudioURL = recordingsDirectory.appendingPathComponent(newAudioFileName)
         guard (try? fileManager.copyItem(at: srcAudioURL, to: dstAudioURL)) != nil else {
-            print("[RecordingManager] Duplicate failed: could not copy audio file")
+            Logger.recording.error("Duplicate failed: could not copy audio file")
             return
         }
 

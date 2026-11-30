@@ -277,7 +277,7 @@ class HighEndSpectrogramAdapter: MTKView {
         commandQueue = queue
         setupPipeline()
         guard isMetalReady else {
-            print("[HighEndSpectrogramAdapter] ❌ Setup failed - Metal not ready")
+            Logger.metal.error("HighEndSpectrogramAdapter setup failed: Metal not ready")
             return
         }
         print("[HighEndSpectrogramAdapter] ✅ Metal initialized successfully")
@@ -478,7 +478,7 @@ class HighEndSpectrogramAdapter: MTKView {
     ) {
         guard isMetalReady, spectrogramTexture != nil, !isUpdatesPaused else {
             if !isMetalReady {
-                print("[HighEndSpectrogramAdapter] ⚠️ Cannot update - Metal not ready")
+                Logger.metal.warning("HighEndSpectrogramAdapter cannot update: Metal not ready")
             }
             return
         }
@@ -1071,7 +1071,7 @@ class HighEndSpectrogramAdapter: MTKView {
     }
 
     private func markMetalUnavailable(_ reason: String) {
-        print("[HighEndSpectrogramAdapter] ⚠️ Metal unavailable: \(reason)")
+        Logger.metal.warning("HighEndSpectrogramAdapter Metal unavailable: \(reason)")
         isMetalReady = false
         metalFailureReason = reason
         isPaused = true

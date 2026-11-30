@@ -13,34 +13,34 @@ enum SpektoWatchError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .audioEngineFailure(let reason):
-            return "Audio-Engine Fehler: \(reason)"
+            return String(localized: "Audio engine error: \(reason)", comment: "Error message. The placeholder is the underlying failure reason.")
         case .microphonePermissionDenied:
-            return "Mikrofon-Berechtigung verweigert. Bitte in Einstellungen aktivieren."
+            return String(localized: "Microphone permission denied. Please enable it in Settings.", comment: "Error message shown when microphone access was denied.")
         case .watchNotReachable:
-            return "Apple Watch ist nicht erreichbar. Bitte prüfen Sie die Verbindung."
+            return String(localized: "Apple Watch is not reachable. Please check the connection.", comment: "Error message shown when the paired Apple Watch cannot be reached.")
         case .metalInitializationFailed:
-            return "Metal konnte nicht initialisiert werden. GPU-Beschleunigung nicht verfügbar."
+            return String(localized: "Metal could not be initialized. GPU acceleration is not available.", comment: "Error message shown when Metal setup fails.")
         case .filterValidationFailed(let reason):
-            return "Filter-Konfiguration ungültig: \(reason)"
+            return String(localized: "Invalid filter configuration: \(reason)", comment: "Error message. The placeholder is the validation failure reason.")
         case .invalidAudioFormat:
-            return "Ungültiges Audio-Format erkannt."
+            return String(localized: "Invalid audio format detected.", comment: "Error message shown for an unsupported audio format.")
         case .recordingFailed(let reason):
-            return "Aufnahme fehlgeschlagen: \(reason)"
+            return String(localized: "Recording failed: \(reason)", comment: "Error message. The placeholder is the underlying failure reason.")
         case .fileSystemError(let reason):
-            return "Dateisystem-Fehler: \(reason)"
+            return String(localized: "File system error: \(reason)", comment: "Error message. The placeholder is the underlying failure reason.")
         }
     }
     
     var recoverySuggestion: String? {
         switch self {
         case .microphonePermissionDenied:
-            return "Öffnen Sie Einstellungen > Datenschutz & Sicherheit > Mikrofon und erlauben Sie SpektoWatch den Zugriff."
+            return String(localized: "Open Settings > Privacy & Security > Microphone and allow SpektoWatch access.", comment: "Recovery suggestion for denied microphone permission.")
         case .watchNotReachable:
-            return "Stellen Sie sicher, dass die Watch in Reichweite ist und die App dort geöffnet ist."
+            return String(localized: "Make sure the Watch is in range and the app is open on it.", comment: "Recovery suggestion when the Watch is not reachable.")
         case .audioEngineFailure:
-            return "Versuchen Sie, die App neu zu starten oder das Audio-Interface neu zu verbinden."
+            return String(localized: "Try restarting the app or reconnecting the audio interface.", comment: "Recovery suggestion after an audio engine failure.")
         case .invalidAudioFormat:
-            return "Überprüfen Sie die Einstellungen Ihres Audio-Interfaces."
+            return String(localized: "Check the settings of your audio interface.", comment: "Recovery suggestion for an invalid audio format.")
         default:
             return nil
         }
