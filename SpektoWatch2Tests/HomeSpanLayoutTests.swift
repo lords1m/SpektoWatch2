@@ -31,16 +31,16 @@ final class HomeSpanLayoutTests: XCTestCase {
         XCTAssertEqual(span, HomeSpan(columns: HomeGridMetrics.columns, rows: HomeGridMetrics.maxRows))
     }
 
-    func testLevelMeterNeedsTwoCellsAlongItsBar() {
+    func testLevelMeterMinimumSpanKeepsItsReadoutsLegible() {
         let horizontal = WidgetConfiguration.normalizedHomeSpan(.single, for: .levelMeter, settings: [:])
-        XCTAssertEqual(horizontal, HomeSpan(columns: 2, rows: 1))
+        XCTAssertEqual(horizontal, HomeSpan(columns: 2, rows: 2))
 
         let vertical = WidgetConfiguration.normalizedHomeSpan(
             .single,
             for: .levelMeter,
             settings: [WidgetSettings.levelMeterOrientationKey: LevelMeterOrientation.vertical.rawValue]
         )
-        XCTAssertEqual(vertical, HomeSpan(columns: 1, rows: 2))
+        XCTAssertEqual(vertical, HomeSpan(columns: 2, rows: 2))
     }
 
     // MARK: Persistence

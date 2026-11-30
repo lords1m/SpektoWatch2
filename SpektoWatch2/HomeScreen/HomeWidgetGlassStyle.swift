@@ -47,6 +47,15 @@ struct GlassWidgetHeader<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            headerRow(showsTrailing: true)
+            headerRow(showsTrailing: false)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func headerRow(showsTrailing: Bool) -> some View {
         HStack(spacing: 6) {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .semibold))
@@ -57,10 +66,12 @@ struct GlassWidgetHeader<Trailing: View>: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
-            Spacer(minLength: 6)
-            trailing
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: showsTrailing ? 6 : 0)
+            if showsTrailing {
+                trailing
+            }
         }
-        .accessibilityElement(children: .combine)
     }
 }
 

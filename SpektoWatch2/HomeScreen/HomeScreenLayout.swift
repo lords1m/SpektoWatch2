@@ -57,8 +57,8 @@ struct HomeSpan: Codable, Equatable, Hashable {
 
 extension WidgetConfiguration {
     /// Smallest and largest span a widget type may take on the Home grid.
-    /// Value widgets (number, meter) work in a single cell; anything with a
-    /// header and a chart needs at least 2×2.
+    /// Single-value tiles work in one cell. The level meter and chart widgets
+    /// need at least 2×2 so their readouts remain legible.
     static func homeSpanRange(for type: AudioWidgetType) -> (min: HomeSpan, max: HomeSpan) {
         let cols = HomeGridMetrics.columns
         let page = HomeGridMetrics.maxRows
@@ -66,7 +66,7 @@ extension WidgetConfiguration {
         case .singleValue:
             return (.single, .single)
         case .levelMeter:
-            return (HomeSpan(columns: 1, rows: 1), HomeSpan(columns: cols, rows: page))
+            return (HomeSpan(columns: 2, rows: 2), HomeSpan(columns: cols, rows: page))
         case .spectrogram, .waterfall, .toneGenerator, .spektralanalyseLab:
             return (HomeSpan(columns: 2, rows: 2), HomeSpan(columns: cols, rows: page))
         case .levelHistory, .frequencyDisplay, .octaveBands:

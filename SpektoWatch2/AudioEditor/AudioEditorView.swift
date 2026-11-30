@@ -413,6 +413,7 @@ struct AudioEditorHomeWidget: View {
                         Text(latest.displayTitle)
                             .font(.system(size: 15, weight: .semibold))
                             .lineLimit(1)
+                            .truncationMode(.middle)
                         Text("\(latest.formattedDuration ?? "—") · \(latest.fileURL.pathExtension.uppercased())")
                             .font(.system(size: 12).monospacedDigit())
                             .foregroundStyle(.secondary)
@@ -440,16 +441,24 @@ struct AudioEditorHomeWidget: View {
                         showLauncher = true
                     }
                 } label: {
-                    Label("Bearbeiten", systemImage: "slider.horizontal.3")
+                    ViewThatFits(in: .horizontal) {
+                        Label("Bearbeiten", systemImage: "slider.horizontal.3")
+                        Image(systemName: "slider.horizontal.3")
+                    }
                 }
                 .buttonStyle(.glassWidget(tint, prominent: true))
+                .accessibilityLabel("Bearbeiten")
 
                 Button {
                     showFileImporter = true
                 } label: {
-                    Label("Import", systemImage: "square.and.arrow.down")
+                    ViewThatFits(in: .horizontal) {
+                        Label("Import", systemImage: "square.and.arrow.down")
+                        Image(systemName: "square.and.arrow.down")
+                    }
                 }
                 .buttonStyle(.glassWidget(tint))
+                .accessibilityLabel("Import")
             }
         }
         .padding(.horizontal, 6)

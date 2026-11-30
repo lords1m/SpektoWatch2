@@ -468,15 +468,19 @@ struct LevelMeterWidget: View {
         let level = live.currentLevel
         let peak = live.currentPeakLevel
 
-        Group {
-            if orientation == .vertical {
-                verticalMeterBody(level: level, peak: peak, minDB: minDB, maxDB: maxDB)
-            } else {
-                horizontalMeterBody(level: level, peak: peak, minDB: minDB, maxDB: maxDB)
+        GeometryReader { geometry in
+            Group {
+                if orientation == .vertical {
+                    verticalMeterBody(level: level, peak: peak, minDB: minDB, maxDB: maxDB)
+                } else if geometry.size.height < 180 {
+                    compactHorizontalMeterBody(level: level, peak: peak, minDB: minDB, maxDB: maxDB)
+                } else {
+                    horizontalMeterBody(level: level, peak: peak, minDB: minDB, maxDB: maxDB)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .innerCanvas(cornerRadius: 0)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .innerCanvas(cornerRadius: 0)
     }
 
     /// Current level as the kernel headline (the card header no longer carries
@@ -523,6 +527,56 @@ struct LevelMeterWidget: View {
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 4)
+    }
+
+    private func compactHorizontalMeterBody(level: Float, peak: Float, minDB: Float, maxDB: Float) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                meterTitle
+                Spacer(minLength: 2)
+                Text(levelText(level, minDB: minDB))
+                    .font(.numerals(numerals, size: 28, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .contentTransition(.numericText())
+                Text(weightingLabel)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
+            GlassLevelBar(
+                value: level, peak: peak, minDB: minDB, maxDB: maxDB,
+                zoneLow: zoneLow, zoneHigh: zoneHigh, showPeak: showPeak, axis: .horizontal
+            )
+            .frame(height: 9)
+
+            scaleRow(minDB: minDB, maxDB: maxDB, peakDB: nil)
+
+            if !statKeys.isEmpty {
+                HStack(spacing: 4) {
+                    ForEach(statKeys.prefix(4), id: \.self) { key in
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(WidgetSettings.levelMeterStatLabel(key))
+                                .font(.system(size: 9, weight: .medium))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                            Text(statValue(key))
+                                .font(.numerals(numerals, size: 11, weight: .semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(statColor(key))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 2)
     }
 
     @ViewBuilder

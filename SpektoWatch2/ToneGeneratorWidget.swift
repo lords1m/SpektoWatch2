@@ -685,7 +685,7 @@ struct ToneGeneratorWidget: View {
     @Environment(\.ferriteLine) private var ferriteLine
     @State private var showFullscreenOscilloscope = false
     private let outerPadding: CGFloat = 10
-    private let minOscilloscopeHeight: CGFloat = 50
+    private let oscilloscopeHeight: CGFloat = 72
 
     private enum InputMode: String {
         case hz = "Hz"
@@ -738,198 +738,180 @@ struct ToneGeneratorWidget: View {
     ]
 
     var body: some View {
-        VStack(spacing: 6) {
-            // Oscilloscope
-            ZStack(alignment: .topTrailing) {
-                OscilloscopeView(
-                    frequency: toneGenerator.frequency,
-                    amplitude: toneGenerator.amplitude,
-                    waveform: toneGenerator.waveform,
-                    isPlaying: toneGenerator.isPlaying
-                )
-                .frame(maxWidth: .infinity)
-                // Grows into spare height on tall widgets instead of
-                // leaving an empty band under the controls.
-                .frame(minHeight: minOscilloscopeHeight, maxHeight: .infinity)
-                .gesture(
-                    MagnificationGesture()
-                        .onEnded { scale in
-                            if scale > 1.15 {
-                                showFullscreenOscilloscope = true
-                            }
-                        }
-                )
-
-                MediaExpandButton(label: "Wellenansicht vergrößern") { showFullscreenOscilloscope = true }
-                    .padding(2)
-            }
-
-            // Frequency Display — value and unit are a single typographic unit:
-            // big mono number + small unit ("Hz" / "kHz"), no stray "k Hz" split.
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(frequencyValueText)
-                    .font(.system(size: 30, weight: .bold).monospacedDigit())
-                    .foregroundStyle(toneGenerator.isPlaying ? toneTint : .primary)
-                    .contentTransition(.numericText())
-                Text(frequencyUnitText)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.secondary)
-            }
-
-            // Input mode switch: Hz direct entry  /  Piano keyboard
-            Picker("Eingabemodus", selection: inputModeBinding) {
-                Text("Hz").tag(InputMode.hz)
-                Text("Piano").tag(InputMode.piano)
-            }
-            .pickerStyle(.segmented)
-
-            if inputMode == .hz {
-                // Frequency Slider
-                VStack(spacing: 4) {
-                    Slider(
-                        value: Binding(
-                            get: { log10(toneGenerator.frequency) },
-                            set: { toneGenerator.frequency = pow(10, $0) }
-                        ),
-                        in: log10(20)...log10(20000)
+        ScrollView(.vertical) {
+            VStack(spacing: 6) {
+                // Oscilloscope
+                ZStack(alignment: .topTrailing) {
+                    OscilloscopeView(
+                        frequency: toneGenerator.frequency,
+                        amplitude: toneGenerator.amplitude,
+                        waveform: toneGenerator.waveform,
+                        isPlaying: toneGenerator.isPlaying
                     )
-                    .tint(toneTint)
-
-                    HStack {
-                        Text("20")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Text("20k")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                // Preset Buttons — octave centers. Trailing fade signals that the
-                // row scrolls past the visible edge (16k lives off-screen).
-                ScrollView(.horizontal) {
-                    HStack(spacing: 6) {
-                        ForEach(presetFrequencies, id: \.1) { preset in
-                            // 5 % relative tolerance so drag-release near a preset
-                            // highlights correctly (1 Hz was too tight on the
-                            // log-scaled slider — M9 task-8 finding).
-                            let isSelected = abs(toneGenerator.frequency - preset.1) / preset.1 < 0.05
-                            Button(action: {
-                                toneGenerator.frequency = preset.1
-                            }) {
-                                Text(preset.0)
-                                    .font(.caption2.weight(isSelected ? .semibold : .regular))
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
-                                    .frame(minWidth: 40, minHeight: 32)
-                                    .background(Capsule().fill(isSelected ? AnyShapeStyle(toneTint) : AnyShapeStyle(Color.primary.opacity(0.07))))
-                                    .foregroundStyle(isSelected ? Color.white : Color.primary)
-                                    .contentShape(Capsule())
-                            }
-                            .accessibilityLabel("\(preset.0) Hertz")
-                        }
-                    }
-                    .padding(.trailing, 12)
-                }
-                .mask(
-                    LinearGradient(
-                        stops: [
-                            .init(color: .black, location: 0),
-                            .init(color: .black, location: 0.9),
-                            .init(color: .clear, location: 1.0)
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .scrollIndicators(.hidden)
-            } else {
-                // Piano keyboard input
-                VStack(spacing: 6) {
-                    // Octave selector + selected-note label
-                    HStack(spacing: 6) {
-                        Text("Oct")
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(.secondary)
-                        Text("\(pianoOctave)")
-                            .font(.caption.weight(.bold).monospacedDigit())
-                            .frame(minWidth: 14, alignment: .center)
-                        Stepper("", value: $pianoOctave, in: 0...8)
-                            .labelsHidden()
-                            .onChange(of: pianoOctave) { _, newOctave in
-                                // Clear highlight when the octave changes away from
-                                // the note the user last tapped.
-                                if selectedNote?.octave != newOctave {
-                                    selectedNote = nil
-                                    selectedMidi = -1
+                    .frame(maxWidth: .infinity)
+                    .frame(height: oscilloscopeHeight)
+                    .gesture(
+                        MagnificationGesture()
+                            .onEnded { scale in
+                                if scale > 1.15 {
+                                    showFullscreenOscilloscope = true
                                 }
                             }
-                        Spacer()
-                        if let note = selectedNote {
-                            Text(note.label)
-                                .font(.caption.weight(.semibold).monospacedDigit())
-                                .foregroundStyle(accent)
+                    )
+
+                    MediaExpandButton(label: "Wellenansicht vergrößern") { showFullscreenOscilloscope = true }
+                        .padding(2)
+                }
+
+                // Frequency Display — value and unit are a single typographic unit:
+                // big mono number + small unit ("Hz" / "kHz"), no stray "k Hz" split.
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(frequencyValueText)
+                        .font(.system(size: 30, weight: .bold).monospacedDigit())
+                        .foregroundStyle(toneGenerator.isPlaying ? toneTint : .primary)
+                        .contentTransition(.numericText())
+                    Text(frequencyUnitText)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
+
+                // Input mode switch: Hz direct entry  /  Piano keyboard
+                Picker("Eingabemodus", selection: inputModeBinding) {
+                    Text("Hz").tag(InputMode.hz)
+                    Text("Piano").tag(InputMode.piano)
+                }
+                .pickerStyle(.segmented)
+
+                if inputMode == .hz {
+                    // Frequency Slider
+                    VStack(spacing: 4) {
+                        Slider(
+                            value: Binding(
+                                get: { log10(toneGenerator.frequency) },
+                                set: { toneGenerator.frequency = pow(10, $0) }
+                            ),
+                            in: log10(20)...log10(20000)
+                        )
+                        .tint(toneTint)
+
+                        HStack {
+                            Text("20")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Text("20k")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
                         }
                     }
 
-                    // One-octave piano keyboard
-                    PianoInputView(octave: pianoOctave, selectedNote: selectedNote, accent: accent) { note in
-                        selectedNote  = note
-                        selectedMidi  = note.midiNote   // persist across relaunches
-                        toneGenerator.frequency = note.frequency
+                    // Preset Buttons — octave centers. Trailing fade signals that the
+                    // row scrolls past the visible edge (16k lives off-screen).
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 6) {
+                            ForEach(presetFrequencies, id: \.1) { preset in
+                                // 5 % relative tolerance so drag-release near a preset
+                                // highlights correctly (1 Hz was too tight on the
+                                // log-scaled slider — M9 task-8 finding).
+                                let isSelected = abs(toneGenerator.frequency - preset.1) / preset.1 < 0.05
+                                Button(action: {
+                                    toneGenerator.frequency = preset.1
+                                }) {
+                                    Text(preset.0)
+                                        .font(.caption2.weight(isSelected ? .semibold : .regular))
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 8)
+                                        .frame(minWidth: 40, minHeight: 32)
+                                        .background(Capsule().fill(isSelected ? AnyShapeStyle(toneTint) : AnyShapeStyle(Color.primary.opacity(0.07))))
+                                        .foregroundStyle(isSelected ? Color.white : Color.primary)
+                                        .contentShape(Capsule())
+                                }
+                                .accessibilityLabel("\(preset.0) Hertz")
+                            }
+                        }
+                        .padding(.trailing, 12)
                     }
-                    .frame(height: 64)
-                }
-            }
-
-            // Waveform and Volume
-            HStack(spacing: 12) {
-                // Waveform Picker
-                Picker("", selection: $toneGenerator.waveform) {
-                    ForEach(ToneGenerator.Waveform.allCases, id: \.self) { waveform in
-                        Text(waveform.rawValue).tag(waveform)
-                    }
-                }
-                .pickerStyle(.menu)
-                .frame(width: 100)
-
-                // Volume Slider
-                HStack(spacing: 4) {
-                    Image(systemName: "speaker.fill")
-                        .font(.caption)
-                        .foregroundStyle(.gray)
-                    // sqrt/square mapping: slider position is perceptually linear
-                    // (loudness ≈ amplitude²); stored value remains 0…1 amplitude
-                    Slider(
-                        value: Binding(
-                            get: { sqrt(max(0, toneGenerator.amplitude)) },
-                            set: { toneGenerator.amplitude = $0 * $0 }
-                        ),
-                        in: 0...1
+                    .mask(
+                        LinearGradient(
+                            stops: [
+                                .init(color: .black, location: 0),
+                                .init(color: .black, location: 0.9),
+                                .init(color: .clear, location: 1.0)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
                     )
-                    .tint(toneTint)
-                    .frame(width: 80)
-                    .accessibilityLabel("Lautstärke")
-                    Image(systemName: "speaker.wave.3.fill")
-                        .font(.caption)
-                        .foregroundStyle(.gray)
-                }
-            }
+                    .scrollIndicators(.hidden)
+                } else {
+                    // Piano keyboard input
+                    VStack(spacing: 6) {
+                        // Octave selector + selected-note label
+                        HStack(spacing: 6) {
+                            Text("Oct")
+                                .font(.caption2.weight(.medium))
+                                .foregroundStyle(.secondary)
+                            Text("\(pianoOctave)")
+                                .font(.caption.weight(.bold).monospacedDigit())
+                                .frame(minWidth: 14, alignment: .center)
+                            Stepper("", value: $pianoOctave, in: 0...8)
+                                .labelsHidden()
+                                .onChange(of: pianoOctave) { _, newOctave in
+                                    // Clear highlight when the octave changes away from
+                                    // the note the user last tapped.
+                                    if selectedNote?.octave != newOctave {
+                                        selectedNote = nil
+                                        selectedMidi = -1
+                                    }
+                                }
+                            Spacer()
+                            if let note = selectedNote {
+                                Text(note.label)
+                                    .font(.caption.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(accent)
+                            }
+                        }
 
-            // Play/Stop Button
-            Button(action: {
-                toneGenerator.toggle()
-            }) {
-                Label(toneGenerator.isPlaying ? "Stopp" : "Abspielen",
-                      systemImage: toneGenerator.isPlaying ? "stop.fill" : "play.fill")
-                    .contentTransition(.symbolEffect(.replace))
+                        // One-octave piano keyboard
+                        PianoInputView(octave: pianoOctave, selectedNote: selectedNote, accent: accent) { note in
+                            selectedNote  = note
+                            selectedMidi  = note.midiNote   // persist across relaunches
+                            toneGenerator.frequency = note.frequency
+                        }
+                        .frame(height: 64)
+                    }
+                }
+
+                // Waveform and Volume
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        waveformPicker
+                            .frame(width: 100)
+                        volumeControl
+                            .frame(width: 140)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        waveformPicker
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        volumeControl
+                    }
+                }
+
+                // Play/Stop Button
+                Button(action: {
+                    toneGenerator.toggle()
+                }) {
+                    Label(toneGenerator.isPlaying ? "Stopp" : "Abspielen",
+                          systemImage: toneGenerator.isPlaying ? "stop.fill" : "play.fill")
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .buttonStyle(.glassWidget(toneGenerator.isPlaying ? FerriteStatus.recording : toneTint, prominent: true))
             }
-            .buttonStyle(.glassWidget(toneGenerator.isPlaying ? FerriteStatus.recording : toneTint, prominent: true))
+            .padding(.horizontal, outerPadding)
+            .padding(.vertical, outerPadding)
+            .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, outerPadding)
-        .padding(.vertical, outerPadding)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
             // Restore synthesis parameters from last session.
             toneGenerator.frequency = Float(storedFrequency)
@@ -974,6 +956,38 @@ struct ToneGeneratorWidget: View {
 
     private var frequencyUnitText: String {
         toneGenerator.frequency >= 1000 ? "kHz" : "Hz"
+    }
+
+    private var waveformPicker: some View {
+        Picker("", selection: $toneGenerator.waveform) {
+            ForEach(ToneGenerator.Waveform.allCases, id: \.self) { waveform in
+                Text(waveform.rawValue).tag(waveform)
+            }
+        }
+        .pickerStyle(.menu)
+        .accessibilityLabel("Wellenform")
+    }
+
+    private var volumeControl: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "speaker.fill")
+                .font(.caption)
+                .foregroundStyle(.gray)
+            // sqrt/square mapping keeps the slider perceptually linear while
+            // storing the actual 0…1 amplitude.
+            Slider(
+                value: Binding(
+                    get: { sqrt(max(0, toneGenerator.amplitude)) },
+                    set: { toneGenerator.amplitude = $0 * $0 }
+                ),
+                in: 0...1
+            )
+            .tint(toneTint)
+            .accessibilityLabel("Lautstärke")
+            Image(systemName: "speaker.wave.3.fill")
+                .font(.caption)
+                .foregroundStyle(.gray)
+        }
     }
 }
 
