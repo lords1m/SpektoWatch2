@@ -44,8 +44,9 @@ struct WaveformOverviewMinimap: View {
                     }
             )
         }
-        .frame(height: 48)
-        .innerCanvas(cornerRadius: Radius.kernel)
+        .frame(height: 36)
+        .background(FerriteColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Wellenform-Übersicht")
     }
@@ -65,7 +66,7 @@ struct WaveformOverviewMinimap: View {
             }
             let barH = max(2, CGFloat(peak) * (size.height - 8))
             let rect = CGRect(x: x, y: midY - barH / 2, width: 1.5, height: barH)
-            ctx.fill(Path(rect), with: .color(Color.primary.opacity(0.42)))
+            ctx.fill(Path(rect), with: .color(Color.primary.opacity(0.35)))
             x += size.width / CGFloat(max(1, count / step))
             idx = endIdx
         }
@@ -75,16 +76,17 @@ struct WaveformOverviewMinimap: View {
         let sx = CGFloat(selectionStart / duration) * size.width
         let ex = CGFloat(selectionEnd / duration) * size.width
         let selRect = CGRect(x: sx, y: 2, width: max(2, ex - sx), height: size.height - 4)
-        let color: Color = (selectionMode == .trim) ? FerriteColor.accent : FerriteStatus.recording
+        let color: Color = (selectionMode == .trim) ? accent : FerriteStatus.recording
         ctx.fill(Path(roundedRect: selRect, cornerRadius: 3), with: .color(color.opacity(0.22)))
-        ctx.stroke(Path(roundedRect: selRect, cornerRadius: 3), with: .color(color.opacity(0.75)), lineWidth: 1)
     }
 
     private func drawViewportWindow(ctx: GraphicsContext, size: CGSize, duration: TimeInterval) {
         let vx = CGFloat(visibleStart / duration) * size.width
         let vw = max(8, CGFloat((visibleEnd - visibleStart) / duration) * size.width)
         let rect = CGRect(x: vx, y: 1, width: min(size.width - vx, vw), height: size.height - 2)
-        ctx.stroke(Path(roundedRect: rect, cornerRadius: 4), with: .color(accent.opacity(0.7)), lineWidth: 1.2)
+        // Only meaningful once zoomed in.
+        guard vw < size.width - 2 else { return }
+        ctx.stroke(Path(roundedRect: rect, cornerRadius: 5), with: .color(Color.primary.opacity(0.85)), lineWidth: 1.5)
     }
 
     private func drawPlayhead(ctx: GraphicsContext, size: CGSize, duration: TimeInterval) {
@@ -119,6 +121,8 @@ struct WaveformDetailCanvas: View {
 
     private let minSelectionSpan: TimeInterval = 0.08
     private let handleHitWidth: CGFloat = 44
+    /// Visible width of the trim grips that sit outside the selection edges.
+    private let handleWidth: CGFloat = 16
     private let rulerHeight: CGFloat = 20
 
     var visibleWindow: AudioTimeRange {
@@ -207,8 +211,8 @@ struct WaveformDetailCanvas: View {
                 )
             }
         }
-        .frame(height: 170)
-        .innerCanvas(cornerRadius: Radius.kernel)
+        .frame(height: 210)
+        .padding(.horizontal, handleWidth)
     }
 
     @ViewBuilder
@@ -222,30 +226,34 @@ struct WaveformDetailCanvas: View {
         let x = xPosition(forTime: timeValue, width: width, window: window)
         let isVisible = x >= -24 && x <= width + 24
         if isVisible {
-            let clampedX = max(8, min(width - 8, x))
-            let handleColor: Color = (selectionMode == .trim) ? FerriteColor.accent : FerriteStatus.warning
+            let clampedX = max(0, min(width, x))
+            let handleColor: Color = (selectionMode == .trim) ? accent : FerriteStatus.recording
+            let gripX = isStart ? clampedX - handleWidth / 2 : clampedX + handleWidth / 2
 
-            ZStack {
-                Rectangle()
-                    .fill(handleColor)
-                    .frame(width: 3, height: waveHeight)
-                Circle()
-                    .fill(handleColor)
-                    .frame(width: 16, height: 16)
-                    .overlay(
-                        Image(systemName: isStart ? "chevron.right" : "chevron.left")
-                            .font(.system(size: 8, weight: .bold))
-                            .foregroundStyle(selectionMode == .trim ? FerriteColor.onAccent : Color.black)
-                    )
-                    .offset(y: isStart ? -waveHeight / 2 + 10 : waveHeight / 2 - 10)
-            }
+            // Trim grip: rounded tab hugging the outside of the selection edge.
+            UnevenRoundedRectangle(
+                topLeadingRadius: isStart ? 6 : 0,
+                bottomLeadingRadius: isStart ? 6 : 0,
+                bottomTrailingRadius: isStart ? 0 : 6,
+                topTrailingRadius: isStart ? 0 : 6,
+                style: .continuous
+            )
+            .fill(handleColor)
+            .frame(width: handleWidth, height: waveHeight)
+            .overlay(
+                Image(systemName: isStart ? "chevron.compact.left" : "chevron.compact.right")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(selectionMode == .trim ? FerriteColor.onAccent : Color.white)
+            )
             .frame(width: handleHitWidth, height: waveHeight)
             .contentShape(Rectangle())
-            .position(x: clampedX, y: rulerHeight + waveHeight / 2)
+            .position(x: gripX, y: rulerHeight + waveHeight / 2)
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
-                        let newT = time(atX: value.location.x, width: width, window: window)
+                        // Grips sit outside the edge; map the finger back onto the edge.
+                        let edgeX = value.location.x + (isStart ? handleWidth / 2 : -handleWidth / 2)
+                        let newT = time(atX: edgeX, width: width, window: window)
                         let sideTag = isStart ? 1 : 2
                         if lastHapticSide != sideTag {
                             UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -287,6 +295,7 @@ struct WaveformDetailCanvas: View {
 
         let firstTick = ceil(window.start / step) * step
         var t = firstTick
+        var lastLabelMaxX: CGFloat = -.infinity
         while t <= window.end + 0.0001 {
             let x = xPosition(forTime: t, width: width, window: window)
             var tick = Path()
@@ -297,7 +306,12 @@ struct WaveformDetailCanvas: View {
             let label = Text(AudioTimeFormatting.shortRuler(t, subSecond: step < 1.0))
                 .font(.readout(size: 9))
                 .foregroundStyle(.secondary)
-            ctx.draw(label, at: CGPoint(x: min(width - 20, max(20, x)), y: 8), anchor: .center)
+            // Clamped edge labels must never collide with their neighbour.
+            let labelX = min(width - 20, max(20, x))
+            if labelX - 20 >= lastLabelMaxX + 4 {
+                ctx.draw(label, at: CGPoint(x: labelX, y: 8), anchor: .center)
+                lastLabelMaxX = labelX + 20
+            }
             t += step
         }
 
@@ -335,7 +349,9 @@ struct WaveformDetailCanvas: View {
             let centerT = (t0 + t1) * 0.5
             let inSelection = centerT >= selectionStart && centerT <= selectionEnd
             let isKept = (selectionMode == .trim) ? inSelection : !inSelection
-            let barColor = isKept ? accent.opacity(0.92) : Color.primary.opacity(0.24)
+            let barColor: Color = isKept
+                ? accent.opacity(0.92)
+                : (selectionMode == .cut ? FerriteStatus.recording.opacity(0.55) : Color.primary.opacity(0.22))
 
             let halfH = max(1.5, CGFloat(peak) * maxHalfH)
             let barRect = CGRect(x: x, y: midY - halfH, width: 2.0, height: halfH * 2)
@@ -352,16 +368,21 @@ struct WaveformDetailCanvas: View {
         if selectionMode == .trim {
             // Dim outside selection
             if sx > 0 {
-                ctx.fill(Path(CGRect(x: 0, y: rect.minY, width: sx, height: rect.height)), with: .color(.black.opacity(0.32)))
+                ctx.fill(Path(CGRect(x: 0, y: rect.minY, width: sx, height: rect.height)), with: .color(FerriteColor.background.opacity(0.55)))
             }
             if ex < rect.width {
-                ctx.fill(Path(CGRect(x: ex, y: rect.minY, width: rect.width - ex, height: rect.height)), with: .color(.black.opacity(0.32)))
+                ctx.fill(Path(CGRect(x: ex, y: rect.minY, width: rect.width - ex, height: rect.height)), with: .color(FerriteColor.background.opacity(0.55)))
             }
-            ctx.stroke(Path(selRect), with: .color(FerriteColor.accent.opacity(0.65)), lineWidth: 1)
+            // iOS-style trim frame: thick top and bottom bars joining the grips.
+            let bar: CGFloat = 3
+            ctx.fill(Path(CGRect(x: sx, y: rect.minY, width: ex - sx, height: bar)), with: .color(accent))
+            ctx.fill(Path(CGRect(x: sx, y: rect.maxY - bar, width: ex - sx, height: bar)), with: .color(accent))
         } else {
             // Cut mode: shade interior selection to be deleted
-            ctx.fill(Path(selRect), with: .color(FerriteStatus.recording.opacity(0.24)))
-            ctx.stroke(Path(selRect), with: .color(FerriteStatus.warning.opacity(0.8)), lineWidth: 1)
+            ctx.fill(Path(selRect), with: .color(FerriteStatus.recording.opacity(0.22)))
+            let bar: CGFloat = 3
+            ctx.fill(Path(CGRect(x: sx, y: rect.minY, width: ex - sx, height: bar)), with: .color(FerriteStatus.recording))
+            ctx.fill(Path(CGRect(x: sx, y: rect.maxY - bar, width: ex - sx, height: bar)), with: .color(FerriteStatus.recording))
         }
     }
 
@@ -369,11 +390,11 @@ struct WaveformDetailCanvas: View {
         guard currentTime >= window.start && currentTime <= window.end else { return }
         let px = xPosition(forTime: currentTime, width: rect.width, window: window)
         var line = Path()
-        line.move(to: CGPoint(x: px, y: rect.minY - 4))
+        line.move(to: CGPoint(x: px, y: rect.minY - 2))
         line.addLine(to: CGPoint(x: px, y: rect.maxY))
-        ctx.stroke(line, with: .color(FerriteStatus.recording), lineWidth: 2)
+        ctx.stroke(line, with: .color(FerriteStatus.recording), style: StrokeStyle(lineWidth: 2, lineCap: .round))
 
-        let head = CGRect(x: px - 4, y: rect.minY - 6, width: 8, height: 8)
+        let head = CGRect(x: px - 5, y: rect.minY - 10, width: 10, height: 10)
         ctx.fill(Path(ellipseIn: head), with: .color(FerriteStatus.recording))
     }
 

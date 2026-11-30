@@ -29,47 +29,41 @@ struct AudioEditorView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 12) {
-                    if let loadError {
-                        ContentUnavailableView(
-                            "Audio nicht ladbar",
-                            systemImage: "exclamationmark.triangle",
-                            description: Text(loadError)
-                        )
-                    } else if let waveform {
-                        waveformSection(waveform: waveform)
-
-                        AudioEditorTransportBar(
-                            engine: engine,
-                            selectionDuration: max(0, selectionEnd - selectionStart)
-                        )
-
-                        Picker("Werkzeug", selection: $activeTab) {
-                            ForEach(AudioEditorToolTab.allCases) { tab in
-                                Label(tab.rawValue, systemImage: tab.symbol).tag(tab)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-
-                        toolPanel
-                    } else {
-                        VStack(spacing: 12) {
-                            ProgressView()
-                            Text("Wellenform wird analysiert…")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 240)
+            Group {
+                if let loadError {
+                    ContentUnavailableView(
+                        "Audio nicht ladbar",
+                        systemImage: "exclamationmark.triangle",
+                        description: Text(loadError)
+                    )
+                } else if let waveform {
+                    editorLayout(waveform: waveform)
+                } else {
+                    VStack(spacing: 12) {
+                        ProgressView()
+                        Text("Wellenform wird analysiert…")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
             }
             .background(GlassBackground().ignoresSafeArea())
             .navigationTitle(source.displayTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text(source.displayTitle)
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                        Text(verbatim: "\(AudioTimeFormatting.timestamp(history.current.effectiveDuration)) · \(source.fileURL.pathExtension.uppercased())")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen") {
                         if history.current.hasChanges {
@@ -103,6 +97,8 @@ struct AudioEditorView: View {
                         showExportSheet = true
                     }
                     .fontWeight(.semibold)
+                    .buttonStyle(.glassProminent)
+                    .tint(accent)
                     .disabled(waveform == nil)
                     .accessibilityIdentifier("audioEditorExportButton")
                 }
@@ -143,27 +139,51 @@ struct AudioEditorView: View {
         }
     }
 
+    /// Stage on top (waveform + transport), adjustable tool panel below,
+    /// floating tool switcher in the thumb zone.
+    private func editorLayout(waveform: WaveformData) -> some View {
+        VStack(spacing: 0) {
+            waveformSection(waveform: waveform)
+                .padding(.top, 4)
+
+            AudioEditorTransportBar(
+                engine: engine,
+                selectionStart: selectionStart,
+                selectionEnd: selectionEnd,
+                selectionMode: selectionMode
+            )
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+            .padding(.bottom, 12)
+
+            Rectangle()
+                .fill(FerriteColor.separator)
+                .frame(height: 0.5)
+
+            ScrollView {
+                toolPanel
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .padding(.bottom, 24)
+                    .animation(.snappy(duration: 0.22), value: activeTab)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            AudioEditorToolSwitcher(activeTab: $activeTab, recipe: history.current)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 4)
+        }
+    }
+
     @ViewBuilder
     private func waveformSection(waveform: WaveformData) -> some View {
         let effectiveDur = max(0.05, history.current.effectiveDuration)
         let visWindow = visibleWindow(duration: effectiveDur)
         let displayedBins = activeWaveformBins(from: waveform)
 
-        VStack(spacing: 8) {
-            WaveformOverviewMinimap(
-                bins: displayedBins,
-                totalDuration: effectiveDur,
-                currentTime: engine.currentTime,
-                visibleStart: visWindow.start,
-                visibleEnd: visWindow.end,
-                selectionStart: selectionStart,
-                selectionEnd: selectionEnd,
-                selectionMode: selectionMode,
-                onScrub: { time in
-                    engine.seek(to: time)
-                }
-            )
-
+        VStack(spacing: 10) {
             WaveformDetailCanvas(
                 bins: displayedBins,
                 totalDuration: effectiveDur,
@@ -177,6 +197,21 @@ struct AudioEditorView: View {
                 onScrub: { engine.seek(to: $0) },
                 onEndScrub: { engine.endScrubbing() }
             )
+
+            WaveformOverviewMinimap(
+                bins: displayedBins,
+                totalDuration: effectiveDur,
+                currentTime: engine.currentTime,
+                visibleStart: visWindow.start,
+                visibleEnd: visWindow.end,
+                selectionStart: selectionStart,
+                selectionEnd: selectionEnd,
+                selectionMode: selectionMode,
+                onScrub: { time in
+                    engine.seek(to: time)
+                }
+            )
+            .padding(.horizontal, 16)
         }
     }
 
