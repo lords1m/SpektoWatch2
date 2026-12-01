@@ -685,6 +685,12 @@ struct ToneGeneratorWidget: View {
     @Environment(\.designAccent) private var accent
     @Environment(\.ferriteLine) private var ferriteLine
     @State private var showFullscreenOscilloscope = false
+    @State private var gestureZoomX: CGFloat = 1
+    @State private var gestureZoomY: CGFloat = 1
+    @State private var gestureStartZoomX: CGFloat?
+    @State private var gestureStartZoomY: CGFloat?
+    var gestureMode: ChartGestureMode = .passive
+    var onOpenFullScreen: () -> Void = {}
     private let outerPadding: CGFloat = 10
     private let minOscilloscopeHeight: CGFloat = 50
 
@@ -845,18 +851,77 @@ struct ToneGeneratorWidget: View {
                     isPlaying: toneGenerator.isPlaying
                 )
                 .frame(maxWidth: .infinity)
+                .scaleEffect(x: gestureZoomX, y: gestureZoomY)
                 // Grows into spare height on tall widgets instead of
                 // leaving an empty band under the controls.
                 .frame(minHeight: minOscilloscopeHeight, maxHeight: .infinity)
-                .gesture(
-                    MagnificationGesture()
-                        .onEnded { scale in
-                            if scale > 1.15 {
-                                showFullscreenOscilloscope = true
+                .overlay {
+                    ChartGestureOverlay(
+                        mode: gestureMode,
+                        onTap: {
+                            if gestureMode == .homeScreen { onOpenFullScreen() }
+                        },
+                        onDoubleTap: {
+                            gestureZoomX = 1
+                            gestureZoomY = 1
+                            gestureStartZoomX = nil
+                            gestureStartZoomY = nil
+                        },
+                        onTouch: { value in
+                            guard gestureMode == .fullScreen, value.touchCount == 2 else { return }
+                            guard value.phase == .began || value.phase == .changed else {
+                                if value.phase == .cancelled {
+                                    gestureZoomX = gestureStartZoomX ?? gestureZoomX
+                                    gestureZoomY = gestureStartZoomY ?? gestureZoomY
+                                }
+                                gestureStartZoomX = nil
+                                gestureStartZoomY = nil
+                                return
+                            }
+                            if value.phase == .began {
+                                gestureStartZoomX = gestureZoomX
+                                gestureStartZoomY = gestureZoomY
+                            }
+                            if value.kind == .horizontalPinch || value.kind == .pinch {
+                                gestureZoomX = min(5, max(1, (gestureStartZoomX ?? gestureZoomX) * value.scaleX))
+                            }
+                            if value.kind == .verticalPinch || value.kind == .pinch {
+                                gestureZoomY = min(5, max(1, (gestureStartZoomY ?? gestureZoomY) * value.scaleY))
                             }
                         }
-                )
-
+                    )
+                    .accessibilityHidden(true)
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if gestureZoomX > 1.001 || gestureZoomY > 1.001 {
+                        Button("Zurücksetzen") {
+                            gestureZoomX = 1
+                            gestureZoomY = 1
+                            gestureStartZoomX = nil
+                            gestureStartZoomY = nil
+                        }
+                        .font(.caption2.weight(.semibold))
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                        .padding(6)
+                    }
+                }
+                .accessibilityAction(named: Text("Zurücksetzen")) {
+                    gestureZoomX = 1
+                    gestureZoomY = 1
+                }
+                .accessibilityAction(named: Text("Zeitbereich vergrößern")) {
+                    gestureZoomX = min(5, gestureZoomX * 1.2)
+                }
+                .accessibilityAction(named: Text("Zeitbereich verkleinern")) {
+                    gestureZoomX = max(1, gestureZoomX / 1.2)
+                }
+                .accessibilityAction(named: Text("Amplitudenbereich vergrößern")) {
+                    gestureZoomY = min(5, gestureZoomY * 1.2)
+                }
+                .accessibilityAction(named: Text("Amplitudenbereich verkleinern")) {
+                    gestureZoomY = max(1, gestureZoomY / 1.2)
+                }
                 MediaExpandButton(label: "Wellenansicht vergrößern") { showFullscreenOscilloscope = true }
                     .padding(2)
             }
@@ -1028,6 +1093,10 @@ struct ToneGeneratorWidget: View {
 private struct WaveformFullscreenView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var movementManager = OscilloscopeMovementManager()
+    @State private var zoomX: CGFloat = 1
+    @State private var zoomY: CGFloat = 1
+    @State private var startZoomX: CGFloat?
+    @State private var startZoomY: CGFloat?
 
     let frequency: Float
     let amplitude: Float
@@ -1052,7 +1121,72 @@ private struct WaveformFullscreenView: View {
                     layoutMode: .fill,
                     tiltOffsetNormalized: movementManager.isActive ? movementManager.scrollOffset : 0
                 )
+                .scaleEffect(x: zoomX, y: zoomY)
                 .frame(width: landscapeWidth, height: landscapeHeight)
+                .overlay {
+                    ChartGestureOverlay(
+                        mode: .fullScreen,
+                        onDoubleTap: {
+                            zoomX = 1
+                            zoomY = 1
+                            startZoomX = nil
+                            startZoomY = nil
+                        },
+                        onTouch: { value in
+                            guard value.touchCount == 2 else { return }
+                            guard value.phase == .began || value.phase == .changed else {
+                                if value.phase == .cancelled {
+                                    zoomX = startZoomX ?? zoomX
+                                    zoomY = startZoomY ?? zoomY
+                                }
+                                startZoomX = nil
+                                startZoomY = nil
+                                return
+                            }
+                            if value.phase == .began {
+                                startZoomX = zoomX
+                                startZoomY = zoomY
+                            }
+                            if value.kind == .horizontalPinch || value.kind == .pinch {
+                                zoomX = min(5, max(1, (startZoomX ?? zoomX) * value.scaleX))
+                            }
+                            if value.kind == .verticalPinch || value.kind == .pinch {
+                                zoomY = min(5, max(1, (startZoomY ?? zoomY) * value.scaleY))
+                            }
+                        }
+                    )
+                    .accessibilityHidden(true)
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if zoomX > 1.001 || zoomY > 1.001 {
+                        Button("Zurücksetzen") {
+                            zoomX = 1
+                            zoomY = 1
+                            startZoomX = nil
+                            startZoomY = nil
+                        }
+                        .font(.caption2.weight(.semibold))
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                        .padding(6)
+                    }
+                }
+                .accessibilityAction(named: Text("Zurücksetzen")) {
+                    zoomX = 1
+                    zoomY = 1
+                }
+                .accessibilityAction(named: Text("Zeitbereich vergrößern")) {
+                    zoomX = min(5, zoomX * 1.2)
+                }
+                .accessibilityAction(named: Text("Zeitbereich verkleinern")) {
+                    zoomX = max(1, zoomX / 1.2)
+                }
+                .accessibilityAction(named: Text("Amplitudenbereich vergrößern")) {
+                    zoomY = min(5, zoomY * 1.2)
+                }
+                .accessibilityAction(named: Text("Amplitudenbereich verkleinern")) {
+                    zoomY = max(1, zoomY / 1.2)
+                }
                 .rotationEffect(.degrees(isPortrait ? 90 : 0))
                 .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
                 .onAppear {

@@ -21,6 +21,7 @@ struct InteractiveLiveSpectrogramView: View {
     var frequencySmoothing: Float
     var noiseFloor: Float
     var engineStatus: EngineStatus
+    var gestureMode: ChartGestureMode = .fullScreen
     /// Shared with the presenting tile so the fullscreen view primes from (and
     /// continues) the same live scroll history rather than starting blank.
     var columnHistory: SpectrogramColumnHistory? = nil
@@ -31,11 +32,11 @@ struct InteractiveLiveSpectrogramView: View {
     @State private var fStart: Float = 0
     @State private var fHeight: Float = 1
 
-    @State private var dragBase: Viewport?
-    @State private var magBase: Viewport?
+    @State private var gestureBase: Viewport?
     @State private var isFrozen = false
     @State private var pickerActive = false
     @State private var pickerPoint: CGPoint?
+    @State private var viewportBadge: String?
 
     private struct Viewport { var t0: Float; var tw: Float; var f0: Float; var fh: Float }
     private var current: Viewport { Viewport(t0: tStart, tw: tWidth, f0: fStart, fh: fHeight) }
@@ -81,71 +82,126 @@ struct InteractiveLiveSpectrogramView: View {
 
                 gestureLayer(size: size)
 
+                if let viewportBadge {
+                    Text(viewportBadge)
+                        .font(.caption2.monospacedDigit())
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(8)
+                        .allowsHitTesting(false)
+                }
+
                 controlBar(readout: pickerActive ? pickerPoint.map { valueLabel(point: $0, size: size) } : nil)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
         }
+        .accessibilityAction(named: Text("Zurücksetzen")) {
+            apply(Viewport(t0: 0, tw: 1, f0: 0, fh: 1))
+            pickerActive = false
+            pickerPoint = nil
+        }
+        .accessibilityAction(named: Text("Frequenzbereich vergrößern")) { adjustFrequencyViewport(by: 0.8) }
+        .accessibilityAction(named: Text("Frequenzbereich verkleinern")) { adjustFrequencyViewport(by: 1.25) }
+        .accessibilityAction(named: Text("Zeitbereich vergrößern")) { adjustTimeViewport(by: 0.8) }
+        .accessibilityAction(named: Text("Zeitbereich verkleinern")) { adjustTimeViewport(by: 1.25) }
     }
 
     // MARK: - Gestures
 
     private func gestureLayer(size: CGSize) -> some View {
-        Rectangle()
-            .fill(Color.clear)
-            .contentShape(Rectangle())
-            .simultaneousGesture(magnify(size: size))
-            .simultaneousGesture(drag(size: size))
-            .simultaneousGesture(tap)
-    }
-
-    private func drag(size: CGSize) -> some Gesture {
-        DragGesture(minimumDistance: 4)
-            .onChanged { value in
-                if pickerActive {
-                    pickerPoint = clampPoint(value.location, in: size)
-                    return
-                }
-                let w = Float(max(size.width, 1))
-                let h = Float(max(size.height, 1))
-                let base = dragBase ?? current
-                if dragBase == nil { dragBase = base }
-                // Drag right reveals earlier time; drag down reveals higher freq.
-                let t0 = base.t0 + Float(value.translation.width) / w * base.tw
-                let f0 = base.f0 + Float(value.translation.height) / h * base.fh
-                apply(Viewport(t0: t0, tw: base.tw, f0: f0, fh: base.fh))
-            }
-            .onEnded { _ in dragBase = nil }
-    }
-
-    private func magnify(size: CGSize) -> some Gesture {
-        MagnifyGesture(minimumScaleDelta: 0.01)
-            .onChanged { value in
-                let base = magBase ?? current
-                if magBase == nil { magBase = base }
-                let factor = Float(1.0 / max(value.magnification, 0.05))
-                let fx = Float(value.startAnchor.x)            // 0…1 left→right (time)
-                let fyBottom = Float(1 - value.startAnchor.y)  // 0…1 bottom→top (freq)
-
-                let tw = base.tw * factor
-                let t0 = base.t0 + (base.tw - tw) * fx
-                let fh = base.fh * factor
-                let f0 = base.f0 + (base.fh - fh) * fyBottom
-                apply(Viewport(t0: t0, tw: tw, f0: f0, fh: fh))
-            }
-            .onEnded { _ in magBase = nil }
-    }
-
-    private var tap: some Gesture {
-        SpatialTapGesture()
-            .onEnded { value in
+        ChartGestureOverlay(
+            mode: gestureMode,
+            onTapAt: { point in
                 if pickerActive {
                     pickerActive = false
                     pickerPoint = nil
                 } else {
                     pickerActive = true
-                    pickerPoint = value.location
+                    pickerPoint = clampPoint(point, in: size)
+                }
+            },
+            onDoubleTap: {
+                apply(Viewport(t0: 0, tw: 1, f0: 0, fh: 1))
+                pickerActive = false
+                pickerPoint = nil
+            },
+            onScrub: { point in
+                pickerActive = point != nil
+                pickerPoint = point.map { clampPoint($0, in: size) }
+            },
+            onTouch: { value in
+                handleTouch(value, size: size)
+            }
+        )
+        .accessibilityHidden(true)
+    }
+
+    private func handleTouch(_ value: ChartTouchValue, size: CGSize) {
+        guard value.phase == .began || value.phase == .changed else {
+            if value.phase == .ended, value.kind == .pan, value.touchCount == 1 {
+                let width = max(size.width, 1)
+                let height = max(size.height, 1)
+                withAnimation(.easeOut(duration: 0.3)) {
+                    apply(Viewport(
+                        t0: tStart - Float(value.velocity.width * 0.18 / width) * tWidth,
+                        tw: tWidth,
+                        f0: fStart + Float(value.velocity.height * 0.18 / height) * fHeight,
+                        fh: fHeight
+                    ))
                 }
             }
+            if value.phase == .cancelled, let gestureBase {
+                apply(gestureBase)
+            }
+            gestureBase = nil
+            viewportBadge = nil
+            return
+        }
+        let base = gestureBase ?? current
+        if value.phase == .began { gestureBase = base }
+        let width = Float(max(size.width, 1))
+        let height = Float(max(size.height, 1))
+
+        switch value.kind {
+        case .horizontalPinch:
+            let tw = min(1, max(0.02, base.tw / Float(max(value.scaleX, 0.02))))
+            let focus = min(1, max(0, Float(value.location.x) / width))
+            apply(Viewport(t0: base.t0 + (base.tw - tw) * focus, tw: tw, f0: base.f0, fh: base.fh))
+            viewportBadge = "\(timeSpanLabel(tWidth))"
+        case .verticalPinch:
+            let fh = min(1, max(0.02, base.fh / Float(max(value.scaleY, 0.02))))
+            let focus = 1 - min(1, max(0, Float(value.location.y) / height))
+            apply(Viewport(t0: base.t0, tw: base.tw, f0: base.f0 + (base.fh - fh) * focus, fh: fh))
+            viewportBadge = frequencyRangeLabel
+        case .pinch:
+            let tw = min(1, max(0.02, base.tw / Float(max(value.scaleX, 0.02))))
+            let fh = min(1, max(0.02, base.fh / Float(max(value.scaleY, 0.02))))
+            let fx = min(1, max(0, Float(value.location.x) / width))
+            let fy = 1 - min(1, max(0, Float(value.location.y) / height))
+            apply(Viewport(
+                t0: base.t0 + (base.tw - tw) * fx,
+                tw: tw,
+                f0: base.f0 + (base.fh - fh) * fy,
+                fh: fh
+            ))
+            viewportBadge = "\(timeSpanLabel(tWidth)) • \(frequencyRangeLabel)"
+        case .pan:
+            let t0 = base.t0 - Float(value.translation.width) / width * base.tw
+            let f0 = base.f0 + Float(value.translation.height) / height * base.fh
+            apply(Viewport(t0: t0, tw: base.tw, f0: f0, fh: base.fh))
+            viewportBadge = nil
+        }
+    }
+
+    private func timeSpanLabel(_ width: Float) -> String {
+        "\( (spanSeconds * Double(width)).formatted(.number.precision(.fractionLength(1)))) s"
+    }
+
+    private var frequencyRangeLabel: String {
+        let low = hz(forFrac: Double(fStart))
+        let high = hz(forFrac: Double(fStart + fHeight))
+        return "\(frequencyLabel(low))–\(frequencyLabel(high))"
     }
 
     /// Clamp a candidate viewport to valid sub-windows and commit it.
@@ -155,6 +211,18 @@ struct InteractiveLiveSpectrogramView: View {
         let fh = min(max(vp.fh, 0.02), 1)
         let f0 = min(max(vp.f0, 0), 1 - fh)
         tWidth = tw; tStart = t0; fHeight = fh; fStart = f0
+    }
+
+    private func adjustFrequencyViewport(by factor: Float) {
+        let height = min(1, max(0.02, fHeight * factor))
+        let start = fStart + (fHeight - height) * 0.5
+        apply(Viewport(t0: tStart, tw: tWidth, f0: start, fh: height))
+    }
+
+    private func adjustTimeViewport(by factor: Float) {
+        let width = min(1, max(0.02, tWidth * factor))
+        let start = tStart + (tWidth - width) * 0.5
+        apply(Viewport(t0: start, tw: width, f0: fStart, fh: fHeight))
     }
 
     private func clampPoint(_ p: CGPoint, in size: CGSize) -> CGPoint {

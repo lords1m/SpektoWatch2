@@ -1230,6 +1230,10 @@ struct HighEndSpectrogramAdapterWithAxes: View {
     var frequencySmoothing: Float = 0.0
     var noiseFloor: Float = -120.0
     var columnHistory: SpectrogramColumnHistory? = nil
+    var viewportTimeStart: Float = 0
+    var viewportTimeWidth: Float = 1
+    var viewportFreqStart: Float = 0
+    var viewportFreqHeight: Float = 1
     let axisWidth: CGFloat = 35
     let axisHeight: CGFloat = 28
     let axisSpacing: CGFloat = 4
@@ -1270,6 +1274,10 @@ struct HighEndSpectrogramAdapterWithAxes: View {
             frequencyScale: frequencyScale,
             minFrequency: Float(minFreq),
             maxFrequency: Float(maxFreq),
+            viewportTimeStart: viewportTimeStart,
+            viewportTimeWidth: viewportTimeWidth,
+            viewportFreqStart: viewportFreqStart,
+            viewportFreqHeight: viewportFreqHeight,
             onAxisMetricsChanged: { metrics in
                 axisMetrics = metrics
                 axisMetricsReceivedAt = CACurrentMediaTime()
@@ -1301,7 +1309,12 @@ struct HighEndSpectrogramAdapterWithAxes: View {
         let minGap: CGFloat = 16
         var kept: [Double] = []
         var lastY: CGFloat?
-        for freq in axisFrequencies.sorted() {
+        let visibleFrequencies = axisFrequencies.filter { freq in
+            let fraction = frequencyFraction(for: freq)
+            return fraction >= Double(viewportFreqStart)
+                && fraction <= Double(viewportFreqStart + viewportFreqHeight)
+        }
+        for freq in visibleFrequencies.sorted() {
             let y = yPosition(for: freq, height: height)
             // Bottom band belongs to the time-axis labels.
             guard y > 6, y < height - 24 else { continue }
@@ -1373,13 +1386,20 @@ struct HighEndSpectrogramAdapterWithAxes: View {
     }
 
     private func yPosition(for freq: Double, height: CGFloat) -> CGFloat {
-        SpectrogramAxisMath.yPosition(
-            for: freq,
-            height: height,
-            scale: frequencyScale,
-            minFrequency: minFreq,
-            maxFrequency: maxFreq
-        )
+        let visible = (frequencyFraction(for: freq) - Double(viewportFreqStart))
+            / Double(max(viewportFreqHeight, 0.0001))
+        return height * CGFloat(1 - visible)
+    }
+
+    private func frequencyFraction(for frequency: Double) -> Double {
+        let low = max(1, min(minFreq, maxFreq))
+        let high = max(low + 1, maxFreq)
+        switch frequencyScale {
+        case .logarithmic:
+            return log(frequency / low) / log(high / low)
+        case .linear:
+            return (frequency - low) / (high - low)
+        }
     }
 
     private func xAxisTickStep(for visibleRange: Double) -> Double {

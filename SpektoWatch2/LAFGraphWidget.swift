@@ -4,12 +4,24 @@ struct LevelHistoryWidget: View {
     private let audioEngine: AudioEngine
     private var live: LiveAcousticState { audioEngine.live }
     var settings: [String: String]
+    var gestureMode: ChartGestureMode = .passive
+    var onOpenFullScreen: () -> Void = {}
+    var onUpdateSettings: ([String: String]) -> Void = { _ in }
     @State private var phonValue: Double?
     @State private var soneValue: Double?
 
-    init(audioEngine: AudioEngine, settings: [String: String]) {
+    init(
+        audioEngine: AudioEngine,
+        settings: [String: String],
+        gestureMode: ChartGestureMode = .passive,
+        onOpenFullScreen: @escaping () -> Void = {},
+        onUpdateSettings: @escaping ([String: String]) -> Void = { _ in }
+    ) {
         self.audioEngine = audioEngine
         self.settings = settings
+        self.gestureMode = gestureMode
+        self.onOpenFullScreen = onOpenFullScreen
+        self.onUpdateSettings = onUpdateSettings
     }
 
     private var useWidgetOverrides: Bool { WidgetSettings.usesWidgetOverrides(settings) }
@@ -45,10 +57,10 @@ struct LevelHistoryWidget: View {
     private var timeSpan: SpectrogramTimeSpan {
         let fallback = WidgetSettings.defaultTimeSpanSeconds
         guard useWidgetOverrides else {
-            return SpectrogramTimeSpan(rawValue: fallback) ?? .seconds5
+            return SpectrogramTimeSpan(rawValue: min(fallback, 30)) ?? .seconds5
         }
         let raw = Int(settings["timeSpan"] ?? String(fallback)) ?? fallback
-        return SpectrogramTimeSpan(rawValue: raw) ?? SpectrogramTimeSpan(rawValue: fallback) ?? .seconds5
+        return SpectrogramTimeSpan(rawValue: min(raw, 30)) ?? SpectrogramTimeSpan(rawValue: min(fallback, 30)) ?? .seconds5
     }
 
     /// Shared rolling buffer so the tile and the fullscreen cover render the
@@ -57,7 +69,16 @@ struct LevelHistoryWidget: View {
     @State private var showFullscreen = false
 
     var body: some View {
-        LevelHistoryView(store: store, settings: settings)
+        LevelHistoryView(
+            store: store,
+            settings: settings,
+            gestureMode: gestureMode,
+            onOpenFullScreen: {
+                if gestureMode == .homeScreen { showFullscreen = true }
+                else { onOpenFullScreen() }
+            },
+            onUpdateSettings: onUpdateSettings
+        )
         .innerCanvas(cornerRadius: 0)
         .onAppear { store.configure(timeSpanSeconds: timeSpan.rawValue, scrollSpeed: ScrollSpeed.fast.rawValue) }
         .onChange(of: timeSpan) { _, new in
@@ -98,7 +119,7 @@ struct LevelHistoryWidget: View {
         .fullScreenCover(isPresented: $showFullscreen) {
             // Share the SAME store so the level history continues seamlessly —
             // the presenting tile stays mounted and keeps feeding it.
-            LevelHistoryFullscreenView(store: store, settings: settings)
+            LevelHistoryFullscreenView(store: store, settings: settings, onUpdateSettings: onUpdateSettings)
         }
     }
 
@@ -147,6 +168,7 @@ private struct LevelHistoryFullscreenView: View {
     @Environment(\.dismiss) private var dismiss
     var store: LevelHistoryStore
     let settings: [String: String]
+    var onUpdateSettings: ([String: String]) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 8) {
@@ -157,10 +179,18 @@ private struct LevelHistoryFullscreenView: View {
             }
             .padding([.top, .horizontal], 12)
 
-            LevelHistoryView(store: store, settings: settings)
+            LevelHistoryView(
+                store: store,
+                settings: settings,
+                gestureMode: .fullScreen,
+                onUpdateSettings: onUpdateSettings
+            )
                 .padding([.horizontal, .bottom], 12)
         }
         .background(Color.black.ignoresSafeArea())
+        .overlay(alignment: .bottom) {
+            ChartGestureHint(text: "Ziehen zum Navigieren • Doppeltippen zum Zurücksetzen")
+        }
         // The backdrop is always black, so the chart's primary-derived ink must resolve as dark mode.
         .environment(\.colorScheme, .dark)
     }

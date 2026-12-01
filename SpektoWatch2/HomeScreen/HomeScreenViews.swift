@@ -269,6 +269,7 @@ struct HomeScreenTileView: View {
                 onResize: { _ in },
                 onUpdateSettings: onUpdateSettings,
                 onUpdateStyle: onUpdateStyle,
+                onLaunchFeature: { _ in onLaunch(widget) },
                 chrome: .homeWidget,
                 heightOverride: displaySize.height
             )

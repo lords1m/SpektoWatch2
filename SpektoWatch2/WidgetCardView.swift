@@ -142,6 +142,11 @@ struct WidgetCardView: View {
         }
     }
 
+    private var chartGestureMode: ChartGestureMode {
+        guard chrome == .homeWidget else { return .fullScreen }
+        return isEditMode ? .passive : .homeScreen
+    }
+
     private var homeWidgetBody: some View {
         let shape = RoundedRectangle(cornerRadius: homeCornerRadius, style: .continuous)
         let innerShape = RoundedRectangle(cornerRadius: homeInnerRadius, style: .continuous)
@@ -380,25 +385,68 @@ struct WidgetCardView: View {
         } else {
             switch widget.type {
             case .spectrogram:
-                SpectrogramWidget(audioEngine: audioEngine, settings: widget.settings)
+                SpectrogramWidget(
+                    audioEngine: audioEngine,
+                    settings: widget.settings,
+                    gestureMode: chartGestureMode,
+                    onOpenFullScreen: { onLaunchFeature?(widget) },
+                    onUpdateSettings: onUpdateSettings
+                )
             case .waterfall:
                 WaterfallWidget(audioEngine: audioEngine, settings: widget.settings)
             case .levelHistory:
-                LevelHistoryWidget(audioEngine: audioEngine, settings: widget.settings)
+                LevelHistoryWidget(
+                    audioEngine: audioEngine,
+                    settings: widget.settings,
+                    gestureMode: chartGestureMode,
+                    onOpenFullScreen: { onLaunchFeature?(widget) },
+                    onUpdateSettings: onUpdateSettings
+                )
             case .frequencyDisplay:
-                FrequencySpectrumWidget(audioEngine: audioEngine, settings: widget.settings)
+                FrequencySpectrumWidget(
+                    audioEngine: audioEngine,
+                    settings: widget.settings,
+                    gestureMode: chartGestureMode,
+                    onOpenFullScreen: { onLaunchFeature?(widget) },
+                    onUpdateSettings: onUpdateSettings
+                )
             case .levelMeter:
-                LevelMeterWidget(audioEngine: audioEngine, settings: widget.settings)
+                LevelMeterWidget(
+                    audioEngine: audioEngine,
+                    settings: widget.settings,
+                    gestureMode: chartGestureMode,
+                    onOpenFullScreen: { onLaunchFeature?(widget) },
+                    onUpdateSettings: onUpdateSettings
+                )
             case .octaveBands:
-                FrequencySpectrumWidget(audioEngine: audioEngine, settings: widget.settings)
+                FrequencySpectrumWidget(
+                    audioEngine: audioEngine,
+                    settings: widget.settings,
+                    modeOverride: .thirdOctave,
+                    gestureMode: chartGestureMode,
+                    onOpenFullScreen: { onLaunchFeature?(widget) },
+                    onUpdateSettings: onUpdateSettings
+                )
             case .phaseMeter:
-                PhaseMeterWidget(audioEngine: audioEngine)
+                PhaseMeterWidget(
+                    audioEngine: audioEngine,
+                    gestureMode: chartGestureMode,
+                    onOpenFullScreen: { onLaunchFeature?(widget) }
+                )
             case .singleValue:
                 SingleValueWidget(audioEngine: audioEngine, settings: widget.settings)
             case .toneGenerator:
-                ToneGeneratorWidget()
+                ToneGeneratorWidget(
+                    gestureMode: chartGestureMode,
+                    onOpenFullScreen: { onLaunchFeature?(widget) }
+                )
             case .spektralanalyseLab:
-                SpektralanalyseLaborWidget(fftConfig: fftConfig, audioEngine: audioEngine)
+                SpektralanalyseLaborWidget(
+                    fftConfig: fftConfig,
+                    audioEngine: audioEngine,
+                    gestureMode: chartGestureMode,
+                    onOpenFullScreen: { onLaunchFeature?(widget) }
+                )
             case .audioEditor:
                 AudioEditorHomeWidget()
             case .recordings:

@@ -137,7 +137,10 @@ struct ModularDashboardView: View {
                 audioEngine: viewModel.audioEngine,
                 fftConfig: services.fftConfiguration,
                 selectedMicrophoneSource: $viewModel.selectedMicrophoneSource,
-                watchGain: $viewModel.watchGain
+                watchGain: $viewModel.watchGain,
+                onUpdateSettings: { settings in
+                    dashboardManager.updateWidgetSettings(id: destination.widget.id, settings: settings)
+                }
             )
             .environment(services)
             // App-open feel: the feature zooms out of its icon.

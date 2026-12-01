@@ -16,6 +16,7 @@ struct FeatureFullScreenHostView: View {
     let fftConfig: FFTConfiguration
     @Binding var selectedMicrophoneSource: MicrophoneSource
     @Binding var watchGain: Float
+    var onUpdateSettings: ([String: String]) -> Void = { _ in }
 
     @Environment(AppServices.self) private var services
     @Environment(\.dismiss) private var dismiss
@@ -49,6 +50,11 @@ struct FeatureFullScreenHostView: View {
                 .padding(12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(GlassBackground().ignoresSafeArea())
+                .overlay(alignment: .bottom) {
+                    if supportsChartGestures {
+                        ChartGestureHint(text: gestureHint)
+                    }
+                }
                 .navigationTitle(widget.type.rawValue)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -64,6 +70,29 @@ struct FeatureFullScreenHostView: View {
                 }
         }
         .accessibilityIdentifier("featureFullScreenHostView")
+    }
+
+    private var supportsChartGestures: Bool {
+        switch widget.type {
+        case .spectrogram, .levelHistory, .frequencyDisplay, .octaveBands,
+             .levelMeter, .phaseMeter, .toneGenerator, .spektralanalyseLab:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private var gestureHint: String {
+        switch widget.type {
+        case .levelHistory: return "Ziehen zum Navigieren • Doppeltippen zum Zurücksetzen"
+        case .frequencyDisplay, .octaveBands, .levelMeter:
+            return "Mit zwei Fingern zoomen • Doppeltippen zum Zurücksetzen"
+        case .spectrogram: return "Vertikal zoomen • Ziehen zum Navigieren • Doppeltippen zum Zurücksetzen"
+        case .phaseMeter: return "Mit zwei Fingern zoomen • Doppeltippen zum Zurücksetzen"
+        case .toneGenerator: return "Mit zwei Fingern horizontal: Zeit • vertikal: Amplitude"
+        case .spektralanalyseLab: return "Berühren und halten, um Diagrammwerte zu lesen"
+        default: return "Mit zwei Fingern zoomen • Doppeltippen zum Zurücksetzen"
+        }
     }
 
     @ViewBuilder
@@ -95,24 +124,41 @@ struct FeatureFullScreenHostView: View {
                 sensitivity: sensitivity,
                 frequencySmoothing: smoothing,
                 noiseFloor: WidgetSettings.spectrogramNoiseFloorDB(widget.settings),
-                engineStatus: audioEngine.engineStatus
+                engineStatus: audioEngine.engineStatus,
+                gestureMode: .fullScreen
             )
         case .levelHistory:
-            LevelHistoryWidget(audioEngine: audioEngine, settings: widget.settings)
+            LevelHistoryWidget(
+                audioEngine: audioEngine,
+                settings: widget.settings,
+                gestureMode: .fullScreen,
+                onUpdateSettings: onUpdateSettings
+            )
         case .frequencyDisplay, .octaveBands:
-            FrequencySpectrumWidget(audioEngine: audioEngine, settings: widget.settings)
+            FrequencySpectrumWidget(
+                audioEngine: audioEngine,
+                settings: widget.settings,
+                modeOverride: widget.type == .octaveBands ? .thirdOctave : nil,
+                gestureMode: .fullScreen,
+                onUpdateSettings: onUpdateSettings
+            )
         case .levelMeter:
-            LevelMeterWidget(audioEngine: audioEngine, settings: widget.settings)
+            LevelMeterWidget(
+                audioEngine: audioEngine,
+                settings: widget.settings,
+                gestureMode: .fullScreen,
+                onUpdateSettings: onUpdateSettings
+            )
         case .singleValue:
             SingleValueWidget(audioEngine: audioEngine, settings: widget.settings)
         case .toneGenerator:
-            ToneGeneratorWidget()
+            ToneGeneratorWidget(gestureMode: .fullScreen)
         case .spektralanalyseLab:
-            SpektralanalyseLaborWidget(fftConfig: fftConfig, audioEngine: audioEngine)
+            SpektralanalyseLaborWidget(fftConfig: fftConfig, audioEngine: audioEngine, gestureMode: .fullScreen)
         case .waterfall:
             WaterfallWidget(audioEngine: audioEngine, settings: widget.settings)
         case .phaseMeter:
-            PhaseMeterWidget(audioEngine: audioEngine)
+            PhaseMeterWidget(audioEngine: audioEngine, gestureMode: .fullScreen)
         case .audioEditor, .recordings, .settings:
             EmptyView()
         }

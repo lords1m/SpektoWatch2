@@ -6,6 +6,8 @@ import Charts
 struct SpektralanalyseLaborWidget: View {
     var fftConfig: FFTConfiguration
     var audioEngine: AudioEngine
+    var gestureMode: ChartGestureMode = .passive
+    var onOpenFullScreen: () -> Void = {}
     @Environment(\.designAccent) private var accent
 
     @State private var selectedTab: LabTab = .parameters
@@ -80,9 +82,18 @@ struct SpektralanalyseLaborWidget: View {
                 case .parameters:
                     ParametersTabView(fftConfig: fftConfig, audioEngine: audioEngine, width: width)
                 case .window:
-                    WindowTabView(fftConfig: fftConfig, narrow: width < 230)
+                    WindowTabView(
+                        fftConfig: fftConfig,
+                        narrow: width < 230,
+                        gestureMode: gestureMode,
+                        onOpenFullScreen: onOpenFullScreen
+                    )
                 case .resolution:
-                    ResolutionTabView(fftConfig: fftConfig)
+                    ResolutionTabView(
+                        fftConfig: fftConfig,
+                        gestureMode: gestureMode,
+                        onOpenFullScreen: onOpenFullScreen
+                    )
                 }
             }
         }
@@ -295,6 +306,8 @@ private struct ParametersTabView: View {
 private struct WindowTabView: View {
     var fftConfig: FFTConfiguration
     var narrow: Bool = false
+    var gestureMode: ChartGestureMode = .passive
+    var onOpenFullScreen: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -304,7 +317,11 @@ private struct WindowTabView: View {
                     .font(.caption)
                     .fontWeight(.medium)
 
-                WindowShapeChart(windowFunction: fftConfig.windowFunction)
+                WindowShapeChart(
+                    windowFunction: fftConfig.windowFunction,
+                    gestureMode: gestureMode,
+                    onOpenFullScreen: onOpenFullScreen
+                )
                     .frame(height: 80)
             }
 
@@ -335,6 +352,8 @@ private struct WindowTabView: View {
 
 private struct ResolutionTabView: View {
     var fftConfig: FFTConfiguration
+    var gestureMode: ChartGestureMode = .passive
+    var onOpenFullScreen: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -348,7 +367,12 @@ private struct ResolutionTabView: View {
                         .fontWeight(.medium)
                 }
 
-                HeisenbergChart(blockSize: fftConfig.blockSize, allSizes: FFTBlockSize.allCases)
+                HeisenbergChart(
+                    blockSize: fftConfig.blockSize,
+                    allSizes: FFTBlockSize.allCases,
+                    gestureMode: gestureMode,
+                    onOpenFullScreen: onOpenFullScreen
+                )
                     .frame(height: 120)
             }
 
@@ -421,6 +445,9 @@ private struct StatBadge: View {
 
 private struct WindowShapeChart: View {
     let windowFunction: WindowFunction
+    var gestureMode: ChartGestureMode = .passive
+    var onOpenFullScreen: () -> Void = {}
+    @State private var selectedSample: Int?
 
     var body: some View {
         let values = windowFunction.generate(size: 128)
@@ -438,16 +465,44 @@ private struct WindowShapeChart: View {
                 y: .value("Amplitude", point.value)
             )
             .foregroundStyle(.green.opacity(0.2))
+
+            if selectedSample == point.index {
+                RuleMark(x: .value("Sample", point.index))
+                    .foregroundStyle(.primary.opacity(0.65))
+            }
         }
         .chartYScale(domain: 0...1.1)
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
+        .chartXSelection(value: $selectedSample)
+        .overlay(alignment: .top) {
+            if let selectedSample {
+                let value = values.indices.contains(selectedSample) ? values[selectedSample] : 0
+                Text("Sample \(selectedSample) • \(value.formatted(.number.precision(.fractionLength(2))))")
+                    .font(.caption2.monospacedDigit())
+                    .padding(4)
+                    .background(.regularMaterial, in: Capsule())
+            }
+        }
+        .overlay {
+            if gestureMode == .homeScreen {
+                ChartGestureOverlay(
+                    mode: gestureMode,
+                    onTap: onOpenFullScreen,
+                    onDoubleTap: { selectedSample = nil }
+                )
+                .accessibilityHidden(true)
+            }
+        }
     }
 }
 
 private struct HeisenbergChart: View {
     let blockSize: FFTBlockSize
     let allSizes: [FFTBlockSize]
+    var gestureMode: ChartGestureMode = .passive
+    var onOpenFullScreen: () -> Void = {}
+    @State private var selectedTimeResolution: Float?
 
     var body: some View {
         let data = allSizes.map { size in
@@ -487,6 +542,17 @@ private struct HeisenbergChart: View {
             AxisMarks(values: .automatic(desiredCount: 3)) { _ in
                 AxisGridLine()
                 AxisValueLabel()
+            }
+        }
+        .chartXSelection(value: $selectedTimeResolution)
+        .overlay {
+            if gestureMode == .homeScreen {
+                ChartGestureOverlay(
+                    mode: gestureMode,
+                    onTap: onOpenFullScreen,
+                    onDoubleTap: { selectedTimeResolution = nil }
+                )
+                .accessibilityHidden(true)
             }
         }
     }
