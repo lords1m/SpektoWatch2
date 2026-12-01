@@ -219,8 +219,8 @@ private struct SpectrogramFullscreenView: View {
                 frequencySmoothing: frequencySmoothing,
                 noiseFloor: noiseFloor,
                 engineStatus: engineStatus,
-                columnHistory: columnHistory,
-                gestureMode: gestureMode
+                gestureMode: gestureMode,
+                columnHistory: columnHistory
             )
             .padding(.horizontal, 8)
             .padding(.vertical, 44)

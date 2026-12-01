@@ -146,7 +146,7 @@ struct ChartGestureOverlay: UIViewRepresentable {
         var parent: ChartGestureOverlay
         weak var singleTap: UITapGestureRecognizer?
         weak var doubleTap: UITapGestureRecognizer?
-        weak var touch: AxisAwareTouchRecognizer?
+        fileprivate weak var touch: AxisAwareTouchRecognizer?
         weak var hold: UILongPressGestureRecognizer?
         private var isScrubbing = false
 
@@ -220,10 +220,6 @@ private final class AxisAwareTouchRecognizer: UIGestureRecognizer {
 
     override init(target: Any?, action: Selector?) {
         super.init(target: target, action: action)
-    }
-
-    required init?(coder: NSCoder) {
-        super.init(coder: coder)
     }
 
     override func reset() {

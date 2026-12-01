@@ -721,35 +721,6 @@ private struct SpectrumBandChartView: View {
             } else {
                 values = SpectrumBandAggregator.thirdOctaveBands(frequencies: frequencies, spectrum: spectrum)
             }
-
-            private func visibleBandData() -> (SpectrumBandData, [Float]) {
-                let all = computeBandData(mode: mode, frequencies: frequencies, spectrum: spectrum)
-                guard mode == .continuous, all.values.count > 1, all.values.count == frequencies.count else {
-                    return (all, frequencies)
-                }
-                let start = min(0.98, max(0, xWindowStart))
-                let width = min(1 - start, max(0.02, xWindowWidth))
-                let lower = frequencies.firstIndex { frequencyFraction($0) >= start } ?? 0
-                let upper = min(
-                    all.values.count,
-                    max(lower + 1, (frequencies.lastIndex { frequencyFraction($0) <= start + width } ?? (all.values.count - 1)) + 1)
-                )
-                return (
-                    SpectrumBandData(
-                        values: Array(all.values[lower..<upper]),
-                        labels: [],
-                        labelStride: 1
-                    ),
-                    Array(frequencies[lower..<upper])
-                )
-            }
-
-            private func frequencyFraction(_ frequency: Float) -> Double {
-                guard let first = frequencies.first, let last = frequencies.last else { return 0 }
-                let low = max(Double(first), 1)
-                let high = max(Double(last), low + 1)
-                return log(max(Double(frequency), low) / low) / log(high / low)
-            }
             return SpectrumBandData(
                 values: values,
                 labels: SpectrumBandAggregator.thirdOctaveLabels,
@@ -783,6 +754,35 @@ private struct SpectrumBandChartView: View {
                 labelStride: 3
             )
         }
+    }
+
+    private func visibleBandData() -> (SpectrumBandData, [Float]) {
+        let all = computeBandData(mode: mode, frequencies: frequencies, spectrum: spectrum)
+        guard mode == .continuous, all.values.count > 1, all.values.count == frequencies.count else {
+            return (all, frequencies)
+        }
+        let start = min(0.98, max(0, xWindowStart))
+        let width = min(1 - start, max(0.02, xWindowWidth))
+        let lower = frequencies.firstIndex { frequencyFraction($0) >= start } ?? 0
+        let upper = min(
+            all.values.count,
+            max(lower + 1, (frequencies.lastIndex { frequencyFraction($0) <= start + width } ?? (all.values.count - 1)) + 1)
+        )
+        return (
+            SpectrumBandData(
+                values: Array(all.values[lower..<upper]),
+                labels: [],
+                labelStride: 1
+            ),
+            Array(frequencies[lower..<upper])
+        )
+    }
+
+    private func frequencyFraction(_ frequency: Float) -> Double {
+        guard let first = frequencies.first, let last = frequencies.last else { return 0 }
+        let low = max(Double(first), 1)
+        let high = max(Double(last), low + 1)
+        return log(max(Double(frequency), low) / low) / log(high / low)
     }
 
     private func formatHz(_ hz: Float) -> String {
@@ -1616,10 +1616,10 @@ struct PhaseMeterWidget: View {
         case (-0.1)..<0.3: return .yellow
         default: return .green
         }
+    }
 
-        private func resetZoom() {
-            zoomScale = 1
-            gestureStartZoom = nil
-        }
+    private func resetZoom() {
+        zoomScale = 1
+        gestureStartZoom = nil
     }
 }
