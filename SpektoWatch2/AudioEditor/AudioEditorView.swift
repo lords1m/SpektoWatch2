@@ -496,73 +496,97 @@ struct AudioEditorHomeWidget: View {
         .buttonStyle(.plain)
     }
 
-    private func widgetContent(narrow: Bool, listCount: Int) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                Image(systemName: "waveform")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(tint)
-                    .frame(width: 44, height: 44)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(tint.opacity(0.15)))
-                VStack(alignment: .leading, spacing: 2) {
-                    if let latest = latestAudioAsset {
-                        Text(latest.displayTitle)
-                            .font(.system(size: 15, weight: .semibold))
-                            .lineLimit(1)
-                        Text("\(latest.formattedDuration ?? "—") · \(latest.fileURL.pathExtension.uppercased())")
-                            .font(.system(size: 12).monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    } else {
-                        Text("Schneiden & konvertieren")
-                            .font(.system(size: 15, weight: .semibold))
-                            .lineLimit(1)
-                        Text("WAV → MP3, EQ & Filter")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-
-            if listCount > 0 {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(services.recordingManager.audioAssets.dropFirst().prefix(listCount)) { asset in
-                        assetRow(asset).transition(.widgetElement)
-                    }
+    private var latestSummary: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "waveform")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 44, height: 44)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(tint.opacity(0.15)))
+            VStack(alignment: .leading, spacing: 2) {
+                if let latest = latestAudioAsset {
+                    Text(latest.displayTitle)
+                        .font(.system(size: 15, weight: .semibold))
+                        .lineLimit(1)
+                    Text("\(latest.formattedDuration ?? "—") · \(latest.fileURL.pathExtension.uppercased())")
+                        .font(.system(size: 12).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                } else {
+                    Text("Schneiden & konvertieren")
+                        .font(.system(size: 15, weight: .semibold))
+                        .lineLimit(1)
+                    Text("WAV → MP3, EQ & Filter")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
             }
-
             Spacer(minLength: 0)
+        }
+    }
 
-            HStack(spacing: 8) {
-                Button {
-                    if let latest = latestAudioAsset {
-                        activeSource = latest
-                    } else {
-                        showLauncher = true
-                    }
-                } label: {
-                    Label("Bearbeiten", systemImage: "slider.horizontal.3")
-                        .labelStyle(AdaptiveLabelStyle(iconOnly: narrow))
-                }
-                .buttonStyle(.glassWidget(tint, prominent: true))
-                .accessibilityLabel("Bearbeiten")
-
-                Button {
-                    showFileImporter = true
-                } label: {
-                    Label("Import", systemImage: "square.and.arrow.down")
-                        .labelStyle(AdaptiveLabelStyle(iconOnly: narrow))
-                }
-                .buttonStyle(.glassWidget(tint))
-                .accessibilityLabel("Import")
+    private func editButton(iconOnly: Bool) -> some View {
+        Button {
+            if let latest = latestAudioAsset {
+                activeSource = latest
+            } else {
+                showLauncher = true
             }
+        } label: {
+            Label("Bearbeiten", systemImage: "slider.horizontal.3")
+                .labelStyle(AdaptiveLabelStyle(iconOnly: iconOnly))
+        }
+        .buttonStyle(.glassWidget(tint, prominent: true))
+        .accessibilityLabel("Bearbeiten")
+    }
+
+    private func importButton(iconOnly: Bool) -> some View {
+        Button {
+            showFileImporter = true
+        } label: {
+            Label("Import", systemImage: "square.and.arrow.down")
+                .labelStyle(AdaptiveLabelStyle(iconOnly: iconOnly))
+        }
+        .buttonStyle(.glassWidget(tint))
+        .accessibilityLabel("Import")
+    }
+
+    private func widgetContent(narrow: Bool, listCount: Int) -> some View {
+        // Full layout first; when the card is too short for summary, list
+        // and a button row, fall back to a single row so the actions are
+        // never clipped.
+        ViewThatFits(in: .vertical) {
+            VStack(alignment: .leading, spacing: 10) {
+                latestSummary
+
+                if listCount > 0 {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(services.recordingManager.audioAssets.dropFirst().prefix(listCount)) { asset in
+                            assetRow(asset).transition(.widgetElement)
+                        }
+                    }
+                }
+
+                Spacer(minLength: 0)
+
+                HStack(spacing: 8) {
+                    editButton(iconOnly: narrow)
+                    importButton(iconOnly: narrow)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+            // One row: summary on the left, icon-only actions on the right.
+            HStack(spacing: 8) {
+                latestSummary
+                editButton(iconOnly: true).frame(width: 44)
+                importButton(iconOnly: true).frame(width: 44)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func handleImport(_ result: Result<URL, Error>) {

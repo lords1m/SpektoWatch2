@@ -78,89 +78,129 @@ struct RecordingsHomeWidget: View {
         .buttonStyle(.plain)
     }
 
-    private func content(_ layout: Layout) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let latest = recordings.first {
-                HStack(spacing: 10) {
-                    // Leading glyph: the measured level for measurements,
-                    // a waveform for plain audio.
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(tint.opacity(0.15))
-                        if latest.assetKind == .measurement {
-                            VStack(spacing: -2) {
-                                Text(latest.laeqFast > -119 ? "\(Int(latest.laeqFast.rounded()))" : "—")
-                                    .font(.system(size: 16, weight: .bold).monospacedDigit())
-                                Text("dB")
-                                    .font(.system(size: 9, weight: .semibold))
-                            }
-                            .foregroundStyle(tint)
-                        } else {
-                            Image(systemName: "waveform")
-                                .font(.system(size: 18, weight: .semibold))
-                                .foregroundStyle(tint)
-                        }
+    /// Glyph (measured level or waveform) plus name and date/duration.
+    private func latestSummary(_ latest: Recording) -> some View {
+        HStack(spacing: 10) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(tint.opacity(0.15))
+                if latest.assetKind == .measurement {
+                    VStack(spacing: -2) {
+                        Text(latest.laeqFast > -119 ? "\(Int(latest.laeqFast.rounded()))" : "—")
+                            .font(.system(size: 16, weight: .bold).monospacedDigit())
+                        Text("dB")
+                            .font(.system(size: 9, weight: .semibold))
                     }
-                    .frame(width: 44, height: 44)
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(latest.name)
-                            .font(.system(size: 15, weight: .semibold))
-                            .lineLimit(1)
-                        Text("\(latest.formattedDate) · \(latest.formattedDuration)")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                }
-
-                if layout.listCount > 0 {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(recordings.dropFirst().prefix(layout.listCount)) { recording in
-                            recentRow(recording)
-                                .transition(.widgetElement)
-                        }
-                    }
-                }
-
-                Spacer(minLength: 0)
-
-                HStack(spacing: 8) {
-                    Button {
-                        selectedRecording = latest
-                    } label: {
-                        Label("Öffnen", systemImage: "play.fill")
-                            .labelStyle(AdaptiveLabelStyle(iconOnly: layout.iconOnlyButtons))
-                    }
-                    .buttonStyle(.glassWidget(tint, prominent: true))
-                    .accessibilityLabel("Öffnen")
-
-                    Button {
-                        showRecordingsList = true
-                    } label: {
-                        Label("Alle \(recordings.count)", systemImage: "list.bullet")
-                            .labelStyle(AdaptiveLabelStyle(iconOnly: layout.iconOnlyButtons))
-                    }
-                    .buttonStyle(.glassWidget(tint))
-                    .accessibilityLabel("Alle \(recordings.count) Aufnahmen")
-                }
-            } else {
-                Spacer(minLength: 0)
-                HStack(spacing: 10) {
-                    Image(systemName: "waveform.badge.mic")
-                        .font(.system(size: 20, weight: .semibold))
-                        .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(tint)
+                } else {
+                    Image(systemName: "waveform")
+                        .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(tint)
-                    Text("Noch keine Aufnahmen")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(.secondary)
-                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
-                Button("Liste öffnen") { showRecordingsList = true }
-                    .buttonStyle(.glassWidget(tint))
             }
+            .frame(width: 44, height: 44)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(latest.name)
+                    .font(.system(size: 15, weight: .semibold))
+                    .lineLimit(1)
+                Text("\(latest.formattedDate) · \(latest.formattedDuration)")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func openButton(_ latest: Recording, iconOnly: Bool) -> some View {
+        Button {
+            selectedRecording = latest
+        } label: {
+            Label("Öffnen", systemImage: "play.fill")
+                .labelStyle(AdaptiveLabelStyle(iconOnly: iconOnly))
+        }
+        .buttonStyle(.glassWidget(tint, prominent: true))
+        .accessibilityLabel("Öffnen")
+    }
+
+    private func allButton(iconOnly: Bool) -> some View {
+        Button {
+            showRecordingsList = true
+        } label: {
+            Label("Alle \(recordings.count)", systemImage: "list.bullet")
+                .labelStyle(AdaptiveLabelStyle(iconOnly: iconOnly))
+        }
+        .buttonStyle(.glassWidget(tint))
+        .accessibilityLabel("Alle \(recordings.count) Aufnahmen")
+    }
+
+    @ViewBuilder
+    private func content(_ layout: Layout) -> some View {
+        if let latest = recordings.first {
+            // Full layout first; when the card is too short for summary,
+            // list and a button row, fall back to a single row so the
+            // actions are never clipped.
+            ViewThatFits(in: .vertical) {
+                regularContent(latest, layout)
+                compactContent(latest)
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+        } else {
+            emptyContent
+        }
+    }
+
+    private func regularContent(_ latest: Recording, _ layout: Layout) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            latestSummary(latest)
+
+            if layout.listCount > 0 {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(recordings.dropFirst().prefix(layout.listCount)) { recording in
+                        recentRow(recording)
+                            .transition(.widgetElement)
+                    }
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: 8) {
+                openButton(latest, iconOnly: layout.iconOnlyButtons)
+                allButton(iconOnly: layout.iconOnlyButtons)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// One row: summary on the left, icon-only actions on the right.
+    private func compactContent(_ latest: Recording) -> some View {
+        HStack(spacing: 8) {
+            latestSummary(latest)
+            openButton(latest, iconOnly: true).frame(width: 44)
+            allButton(iconOnly: true).frame(width: 44)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    private var emptyContent: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Spacer(minLength: 0)
+            HStack(spacing: 10) {
+                Image(systemName: "waveform.badge.mic")
+                    .font(.system(size: 20, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(tint)
+                Text("Noch keine Aufnahmen")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+            }
+            Spacer(minLength: 0)
+            Button("Liste öffnen") { showRecordingsList = true }
+                .buttonStyle(.glassWidget(tint))
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
