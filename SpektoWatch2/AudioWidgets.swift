@@ -22,6 +22,7 @@ enum SpectrumBandMode: String, CaseIterable {
 struct FrequencySpectrumWidget: View {
     var audioEngine: AudioEngine
     private let live: LiveAcousticState
+    @ScaledMetric(relativeTo: .caption2) private var legendFontSize: CGFloat = 11
     var settings: [String: String]
     var modeOverride: SpectrumBandMode?
     var gestureMode: ChartGestureMode
@@ -655,6 +656,7 @@ private struct SpectrumBandData {
 
 // MARK: - Spectrum Band Chart
 private struct SpectrumBandChartView: View {
+    @ScaledMetric(relativeTo: .caption) private var axisFontSize: CGFloat = 11
     let mode: SpectrumBandMode
     let frequencies: [Float]
     let spectrum: [Float]
@@ -718,7 +720,8 @@ private struct SpectrumBandChartView: View {
             let minDB: Double = min(yMinDB, yMaxDB - 5)
             let maxDB: Double = max(yMaxDB, yMinDB + 5)
             // One labelled tick per ~26pt so small widgets don't stack labels.
-                    let majorTicks = ScientificAxis.majorTicks(min: minDB, max: maxDB, targetTicks: max(3, min(9, Int(chartRect.height / 26))))
+            let tickSpacing = max(26, axisFontSize * 2.4)
+            let majorTicks = ScientificAxis.majorTicks(min: minDB, max: maxDB, targetTicks: max(3, min(9, Int(chartRect.height / tickSpacing))))
             let minorTicks = ScientificAxis.minorTicks(major: majorTicks, subdivisions: 2)
 
             if showGrid {
@@ -1310,13 +1313,13 @@ struct LevelMeterWidget: View {
         static func horizontal(_ s: CGSize, statCount: Int) -> MeterLayout {
             var l = MeterLayout()
             l.showsTitle = s.height >= 88
-            l.showsScale = s.height >= 104
+            l.showsScale = s.height >= 128
             l.centersReading = s.height >= 300
             l.barThickness = s.height > 420 ? 24 : (s.height > 300 ? 20 : (s.height > 150 ? 14 : 10))
             // Quantised to 2pt so a drag doesn't re-render text every point.
             let raw = min(s.height * (l.showsTitle ? 0.26 : 0.5), s.width * 0.26, l.centersReading ? 96 : 76)
             l.numberSize = (max(22, raw) / 2).rounded() * 2
-            l.showsUnit = s.width >= 110
+            l.showsUnit = true
             guard statCount > 0 else { return l }
             if s.height >= 200 {
                 l.tilesPerRow = max(1, min(statCount, Int((s.width + 6) / 74)))
@@ -1333,7 +1336,7 @@ struct LevelMeterWidget: View {
             l.stacked = s.width < 96
             l.barThickness = s.width > 250 ? 20 : 14
             if l.stacked {
-                l.showsTitle = false
+                l.showsTitle = s.height >= 120
                 l.showsScale = false
                 l.showsUnit = s.height >= 120
                 l.numberSize = (max(18, min(s.width * 0.42, 28)) / 2).rounded() * 2
@@ -1507,6 +1510,10 @@ struct LevelMeterWidget: View {
         if layout.stacked {
             // One column wide: reading on top, the bar fills the rest.
             VStack(spacing: 6) {
+                if layout.showsTitle {
+                    compactMeterTitle
+                        .transition(.widgetElement)
+                }
                 Text(levelText(level, minDB: minDB))
                     .modifier(HeroFont(isHome: isHome, size: layout.numberSize, numerals: numerals))
                     .lineLimit(1)
@@ -1622,6 +1629,14 @@ struct LevelMeterWidget: View {
             .foregroundStyle(tint)
             .labelStyle(.titleAndIcon)
             .lineLimit(1)
+    }
+
+    private var compactMeterTitle: some View {
+        Text("Pegel")
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(AudioWidgetType.levelMeter.glassTint)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
     }
 
     private func statTile(_ key: String) -> some View {

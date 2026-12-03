@@ -30,46 +30,61 @@ struct SpektralanalyseLaborWidget: View {
 
     var body: some View {
         GeometryReader { geo in
-            // Narrow card: icon-only tabs instead of squeezed titles.
+            // Use a single 44pt menu when three accessible tab targets cannot fit.
+            let usesMenu = geo.size.width < 150
             let iconTabs = geo.size.width < 230
-            labContent(iconTabs: iconTabs, width: geo.size.width)
+            labContent(iconTabs: iconTabs, usesMenu: usesMenu, width: geo.size.width)
                 .animation(.widgetReflow, value: iconTabs)
+                .animation(.widgetReflow, value: usesMenu)
         }
         .innerCanvas(cornerRadius: 0)
     }
 
-    private func labContent(iconTabs: Bool, width: CGFloat) -> some View {
+    private func labContent(iconTabs: Bool, usesMenu: Bool, width: CGFloat) -> some View {
         VStack(spacing: 0) {
             // Tab bar: segmented capsule with a soft tinted selection.
-            HStack(spacing: 2) {
-                ForEach(LabTab.allCases, id: \.self) { tab in
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            selectedTab = tab
+            Group {
+                if usesMenu {
+                    Picker(selectedTab.rawValue, selection: $selectedTab) {
+                        ForEach(LabTab.allCases, id: \.self) { tab in
+                            Text(tab.rawValue).tag(tab)
                         }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: tab.icon)
-                                .font(.system(size: 11, weight: .semibold))
-                            if !iconTabs {
-                                Text(tab.rawValue)
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.7)
-                                    .transition(.opacity)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                        .foregroundStyle(selectedTab == tab ? labTint : .secondary)
-                        .background {
-                            if selectedTab == tab {
-                                Capsule().fill(labTint.opacity(0.16))
-                            }
-                        }
-                        .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(tab.rawValue)
+                    .pickerStyle(.menu)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                } else {
+                    HStack(spacing: 2) {
+                        ForEach(LabTab.allCases, id: \.self) { tab in
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    selectedTab = tab
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: tab.icon)
+                                        .font(.system(size: 11, weight: .semibold))
+                                    if !iconTabs {
+                                        Text(tab.rawValue)
+                                            .font(.system(size: 12, weight: .semibold))
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.7)
+                                            .transition(.opacity)
+                                    }
+                                }
+                                .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
+                                .foregroundStyle(selectedTab == tab ? labTint : .secondary)
+                                .background {
+                                    if selectedTab == tab {
+                                        Capsule().fill(labTint.opacity(0.16))
+                                    }
+                                }
+                                .contentShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(tab.rawValue)
+                            .accessibilityAddTraits(selectedTab == tab ? .isSelected : [])
+                        }
+                    }
                 }
             }
             .padding(3)

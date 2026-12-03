@@ -4,6 +4,10 @@ struct SingleValueWidget: View {
     private let audioEngine: AudioEngine
     private var live: LiveAcousticState { audioEngine.live }
     @Environment(\.designNumerals) private var numerals
+    @ScaledMetric(relativeTo: .caption) private var compactTitleSize: CGFloat = 12
+    @ScaledMetric(relativeTo: .caption) private var titleSize: CGFloat = 14
+    @ScaledMetric(relativeTo: .caption) private var compactUnitSize: CGFloat = 11
+    @ScaledMetric(relativeTo: .caption) private var unitSize: CGFloat = 12
     var settings: [String: String]
 
     init(audioEngine: AudioEngine, settings: [String: String]) {

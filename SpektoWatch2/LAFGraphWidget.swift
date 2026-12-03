@@ -4,6 +4,7 @@ import SwiftUI
 struct LevelHistoryWidget: View {
     private let audioEngine: AudioEngine
     private var live: LiveAcousticState { audioEngine.live }
+    @ScaledMetric(relativeTo: .caption) private var loudnessFontSize: CGFloat = 11
     var settings: [String: String]
     var gestureMode: ChartGestureMode = .passive
     var onOpenFullScreen: () -> Void = {}

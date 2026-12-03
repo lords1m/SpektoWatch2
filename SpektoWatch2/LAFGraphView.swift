@@ -99,6 +99,7 @@ final class LevelHistoryStore {
 /// Pure renderer for the level-history chart. Reads its rolling buffer from a
 /// shared `LevelHistoryStore` so the tile and fullscreen views stay continuous.
 struct LevelHistoryView: View {
+    @ScaledMetric(relativeTo: .caption) private var axisFontSize: CGFloat = 11
     var store: LevelHistoryStore
     var settings: [String: String]
     var gestureMode: ChartGestureMode = .passive
@@ -177,7 +178,8 @@ struct LevelHistoryView: View {
                     let minDB = liveMinDB ?? Double(WidgetSettings.chartYMinDB(currentSettings))
                     let maxDB = liveMaxDB ?? Double(WidgetSettings.chartYMaxDB(currentSettings))
                     // One labelled tick per ~26pt so small widgets don't stack labels.
-                    let majorTicks = ScientificAxis.majorTicks(min: minDB, max: maxDB, targetTicks: max(3, min(9, Int(chartRect.height / 26))))
+                    let tickSpacing = max(26, axisFontSize * 2.4)
+                    let majorTicks = ScientificAxis.majorTicks(min: minDB, max: maxDB, targetTicks: max(3, min(9, Int(chartRect.height / tickSpacing))))
                     let minorTicks = ScientificAxis.minorTicks(major: majorTicks, subdivisions: 2)
 
                     for tick in minorTicks where tick >= minDB && tick <= maxDB {
@@ -197,7 +199,7 @@ struct LevelHistoryView: View {
                         grid.addLine(to: CGPoint(x: chartRect.maxX, y: y))
                         context.stroke(grid, with: .color(ScientificChartPalette.gridMajor), lineWidth: 0.8)
 
-                        let label = Text("\(Int(tick))").font(.readout(size: 9, weight: .regular)).foregroundStyle(ScientificChartPalette.axis)
+                        let label = Text("\(Int(tick))").font(.readout(size: axisFontSize, weight: .regular)).foregroundStyle(ScientificChartPalette.axis)
                         context.draw(label, at: CGPoint(x: chartRect.minX - 16, y: y))
                     }
 
@@ -205,7 +207,8 @@ struct LevelHistoryView: View {
                     // A label is ~32pt wide: in narrow widgets label every
                     // other division (or just the ends) so they never run together.
                     let spacing = chartRect.width / CGFloat(timeDivisions)
-                    let labelEvery = spacing >= 34 ? 1 : (spacing * 2 >= 34 ? 2 : timeDivisions)
+                    let minimumLabelSpacing = axisFontSize * 3.2
+                    let labelEvery = spacing >= minimumLabelSpacing ? 1 : (spacing * 2 >= minimumLabelSpacing ? 2 : timeDivisions)
                     for division in 0...timeDivisions {
                         let x = chartRect.minX + CGFloat(division) / CGFloat(timeDivisions) * chartRect.width
                         var vGrid = Path()
@@ -216,7 +219,7 @@ struct LevelHistoryView: View {
                         let secondsFromNow = -historyOffsetSeconds
                             + Double(visibleTimeSpan.rawValue) * (Double(division) / Double(timeDivisions) - 1.0)
                         let label = Text("\(secondsFromNow.formatted(.number.precision(.fractionLength(1))))s")
-                            .font(.readout(size: 8, weight: .regular))
+                            .font(.readout(size: axisFontSize, weight: .regular))
                             .foregroundStyle(ScientificChartPalette.axis)
                         if division % labelEvery == 0 {
                             // Outer labels align inward so they stay inside the card.
