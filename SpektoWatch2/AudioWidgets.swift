@@ -57,6 +57,9 @@ struct FrequencySpectrumWidget: View {
     @State private var scrubFraction: Double?
     @State private var gestureBadge: String?
     @State private var localGestureSettings: [String: String]?
+    /// Span on the Home Screen; `nil` elsewhere (dashboard, full screen),
+    /// where the widget keeps its legacy layout.
+    @Environment(\.homeSpan) private var homeSpan
 
     private var currentSettings: [String: String] { localGestureSettings ?? settings }
     private var useWidgetOverrides: Bool { WidgetSettings.usesWidgetOverrides(currentSettings) }
@@ -71,6 +74,107 @@ struct FrequencySpectrumWidget: View {
         // so the per-widget setting is always the source of truth.
         modeOverride ?? SpectrumBandMode(settingValue: currentSettings["frequencyBands"] ?? WidgetSettings.defaultSpectrumBandMode)
     }
+
+    // MARK: Home Screen
+
+    private var isHome: Bool { homeSpan != nil && gestureMode != .fullScreen }
+    /// 4+ columns × 2–3 rows: readouts on the leading half, chart trailing.
+    private var isWideHome: Bool { isHome && homeSpan?.layoutClass == .wide }
+    private var homeLayoutClass: HomeWidgetLayoutClass? { isHome ? homeSpan?.layoutClass : nil }
+    /// Hero row above the chart in the 2–3 column classes from two rows up.
+    /// One-row and one-column tiles show the chart alone (no room for a
+    /// title); the wide class carries the hero row in its summary column.
+    private var showsHeroRow: Bool {
+        switch homeLayoutClass {
+        case .compact, .tall, .large: return true
+        default: return false
+        }
+    }
+    private var heroRowSize: CGFloat {
+        switch homeLayoutClass {
+        case .large: return 40
+        case .tall:  return 34
+        default:     return 28
+        }
+    }
+    private var widgetType: AudioWidgetType { modeOverride == nil ? .frequencyDisplay : .octaveBands }
+    private var tint: Color { widgetType.glassTint }
+    /// Band mode actually drawn. The third-octave widget shows the 10
+    /// octave bands (aggregated in `SpectrumBandAggregator`) where 31 thirds
+    /// would be too thin: at ≤ 3 columns, and in the half-width chart of
+    /// the wide class.
+    private var effectiveBandMode: SpectrumBandMode {
+        guard isHome, modeOverride == .thirdOctave, let span = homeSpan,
+              span.columns <= 3 || span.layoutClass == .wide else { return bandMode }
+        return .octave
+    }
+    /// "Oktaven" / "Terzen" for the third-octave widget (its Home title).
+    private var homeModeLabel: String? {
+        guard isHome, modeOverride != nil else { return nil }
+        switch effectiveBandMode {
+        case .octave:
+            return String(localized: "home_widget.octave_bands.mode.octaves", defaultValue: "Oktaven",
+                          comment: "Octave-band widget: bars show whole octaves.")
+        case .thirdOctave:
+            return String(localized: "home_widget.octave_bands.mode.thirds", defaultValue: "Terzen",
+                          comment: "Octave-band widget: bars show third-octave bands.")
+        case .continuous, .bark:
+            return nil
+        }
+    }
+    /// Home title: "Spektrum", or the band resolution ("Terzen" / "Oktaven")
+    /// for the third-octave widget.
+    private var homeTitle: String {
+        if modeOverride == nil { return String(localized: "Spektrum") }
+        return homeModeLabel ?? widgetType.glassTitle
+    }
+    /// Quantity under the title: "Leq".
+    private var homeSubtitle: String {
+        LevelQuantity.equivalent(frequencyWeighting).compactSymbol
+    }
+    private var showsLeqLegend: Bool {
+        WidgetSettings.spectrumShowLeq(currentSettings) && effectiveBandMode != .continuous
+    }
+    /// Legend caption over the chart, from three columns up (in the wide
+    /// class it sits in the summary column instead).
+    private var showsHomeLegendOverlay: Bool {
+        isHome && !isWideHome && (homeSpan?.columns ?? 0) >= 3 && showsLeqLegend
+    }
+    private var homeLegendText: String {
+        String(localized: "home_widget.spectrum.legend", defaultValue: "Balken: aktuell · Linie: Leq",
+               comment: "Spectrum widget legend: bars are the current level, the line marks Leq.")
+    }
+    /// Room above the bars for the legend caption (Home Screen, 3+ columns).
+    private var chartTopInset: CGFloat {
+        isHome && showsHomeLegendOverlay ? 8 + 16 : 8
+    }
+    private var frequencyWeighting: FrequencyWeighting {
+        FrequencyWeighting(rawValue: weighting.uppercased()) ?? .a
+    }
+    private var levelUnit: String { LevelFormatter.unit(for: frequencyWeighting) }
+    private var summaryStatKeys: [String] {
+        [
+            LevelQuantity.maximum(frequencyWeighting, .fast).symbol,
+            LevelQuantity.minimum(frequencyWeighting, .fast).symbol,
+        ]
+    }
+    private var accessibilityText: String {
+        let levels = live.currentSpectrogramData?.levels ?? [:]
+        let leq = LevelQuantity.equivalent(frequencyWeighting)
+        let title = [widgetType.glassTitle, homeModeLabel, leq.compactSymbol]
+            .compactMap { $0 }
+            .joined(separator: ", ")
+        let extra: [(label: String, value: Float?)] = summaryStatKeys.map { key in
+            (label: LevelWidgetHome.statLabel(key), value: LevelWidgetHome.level(levels[key]))
+        }
+        return LevelFormatter.accessibilityLabel(
+            title: title,
+            value: LevelWidgetHome.level(levels[leq.symbol]),
+            unit: levelUnit,
+            extra: extra
+        )
+    }
+
     private var isChartModified: Bool {
         let minDB = liveMinDB ?? Double(WidgetSettings.chartYMinDB(currentSettings))
         let maxDB = liveMaxDB ?? Double(WidgetSettings.chartYMaxDB(currentSettings))
@@ -114,8 +218,68 @@ struct FrequencySpectrumWidget: View {
     }
 
     var body: some View {
+        // The chart keeps its structural identity when the summary column
+        // appears (a separate, conditional child of the stack).
+        HStack(spacing: isWideHome ? 12 : 0) {
+            if isWideHome {
+                LevelWidgetSummaryColumn(
+                    live: live,
+                    quantity: homeSubtitle,
+                    heroKey: LevelQuantity.equivalent(frequencyWeighting).symbol,
+                    unit: levelUnit,
+                    statKeys: Array(summaryStatKeys.prefix((homeSpan?.rows ?? 2) >= 3 ? 2 : 1)),
+                    tint: tint,
+                    title: homeTitle,
+                    heroSize: (homeSpan?.rows ?? 2) >= 3 ? 40 : 34,
+                    footnote: showsLeqLegend ? homeLegendText : nil
+                )
+                .padding(.leading, 8)
+                .padding(.vertical, 4)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
+                .transition(.widgetElement)
+            }
+            VStack(spacing: 4) {
+                if showsHeroRow {
+                    HomeWidgetHeroRow(title: homeTitle, subtitle: homeSubtitle, tint: tint) {
+                        LevelWidgetHeroValue(
+                            live: live,
+                            heroKey: LevelQuantity.equivalent(frequencyWeighting).symbol,
+                            unit: levelUnit,
+                            size: heroRowSize
+                        )
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 4)
+                    .transition(.widgetElement)
+                }
+                chart
+                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .frame(minWidth: 0, maxWidth: .infinity)
+        }
+        .animation(.widgetReflow, value: isWideHome)
+        .animation(.widgetReflow, value: showsHeroRow)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityAction(named: Text("Zurücksetzen"), resetChart)
+        .accessibilityAction(named: Text("dB-Bereich vergrößern")) { adjustDBRange(by: 0.8) }
+        .accessibilityAction(named: Text("dB-Bereich verkleinern")) { adjustDBRange(by: 1.25) }
+        .accessibilityAction(named: Text("Frequenzbereich vergrößern")) { adjustFrequencyRange(by: 0.8) }
+        .accessibilityAction(named: Text("Frequenzbereich verkleinern")) { adjustFrequencyRange(by: 1.25) }
+        .levelWidgetOpenAction(isActive: gestureMode == .homeScreen, action: onOpenFullScreen)
+        // Paused / microphone denied: shared placeholder (Home Screen only),
+        // outside the accessibility element so it stays its own element.
+        .levelWidgetHomeState(for: audioEngine, tint: tint, title: homeTitle, subtitle: homeSubtitle)
+        .onAppear {
+            #if DEBUG
+            print("[FrequencySpectrumWidget] View appeared (\(weighting), \(bandMode.rawValue), override=\(useWidgetOverrides))")
+            #endif
+        }
+    }
+
+    private var chart: some View {
         SpectrumBandChartView(
-            mode: bandMode,
+            mode: effectiveBandMode,
             frequencies: frequencies,
             spectrum: weightedSpectrum,
             precomputedThirdOctave: weightedThirdOctaveBands,
@@ -129,7 +293,9 @@ struct FrequencySpectrumWidget: View {
             yMaxDB: liveMaxDB ?? Double(WidgetSettings.chartYMaxDB(currentSettings)),
             xWindowStart: liveFrequencyStart ?? (Double(currentSettings["chartFrequencyStart"] ?? "0") ?? 0),
             xWindowWidth: liveFrequencyWidth ?? (Double(currentSettings["chartFrequencyWidth"] ?? "1") ?? 1),
-            selectedFraction: scrubFraction
+            selectedFraction: scrubFraction,
+            barTint: isHome ? tint : nil,
+            topInset: chartTopInset
         )
         .innerCanvas(cornerRadius: 0)
         .background {
@@ -156,18 +322,25 @@ struct FrequencySpectrumWidget: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            // Legend for the two series — without it the orange Leq markers
-            // read as unexplained ticks over the live-spectrum bars. Only
-            // from three columns up: in a small widget it would cover the bars.
-            GeometryReader { geo in
-                let fits = geo.size.width >= 220 && geo.size.height >= 120
-                ZStack(alignment: .topTrailing) {
-                    if fits { legend.transition(.widgetElement) }
+            if isHome {
+                // Home Screen: from three columns up, the legend caption
+                // above the bars (the title lives in the hero row).
+                homeChartAnnotations
+                    .allowsHitTesting(false)
+            } else {
+                // Legend for the two series — without it the orange Leq markers
+                // read as unexplained ticks over the live-spectrum bars. Only
+                // from three columns up: in a small widget it would cover the bars.
+                GeometryReader { geo in
+                    let fits = geo.size.width >= 220 && geo.size.height >= 120
+                    ZStack(alignment: .topTrailing) {
+                        if fits { legend.transition(.widgetElement) }
+                    }
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .topTrailing)
+                    .animation(.widgetReflow, value: fits)
                 }
-                .frame(width: geo.size.width, height: geo.size.height, alignment: .topTrailing)
-                .animation(.widgetReflow, value: fits)
+                .allowsHitTesting(false)
             }
-            .allowsHitTesting(false)
         }
         .overlay(alignment: .topLeading) {
             if let text = gestureBadge ?? scrubbedValue {
@@ -189,15 +362,22 @@ struct FrequencySpectrumWidget: View {
                     .padding(6)
             }
         }
-        .accessibilityAction(named: Text("Zurücksetzen"), resetChart)
-        .accessibilityAction(named: Text("dB-Bereich vergrößern")) { adjustDBRange(by: 0.8) }
-        .accessibilityAction(named: Text("dB-Bereich verkleinern")) { adjustDBRange(by: 1.25) }
-        .accessibilityAction(named: Text("Frequenzbereich vergrößern")) { adjustFrequencyRange(by: 0.8) }
-        .accessibilityAction(named: Text("Frequenzbereich verkleinern")) { adjustFrequencyRange(by: 1.25) }
-        .onAppear {
-            #if DEBUG
-            print("[FrequencySpectrumWidget] View appeared (\(weighting), \(bandMode.rawValue), override=\(useWidgetOverrides))")
-            #endif
+    }
+
+    @ViewBuilder
+    private var homeChartAnnotations: some View {
+        if showsHomeLegendOverlay {
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(homeLegendText)
+                    .font(.widgetAxis())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .transition(.widgetElement)
+            }
+            .padding(.top, 4)
+            .padding(.trailing, 8)
+            .animation(.widgetReflow, value: showsHomeLegendOverlay)
+            .accessibilityHidden(true)
         }
     }
 
@@ -308,19 +488,33 @@ struct FrequencySpectrumWidget: View {
         liveFrequencyWidth = newWidth
         gestureBadge = value.kind == .horizontalPinch && bandMode == .continuous
             ? frequencyRangeLabel(start: newX, width: newWidth)
-            : "\(Int(boundedMin.rounded()))–\(Int(boundedMax.rounded())) dB"
+            : "\(Int(boundedMin.rounded()))–\(Int(boundedMax.rounded())) \(levelUnit)"
     }
 
     private func spectrumReadout(atFraction fraction: Double) -> String? {
         guard !weightedSpectrum.isEmpty else { return nil }
-        if bandMode == .thirdOctave, !weightedThirdOctaveBands.isEmpty {
+        if effectiveBandMode == .thirdOctave, !weightedThirdOctaveBands.isEmpty {
             let bands = weightedThirdOctaveBands
             let index = min(
                 min(bands.count, SpectrumBandAggregator.thirdOctaveCenters.count) - 1,
                 Int(fraction * Double(bands.count))
             )
             let center = SpectrumBandAggregator.thirdOctaveCenters[index]
-            return "\(Int(center.rounded())) Hz • \(Int(bands[index].rounded())) dB"
+            return "\(Int(center.rounded())) Hz • " + LevelFormatter.value(bands[index], unit: levelUnit)
+        }
+        if effectiveBandMode == .octave {
+            let precomputed = weightedThirdOctaveBands.count == SpectrumBandAggregator.thirdOctaveCenters.count
+            let bands = SpectrumBandAggregator.octaveBands(
+                frequencies: frequencies,
+                spectrum: weightedSpectrum,
+                fromThirds: precomputed ? weightedThirdOctaveBands : nil
+            )
+            let count = min(bands.count, SpectrumBandAggregator.octaveLabels.count)
+            guard count > 0 else { return nil }
+            let index = max(0, min(count - 1, Int(fraction * Double(count))))
+            let label = SpectrumBandAggregator.octaveLabels[index]
+            let frequencyText = label.hasSuffix("k") ? "\(label.dropLast()) kHz" : "\(label) Hz"
+            return "\(frequencyText) • " + LevelFormatter.value(bands[index], unit: levelUnit)
         }
         let xStart = liveFrequencyStart ?? (Double(currentSettings["chartFrequencyStart"] ?? "0") ?? 0)
         let xWidth = liveFrequencyWidth ?? (Double(currentSettings["chartFrequencyWidth"] ?? "1") ?? 1)
@@ -332,7 +526,7 @@ struct FrequencySpectrumWidget: View {
         var index = (0..<alignedCount).min {
             abs(Double(frequencies[$0]) - targetFrequency) < abs(Double(frequencies[$1]) - targetFrequency)
         } ?? min(weightedSpectrum.count - 1, Int(globalFraction * Double(weightedSpectrum.count)))
-        if bandMode == .continuous, weightedSpectrum.count > 2 {
+        if effectiveBandMode == .continuous, weightedSpectrum.count > 2 {
             let peaks = (1..<(weightedSpectrum.count - 1)).filter {
                 weightedSpectrum[$0] >= weightedSpectrum[$0 - 1]
                     && weightedSpectrum[$0] >= weightedSpectrum[$0 + 1]
@@ -346,7 +540,7 @@ struct FrequencySpectrumWidget: View {
         let frequencyText = frequency >= 1000
             ? "\(Int((frequency / 1000).rounded())) kHz"
             : "\(Int(frequency.rounded())) Hz"
-        return "\(frequencyText) • \(Int(level.rounded())) dB"
+        return "\(frequencyText) • " + LevelFormatter.value(level, unit: levelUnit)
     }
 
     private func resetChart() {
@@ -426,7 +620,7 @@ struct FrequencySpectrumWidget: View {
 
     @ViewBuilder
     private var legend: some View {
-            if WidgetSettings.spectrumShowLeq(currentSettings), bandMode != .continuous {
+            if WidgetSettings.spectrumShowLeq(currentSettings), effectiveBandMode != .continuous {
                 HStack(spacing: 10) {
                     HStack(spacing: 4) {
                         Capsule()
@@ -441,7 +635,7 @@ struct FrequencySpectrumWidget: View {
                         Text("Leq")
                     }
                 }
-                .font(.system(size: 10, weight: .medium))
+                .font(.widgetAxis())
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
@@ -482,6 +676,12 @@ private struct SpectrumBandChartView: View {
     var xWindowStart: Double = 0
     var xWindowWidth: Double = 1
     var selectedFraction: Double?
+    /// Home Screen styling: current bars as a flat fill at 0.35 of this
+    /// tint, Leq marks as solid 2.5pt lines in the full tint. `nil` keeps
+    /// the legacy accent gradient bars with orange Leq marks.
+    var barTint: Color? = nil
+    /// Space above the plot (room for annotations drawn over the chart).
+    var topInset: CGFloat = 8
 
     #if DEBUG
     @State private var diagnosticsCounter: Int = 0
@@ -499,7 +699,7 @@ private struct SpectrumBandChartView: View {
             let windowWidth = min(1 - windowStart, max(0.02, xWindowWidth))
 
             if bands.isEmpty || bands.allSatisfy({ $0 <= -100 }) {
-                let text = Text("Warte auf Audio …").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
+                let text = Text("Warte auf Audio …").font(.system(.footnote, weight: .medium)).foregroundStyle(.secondary)
                 context.draw(text, at: CGPoint(x: size.width/2, y: size.height/2))
                 return
             }
@@ -507,7 +707,7 @@ private struct SpectrumBandChartView: View {
             let bottomPadding: CGFloat = 22
             let leftPadding: CGFloat = 34
             let rightPadding: CGFloat = 8
-            let topPadding: CGFloat = 8
+            let topPadding: CGFloat = topInset
             let chartRect = CGRect(
                 x: leftPadding,
                 y: topPadding,
@@ -538,7 +738,7 @@ private struct SpectrumBandChartView: View {
                     path.addLine(to: CGPoint(x: chartRect.maxX, y: y))
                     context.stroke(path, with: .color(ScientificChartPalette.gridMajor), lineWidth: 0.7)
                     context.draw(
-                        Text("\(Int(tick))").font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
+                        Text("\(Int(tick))").font(.widgetAxis()).foregroundStyle(ScientificChartPalette.axis),
                         at: CGPoint(x: chartRect.minX - 14, y: y)
                     )
                 }
@@ -547,7 +747,7 @@ private struct SpectrumBandChartView: View {
                     let yNorm = ScientificAxis.normalized(tick, min: minDB, max: maxDB)
                     let y = chartRect.maxY - CGFloat(yNorm) * chartRect.height
                     context.draw(
-                        Text("\(Int(tick))").font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
+                        Text("\(Int(tick))").font(.widgetAxis()).foregroundStyle(ScientificChartPalette.axis),
                         at: CGPoint(x: chartRect.minX - 14, y: y)
                     )
                 }
@@ -593,14 +793,19 @@ private struct SpectrumBandChartView: View {
                     // Rounded-top bars with a soft vertical fade: reads as a
                     // modern bar chart on glass rather than a block histogram.
                     let radius = min(barRect.width / 2, 3)
-                    context.fill(
-                        Path(roundedRect: barRect, cornerRadii: RectangleCornerRadii(topLeading: radius, topTrailing: radius)),
-                        with: .linearGradient(
-                            Gradient(colors: [ScientificChartPalette.series, ScientificChartPalette.series.opacity(0.35)]),
-                            startPoint: CGPoint(x: 0, y: chartRect.minY),
-                            endPoint: CGPoint(x: 0, y: chartRect.maxY)
+                    let barPath = Path(roundedRect: barRect, cornerRadii: RectangleCornerRadii(topLeading: radius, topTrailing: radius))
+                    if let barTint {
+                        context.fill(barPath, with: .color(barTint.opacity(0.35)))
+                    } else {
+                        context.fill(
+                            barPath,
+                            with: .linearGradient(
+                                Gradient(colors: [ScientificChartPalette.series, ScientificChartPalette.series.opacity(0.35)]),
+                                startPoint: CGPoint(x: 0, y: chartRect.minY),
+                                endPoint: CGPoint(x: 0, y: chartRect.maxY)
+                            )
                         )
-                    )
+                    }
                     if showLeqOverlay, i < leqValues.count {
                         let leqNorm = CGFloat(ScientificAxis.normalized(Double(leqValues[i]), min: minDB, max: maxDB))
                         let leqClamped = max(0, min(1, leqNorm))
@@ -608,7 +813,11 @@ private struct SpectrumBandChartView: View {
                         var leqPath = Path()
                         leqPath.move(to: CGPoint(x: x + barGap / 2, y: leqY))
                         leqPath.addLine(to: CGPoint(x: x + barWidth - barGap / 2, y: leqY))
-                        context.stroke(leqPath, with: .color(ScientificChartPalette.secondarySeries), lineWidth: 1.4)
+                        context.stroke(
+                            leqPath,
+                            with: .color(barTint ?? ScientificChartPalette.secondarySeries),
+                            style: StrokeStyle(lineWidth: barTint == nil ? 1.4 : 2.5, lineCap: .butt)
+                        )
                     }
                 }
             }
@@ -644,12 +853,12 @@ private struct SpectrumBandChartView: View {
 
             if mode == .continuous {
                 context.draw(
-                    Text(formatHz(visibleFrequencies.first ?? 0)).font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
+                    Text(formatHz(visibleFrequencies.first ?? 0)).font(.widgetAxis()).foregroundStyle(ScientificChartPalette.axis),
                     at: CGPoint(x: chartRect.minX, y: height - bottomPadding / 2),
                     anchor: .leading
                 )
                 context.draw(
-                    Text(formatHz(visibleFrequencies.last ?? 0)).font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
+                    Text(formatHz(visibleFrequencies.last ?? 0)).font(.widgetAxis()).foregroundStyle(ScientificChartPalette.axis),
                     at: CGPoint(x: chartRect.maxX, y: height - bottomPadding / 2),
                     anchor: .trailing
                 )
@@ -663,7 +872,7 @@ private struct SpectrumBandChartView: View {
                 for i in stride(from: 0, to: bandData.labels.count, by: labelStride) {
                     let x = chartRect.minX + CGFloat(i) * barWidth + barWidth / 2
                     context.draw(
-                        Text(bandData.labels[i]).font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
+                        Text(bandData.labels[i]).font(.widgetAxis()).foregroundStyle(ScientificChartPalette.axis),
                         at: CGPoint(x: x, y: height - bottomPadding / 2)
                     )
                 }
@@ -835,6 +1044,9 @@ struct LevelMeterWidget: View {
     @State private var liveRange: (min: Double, max: Double)?
     @State private var rangeBadge: String?
     @State private var peakValueFrame: CGRect?
+    /// Span on the Home Screen; `nil` elsewhere (dashboard, full screen),
+    /// where the meter keeps its legacy geometry-driven layout.
+    @Environment(\.homeSpan) private var homeSpan
 
     init(
         audioEngine: AudioEngine,
@@ -861,11 +1073,55 @@ struct LevelMeterWidget: View {
     }
 
     private var weightingLabel: String {
-        switch audioEngine.frequencyWeighting {
-        case .a: return "dB(A)"
-        case .c: return "dB(C)"
-        case .z: return "dB(Z)"
+        LevelFormatter.unit(for: audioEngine.frequencyWeighting)
+    }
+
+    // MARK: Home Screen
+
+    private var isHome: Bool { homeSpan != nil && gestureMode != .fullScreen }
+    private var homeLayoutClass: HomeWidgetLayoutClass? { isHome ? homeSpan?.layoutClass : nil }
+    private var tint: Color { AudioWidgetType.levelMeter.glassTint }
+    /// Measured quantity at the header's trailing side: "LAF", "LCS" …
+    private var quantitySymbol: String {
+        LevelFormatter.quantityLabel(audioEngine.frequencyWeighting, audioEngine.timeWeighting)
+    }
+    /// Title of the hero row on the Home Screen (the tile has no header strip).
+    private var meterHomeTitle: String {
+        String(localized: "Pegel")
+    }
+    /// Wide class, horizontal meter: hero row/stats leading, gauge trailing.
+    private var showsTwoColumnHome: Bool {
+        homeLayoutClass == .wide && orientation == .horizontal
+    }
+    /// Vertical meter from five rows up: the level history fills the
+    /// space between the reading and the stats.
+    private var showsHistoryCurve: Bool {
+        isHome && orientation == .vertical && (homeSpan?.rows ?? 0) >= 5
+    }
+    private var peakTitle: String {
+        String(localized: "home_widget.level_meter.peak", defaultValue: "Spitze",
+               comment: "Level meter: peak-hold value label (scale row and VoiceOver).")
+    }
+    private var resetPeakTitle: String {
+        String(localized: "home_widget.level_meter.reset_peak", defaultValue: "Spitzenwert zurücksetzen",
+               comment: "Level meter: VoiceOver action that resets the peak hold.")
+    }
+
+    /// "Pegel, 62,4 Dezibel A, Spitze 74,0, Leq 60,1, …"
+    private func accessibilityText(level: Float, peak: Float, minDB: Float) -> String {
+        var extra: [(label: String, value: Float?)] = []
+        if showPeak {
+            extra.append((label: peakTitle, value: LevelWidgetHome.level(peak > minDB ? peak : nil)))
         }
+        for key in statKeys {
+            extra.append((label: WidgetSettings.levelMeterStatLabel(key), value: LevelWidgetHome.level(levels[key])))
+        }
+        return LevelFormatter.accessibilityLabel(
+            title: String(localized: "Pegel"),
+            value: level.isFinite && level > minDB ? level : nil,
+            unit: weightingLabel,
+            extra: extra
+        )
     }
 
     private var orientation: LevelMeterOrientation {
@@ -896,6 +1152,8 @@ struct LevelMeterWidget: View {
             Group {
                 if orientation == .vertical {
                     verticalMeterBody(layout, level: level, peak: peak, minDB: minDB, maxDB: maxDB)
+                } else if showsTwoColumnHome {
+                    wideHorizontalMeterBody(layout, level: level, peak: peak, minDB: minDB, maxDB: maxDB)
                 } else {
                     horizontalMeterBody(layout, level: level, peak: peak, minDB: minDB, maxDB: maxDB)
                 }
@@ -946,9 +1204,16 @@ struct LevelMeterWidget: View {
                     .padding(6)
             }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityText(level: level, peak: peak, minDB: minDB))
         .accessibilityAction(named: Text("Zurücksetzen"), resetScale)
         .accessibilityAction(named: Text("dB-Bereich vergrößern")) { adjustScale(by: 0.8) }
         .accessibilityAction(named: Text("dB-Bereich verkleinern")) { adjustScale(by: 1.25) }
+        .accessibilityAction(named: Text(resetPeakTitle), resetPeakHold)
+        .levelWidgetOpenAction(isActive: gestureMode == .homeScreen, action: onOpenFullScreen)
+        // Paused / microphone denied: shared placeholder (Home Screen only),
+        // outside the accessibility element so it stays its own element.
+        .levelWidgetHomeState(for: audioEngine, tint: tint, title: meterHomeTitle, subtitle: quantitySymbol)
     }
 
     private func handleScaleGesture(_ value: ChartTouchValue, size: CGSize) {
@@ -991,7 +1256,7 @@ struct LevelMeterWidget: View {
         let boundedMin = max(-20, min(140, minDB))
         let boundedMax = min(160, max(boundedMin + 5, maxDB))
         liveRange = (boundedMin, boundedMax)
-        rangeBadge = "\(Int(boundedMin.rounded()))–\(Int(boundedMax.rounded())) dB"
+        rangeBadge = "\(Int(boundedMin.rounded()))–\(Int(boundedMax.rounded())) \(weightingLabel)"
     }
 
     private func resetScale() {
@@ -1088,21 +1353,64 @@ struct LevelMeterWidget: View {
     /// Current level as the kernel headline (the card header no longer carries
     /// it). "—" below the floor; colored by the (muted) zone it falls in.
     private func levelText(_ level: Float, minDB: Float) -> String {
-        level.isFinite && level > minDB ? String(format: "%.1f", locale: .current, level) : "—"
+        LevelFormatter.value(level.isFinite && level > minDB ? level : nil)
+    }
+
+    /// Hero number font: Dynamic Type aware on the Home Screen, the legacy
+    /// fit-to-card size elsewhere.
+    private struct HeroFont: ViewModifier {
+        let isHome: Bool
+        let size: CGFloat
+        let numerals: NumeralStyle
+
+        @ViewBuilder
+        func body(content: Content) -> some View {
+            if isHome {
+                content.widgetHeroFont(size: size, numerals: numerals)
+            } else {
+                content
+                    .font(.numerals(numerals, size: size, weight: .bold))
+                    .monospacedDigit()
+            }
+        }
+    }
+
+    /// Home Screen: whether the hero row carries a title. The one-cell,
+    /// one-row and one-column classes have no room for it and keep the
+    /// reading (and gauge) alone; VoiceOver still gets the title.
+    private func homeHasTitle(_ layout: MeterLayout) -> Bool {
+        guard isHome, layout.showsTitle else { return false }
+        switch homeLayoutClass {
+        case .compact, .wide, .tall, .large: return true
+        default: return false
+        }
+    }
+
+    /// The reading, with title and quantity beside (or above) it on the
+    /// Home Screen where they fit.
+    @ViewBuilder
+    private func readingRow(_ level: Float, minDB: Float, layout: MeterLayout) -> some View {
+        if homeHasTitle(layout) {
+            HomeWidgetHeroRow(title: meterHomeTitle, subtitle: quantitySymbol, tint: tint) {
+                reading(level, minDB: minDB, layout: layout)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            reading(level, minDB: minDB, layout: layout)
+        }
     }
 
     private func reading(_ level: Float, minDB: Float, layout: MeterLayout) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(levelText(level, minDB: minDB))
-                .font(.numerals(numerals, size: layout.numberSize, weight: .bold))
-                .monospacedDigit()
+                .modifier(HeroFont(isHome: isHome, size: layout.numberSize, numerals: numerals))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .contentTransition(.numericText())
             if layout.showsUnit {
                 Text(weightingLabel)
-                    .font(.system(size: layout.numberSize > 40 ? 15 : 12, weight: .medium))
+                    .font(layout.numberSize > 40 ? .system(.subheadline, weight: .medium) : .widgetUnit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .fixedSize()
@@ -1113,17 +1421,20 @@ struct LevelMeterWidget: View {
 
     @ViewBuilder
     private func horizontalMeterBody(_ layout: MeterLayout, level: Float, peak: Float, minDB: Float, maxDB: Float) -> some View {
+        // On the Home Screen the hero row carries the title, so the reading
+        // stays at the top instead of moving to the vertical centre.
+        let centersReading = layout.centersReading && !isHome
         VStack(alignment: .leading, spacing: layout.showsTitle ? 8 : 6) {
-            if layout.centersReading {
-                meterTitle
+            if centersReading {
+                meterTitle(expands: true)
                 Spacer(minLength: 0)
             }
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    if layout.showsTitle && !layout.centersReading {
-                        meterTitle.transition(.widgetElement)
+                    if layout.showsTitle && !centersReading && !isHome {
+                        meterTitle(expands: layout.sideStats == 0).transition(.widgetElement)
                     }
-                    reading(level, minDB: minDB, layout: layout)
+                    readingRow(level, minDB: minDB, layout: layout)
                 }
                 Spacer(minLength: 0)
                 if layout.sideStats > 0 {
@@ -1151,16 +1462,43 @@ struct LevelMeterWidget: View {
                 .transition(.widgetElement)
             }
 
-            GlassLevelBar(
-                value: level, peak: peak, minDB: minDB, maxDB: maxDB,
-                zoneLow: zoneLow, zoneHigh: zoneHigh, showPeak: showPeak, axis: .horizontal
-            )
-            .frame(height: layout.barThickness)
+            meterBar(level: level, peak: peak, minDB: minDB, maxDB: maxDB, axis: .horizontal)
+                .frame(height: layout.barThickness)
 
             if layout.showsScale {
                 scaleRow(minDB: minDB, maxDB: maxDB, peakDB: showPeak ? peak : nil)
                     .transition(.widgetElement)
             }
+        }
+    }
+
+    /// Home Screen `.wide` class (4 columns × 2–3 rows), horizontal meter:
+    /// hero row (reading, title, quantity) and stats on the leading half,
+    /// the gauge with its scale on the trailing half.
+    @ViewBuilder
+    private func wideHorizontalMeterBody(_ layout: MeterLayout, level: Float, peak: Float, minDB: Float, maxDB: Float) -> some View {
+        let statLimit = (homeSpan?.rows ?? 2) >= 3 ? 3 : 2
+        HStack(alignment: .center, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                HomeWidgetHeroRow(title: meterHomeTitle, subtitle: quantitySymbol, tint: tint) {
+                    reading(level, minDB: minDB, layout: layout)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer(minLength: 0)
+                ForEach(statKeys.prefix(statLimit), id: \.self) { key in
+                    statRow(key)
+                }
+            }
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+
+            VStack(spacing: 6) {
+                Spacer(minLength: 0)
+                meterBar(level: level, peak: peak, minDB: minDB, maxDB: maxDB, axis: .horizontal)
+                    .frame(height: max(layout.barThickness, 16))
+                scaleRow(minDB: minDB, maxDB: maxDB, peakDB: showPeak ? peak : nil)
+                Spacer(minLength: 0)
+            }
+            .frame(minWidth: 0, maxWidth: .infinity)
         }
     }
 
@@ -1170,41 +1508,42 @@ struct LevelMeterWidget: View {
             // One column wide: reading on top, the bar fills the rest.
             VStack(spacing: 6) {
                 Text(levelText(level, minDB: minDB))
-                    .font(.numerals(numerals, size: layout.numberSize, weight: .bold))
-                    .monospacedDigit()
+                    .modifier(HeroFont(isHome: isHome, size: layout.numberSize, numerals: numerals))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
                 if layout.showsUnit {
                     Text(weightingLabel)
-                        .font(.system(size: 10, weight: .medium))
+                        .font(.widgetAxis())
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
                         .transition(.widgetElement)
                 }
-                GlassLevelBar(
-                    value: level, peak: peak, minDB: minDB, maxDB: maxDB,
-                    zoneLow: zoneLow, zoneHigh: zoneHigh, showPeak: showPeak, axis: .vertical
-                )
-                .frame(width: layout.barThickness)
-                .frame(maxHeight: .infinity)
+                meterBar(level: level, peak: peak, minDB: minDB, maxDB: maxDB, axis: .vertical)
+                    .frame(width: layout.barThickness)
+                    .frame(maxHeight: .infinity)
             }
             .frame(maxWidth: .infinity)
         } else {
             HStack(spacing: 14) {
-                GlassLevelBar(
-                    value: level, peak: peak, minDB: minDB, maxDB: maxDB,
-                    zoneLow: zoneLow, zoneHigh: zoneHigh, showPeak: showPeak, axis: .vertical
-                )
-                .frame(width: layout.barThickness)
+                meterBar(level: level, peak: peak, minDB: minDB, maxDB: maxDB, axis: .vertical)
+                    .frame(width: layout.barThickness)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    if layout.showsTitle {
-                        meterTitle.transition(.widgetElement)
+                    if layout.showsTitle && !isHome {
+                        meterTitle(expands: true).transition(.widgetElement)
                     }
-                    reading(level, minDB: minDB, layout: layout)
-                    Spacer(minLength: 2)
+                    readingRow(level, minDB: minDB, layout: layout)
+                    if showsHistoryCurve {
+                        // Tall card: the recent level curve fills the space
+                        // between the reading and the stats at the bottom.
+                        LevelHistorySparkline(live: live, minDB: minDB, maxDB: maxDB, tint: tint)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .padding(.vertical, 6)
+                            .transition(.widgetElement)
+                    } else {
+                        Spacer(minLength: 2)
+                    }
                     // Compact label-left / value-right rows: as many as the
                     // card's height allows.
                     ForEach(statKeys.prefix(layout.sideStats), id: \.self) { key in
@@ -1217,27 +1556,70 @@ struct LevelMeterWidget: View {
         }
     }
 
-    private func statRow(_ key: String) -> some View {
-        HStack(spacing: 6) {
-            Text(WidgetSettings.levelMeterStatLabel(key))
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Spacer(minLength: 2)
-            Text(statValue(key))
-                .font(.numerals(numerals, size: 15, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(statColor(key))
-                .lineLimit(1)
+    /// Level bar. On the Home Screen the peak-hold tick is drawn here in the
+    /// colour of the zone it sits in (the bar's own tick is neutral).
+    private func meterBar(level: Float, peak: Float, minDB: Float, maxDB: Float, axis: Axis) -> some View {
+        GlassLevelBar(
+            value: level, peak: peak, minDB: minDB, maxDB: maxDB,
+            zoneLow: zoneLow, zoneHigh: zoneHigh, showPeak: showPeak && !isHome, axis: axis
+        )
+        .overlay {
+            if isHome && showPeak && peak > minDB {
+                zonePeakMarker(peak: peak, minDB: minDB, maxDB: maxDB, axis: axis)
+            }
         }
     }
 
-    /// Designation of the meter: the widget no longer shows a header when
-    /// idle, so the kernel carries its own tinted title.
-    private var meterTitle: some View {
+    private func zonePeakMarker(peak: Float, minDB: Float, maxDB: Float, axis: Axis) -> some View {
+        GeometryReader { geo in
+            let horizontal = axis == .horizontal
+            let length = horizontal ? geo.size.width : geo.size.height
+            let thickness = horizontal ? geo.size.height : geo.size.width
+            let span = max(maxDB - minDB, 1)
+            let fraction = CGFloat(max(0, min(1, (peak - minDB) / span)))
+            let position = max(2, min(length - 2, fraction * length))
+            Capsule()
+                .fill(MeterZone.color(for: peak, low: zoneLow, high: zoneHigh))
+                .overlay(Capsule().strokeBorder(Color.primary.opacity(0.35), lineWidth: 0.5))
+                .frame(width: horizontal ? 4 : thickness, height: horizontal ? thickness : 4)
+                .position(
+                    x: horizontal ? position : thickness / 2,
+                    y: horizontal ? thickness / 2 : length - position
+                )
+                .animation(.linear(duration: 0.08), value: peak)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func statRow(_ key: String) -> some View {
+        HStack(spacing: 6) {
+            Text(WidgetSettings.levelMeterStatLabel(key))
+                .font(.widgetCaption(weight: .medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Spacer(minLength: 2)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(statValue(key))
+                    .font(.numerals(numerals, size: 15, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(statColor(key))
+                Text(LevelFormatter.unit(forMetricKey: key))
+                    .font(.widgetAxis())
+                    .foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            .layoutPriority(1)
+        }
+    }
+
+    /// Designation of the meter off the Home Screen: the widget no longer
+    /// shows a header when idle, so the kernel carries its own tinted title.
+    /// (On the Home Screen the hero row carries title and quantity.)
+    private func meterTitle(expands: Bool) -> some View {
         Label("Pegel", systemImage: AudioWidgetType.levelMeter.sfSymbol)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(AudioWidgetType.levelMeter.glassTint)
+            .font(.system(.footnote, weight: .semibold))
+            .foregroundStyle(tint)
             .labelStyle(.titleAndIcon)
             .lineLimit(1)
     }
@@ -1245,12 +1627,18 @@ struct LevelMeterWidget: View {
     private func statTile(_ key: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(WidgetSettings.levelMeterStatLabel(key))
-                .font(.system(size: 11, weight: .medium))
+                .font(.widgetAxis())
                 .foregroundStyle(.secondary)
-            Text(statValue(key))
-                .font(.numerals(numerals, size: 16, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(statColor(key))
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(statValue(key))
+                    .font(.numerals(numerals, size: 16, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(statColor(key))
+                Text(LevelFormatter.unit(forMetricKey: key))
+                    .font(.widgetAxis())
+                    .foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
@@ -1265,20 +1653,25 @@ struct LevelMeterWidget: View {
     }
 
     private func statValue(_ key: String) -> String {
-        guard let v = levels[key], v.isFinite, v > -119 else { return "—" }
-        return String(format: "%.1f", locale: .current, v)
+        LevelFormatter.value(LevelWidgetHome.level(levels[key]))
     }
 
+    /// Scale ticks; the top end carries the unit ("110 dB(A)"). In the
+    /// narrow Home classes the middle tick gives way to the peak readout.
+    @ViewBuilder
     private func scaleRow(minDB: Float, maxDB: Float, peakDB: Float?) -> some View {
+        let showsMiddle = !(isHome && (homeLayoutClass == .compact || homeLayoutClass == .wide))
         HStack(spacing: 0) {
-            Text("\(Int(minDB))")
+            Text(LevelFormatter.integerValue(minDB))
             Spacer()
-            Text("\(Int((minDB + maxDB) / 2))")
-            Spacer()
-            Text("\(Int(maxDB))")
+            if showsMiddle {
+                Text(LevelFormatter.integerValue((minDB + maxDB) / 2))
+                Spacer()
+            }
+            Text(LevelFormatter.integerValue(maxDB) + LevelFormatter.valueUnitSeparator + weightingLabel)
             if let peakDB, peakDB > minDB {
                 Spacer(minLength: 8)
-                Text(String(format: "Spitze %.0f", peakDB))
+                Text(peakTitle + " " + LevelFormatter.value(peakDB))
                     .fontWeight(.semibold)
                     .foregroundStyle(ScientificChartPalette.secondarySeries)
                     .contentShape(Rectangle())
@@ -1291,13 +1684,13 @@ struct LevelMeterWidget: View {
                         }
                     }
                     .onTapGesture(perform: resetPeakHold)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAction(named: Text("Zurücksetzen"), resetPeakHold)
-                    .accessibilityHint("Tippen setzt die Spitzenwert-Haltefunktion zurück")
+                    // VoiceOver: the meter is one combined element; the
+                    // reset is its "Spitzenwert zurücksetzen" action.
             }
         }
-        .font(.system(size: 10, weight: .medium).monospacedDigit())
-        .foregroundStyle(.tertiary)
+        .font(.widgetAxis())
+        .foregroundStyle(isHome ? HierarchicalShapeStyle.secondary : HierarchicalShapeStyle.tertiary)
+        .lineLimit(1)
     }
 
     private func resetPeakHold() {
@@ -1309,6 +1702,12 @@ struct LevelMeterWidget: View {
 // MARK: - Octave Band Analyzer Widget
 struct OctaveBandWidget: View {
     var audioEngine: AudioEngine
+
+    // Explicit init: the private environment property below would otherwise
+    // make the memberwise initializer file-private.
+    init(audioEngine: AudioEngine) {
+        self.audioEngine = audioEngine
+    }
 
     private var weightedOctaveBands: [Float] {
         switch audioEngine.frequencyWeighting {
@@ -1325,20 +1724,87 @@ struct OctaveBandWidget: View {
         }
     }
 
+    private var bandLeqOctaveForWeighting: [Float] {
+        switch audioEngine.frequencyWeighting {
+        case .a: return audioEngine.live.bandLeqOctaveA
+        case .c: return audioEngine.live.bandLeqOctaveC
+        case .z: return audioEngine.live.bandLeqOctaveZ
+        }
+    }
+
+    /// Span on the Home Screen; `nil` elsewhere (legacy layout).
+    @Environment(\.homeSpan) private var homeSpan
+    private var tint: Color { AudioWidgetType.octaveBands.glassTint }
+    /// Octaves instead of 31 thin thirds at ≤ 3 columns on the Home Screen.
+    private var mode: SpectrumBandMode {
+        guard let span = homeSpan, span.columns <= 3 else { return .thirdOctave }
+        return .octave
+    }
+
+    /// Home title: the band resolution, "Oktaven" or "Terzen".
+    private var homeTitle: String {
+        switch mode {
+        case .octave:
+            return String(localized: "home_widget.octave_bands.mode.octaves", defaultValue: "Oktaven",
+                          comment: "Octave-band widget: bars show whole octaves.")
+        default:
+            return String(localized: "home_widget.octave_bands.mode.thirds", defaultValue: "Terzen",
+                          comment: "Octave-band widget: bars show third-octave bands.")
+        }
+    }
+    private var leqQuantity: LevelQuantity { .equivalent(audioEngine.frequencyWeighting) }
+    private var showsHeroRow: Bool {
+        switch homeSpan?.layoutClass {
+        case .compact, .tall, .large: return true
+        default: return false
+        }
+    }
+
+    private var accessibilityText: String {
+        let weighting = audioEngine.frequencyWeighting
+        let leq = LevelQuantity.equivalent(weighting)
+        let levels = audioEngine.live.currentSpectrogramData?.levels ?? [:]
+        return LevelFormatter.accessibilityLabel(
+            title: "\(AudioWidgetType.octaveBands.glassTitle), \(leq.compactSymbol)",
+            value: LevelWidgetHome.level(levels[leq.symbol]),
+            unit: LevelFormatter.unit(for: weighting)
+        )
+    }
+
     var body: some View {
         let weighting = audioEngine.frequencyWeighting.rawValue
         let frequencies = audioEngine.live.currentSpectrogramData?.frequencies ?? []
         let spectrum = audioEngine.live.currentSpectrogramData?.magnitudes(for: weighting) ?? []
-        SpectrumBandChartView(
-            mode: .thirdOctave,
-            frequencies: frequencies,
-            spectrum: spectrum,
-            precomputedThirdOctave: weightedOctaveBands,
-            precomputedBark: [],  // OctaveBandWidget always uses .thirdOctave
-            leqThirds: bandLeqForWeighting,
-            precomputedOctaveLeq: [],
-            weightingLabel: weighting
-        )
+        VStack(spacing: 4) {
+            if showsHeroRow {
+                // Home Screen: hero Leq with title ("Terzen"/"Oktaven") and
+                // quantity beside it (caption line above in narrow tiles).
+                HomeWidgetHeroRow(title: homeTitle, subtitle: leqQuantity.compactSymbol, tint: tint) {
+                    LevelWidgetHeroValue(
+                        live: audioEngine.live,
+                        heroKey: leqQuantity.symbol,
+                        unit: LevelFormatter.unit(for: audioEngine.frequencyWeighting),
+                        size: 28
+                    )
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
+            }
+            SpectrumBandChartView(
+                mode: mode,
+                frequencies: frequencies,
+                spectrum: spectrum,
+                precomputedThirdOctave: weightedOctaveBands,
+                precomputedBark: [],  // OctaveBandWidget uses .thirdOctave (or .octave on small Home tiles)
+                leqThirds: bandLeqForWeighting,
+                precomputedOctaveLeq: homeSpan == nil ? [] : bandLeqOctaveForWeighting,
+                weightingLabel: weighting,
+                barTint: homeSpan == nil ? nil : tint
+            )
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .levelWidgetHomeState(for: audioEngine, tint: tint, title: homeTitle, subtitle: leqQuantity.compactSymbol)
         .onAppear {
             #if DEBUG
             print("[OctaveBandWidget] View appeared")

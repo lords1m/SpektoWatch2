@@ -274,6 +274,11 @@ struct HomeScreenTileView: View {
                 heightOverride: displaySize.height
             )
             .equatable()
+            // Widgets lay out by span (`\.homeSpan` / `\.homeWidgetLayoutClass`):
+            // the snapped target while an edge is dragged, the placed span otherwise.
+            .environment(\.homeSpan, resizeTarget ?? span)
+            // Fixed-size tile: cap Dynamic Type where text still fits.
+            .dynamicTypeSize(...HomeWidgetTypography.maximumDynamicTypeSize)
             .frame(width: displaySize.width, height: displaySize.height)
             // In jiggle mode a tap edits the widget, like iOS; the live
             // content underneath stops taking touches.

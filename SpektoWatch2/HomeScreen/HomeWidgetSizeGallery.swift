@@ -137,6 +137,8 @@ struct HomeWidgetSizeGallery: View {
                                             chrome: .homeWidget,
                                             heightOverride: cell.frame.height
                                         )
+                                        .environment(\.homeSpan, cell.span)
+                                        .dynamicTypeSize(...HomeWidgetTypography.maximumDynamicTypeSize)
                                         .frame(width: cell.frame.width, height: cell.frame.height)
                                         Text(cell.span.label).font(.caption2.monospacedDigit())
                                     }
