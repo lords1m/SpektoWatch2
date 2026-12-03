@@ -3005,6 +3005,91 @@
           }
         }
       }
+    },
+    "home_widget.octave_bands.mode.octaves" : {
+      "comment" : "Spectrum home widget: band resolution label when octave bands are shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oktaven"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Octaves"
+          }
+        }
+      }
+    },
+    "home_widget.octave_bands.mode.thirds" : {
+      "comment" : "Spectrum home widget: band resolution label when third-octave bands are shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Third octaves"
+          }
+        }
+      }
+    },
+    "home_widget.spectrum.legend" : {
+      "comment" : "Spectrum home widget: chart legend.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balken: aktuell · Linie: Leq"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bars: current · Line: Leq"
+          }
+        }
+      }
+    },
+    "home_widget.level_meter.peak" : {
+      "comment" : "Level meter home widget: peak hold label.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spitze"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peak"
+          }
+        }
+      }
+    },
+    "home_widget.level_meter.reset_peak" : {
+      "comment" : "Level meter home widget: VoiceOver action that resets the peak hold.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spitzenwert zurücksetzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset peak hold"
+          }
+        }
+      }
     }
   },
   "version" : "1.3"
