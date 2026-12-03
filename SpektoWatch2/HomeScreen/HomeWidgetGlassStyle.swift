@@ -171,6 +171,56 @@ struct MediaExpandButton: View {
     }
 }
 
+// MARK: Widget card surface
+
+/// Translucent frosted glass surface for Home Screen widget cards.
+///
+/// Home widgets live inside a paged `TabView` and vertical `ScrollView`, where
+/// `.glassEffect(.regular)` samples empty/black out-of-bounds pixels while
+/// off-screen or crossing the viewport edge — making cards flash dark on every
+/// swipe or view change before adapting back to light. SwiftUI's `Material`
+/// follows `colorScheme` deterministically instead of live backdrop luminance,
+/// paired with the Ferrite sheen, specular rim and drop shadow so widgets keep
+/// their spatial glass look over `HomeMeshWallpaper` with zero dark flashes.
+struct HomeWidgetGlassSurface<S: InsettableShape>: ViewModifier {
+    var shape: S
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        if reduceTransparency {
+            content
+                .background(FerriteColor.background, in: shape)
+                .overlay(shape.strokeBorder(FerriteColor.label, lineWidth: FerriteStroke.hairline))
+        } else {
+            content
+                .background {
+                    ZStack {
+                        shape.fill(.thinMaterial)
+                        shape.fill(colorScheme == .dark
+                            ? Color.white.opacity(0.04)
+                            : Color.white.opacity(0.20))
+                        FerriteSheen(shape: shape)
+                    }
+                    .materialActiveAppearance(.active)
+                }
+                .overlay { FerriteSpecularRim(shape: shape) }
+                .overlay {
+                    shape.strokeBorder(FerriteGlass.stroke, lineWidth: 0.5)
+                        .allowsHitTesting(false)
+                }
+                .background { FerriteDropShadow(shape: shape, elevation: .floating) }
+        }
+    }
+}
+
+extension View {
+    func homeWidgetGlass<S: InsettableShape>(in shape: S) -> some View {
+        modifier(HomeWidgetGlassSurface(shape: shape))
+    }
+}
+
 // MARK: Media panel
 
 /// Clips a dark media kernel to a rounded panel inset from the card, with a

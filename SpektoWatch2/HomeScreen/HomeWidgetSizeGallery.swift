@@ -117,37 +117,35 @@ struct HomeWidgetSizeGallery: View {
             let all = pages(metrics, width: geo.size.width - 2 * metrics.margin, height: geo.size.height - 90)
             let index = min(HomeWidgetGalleryLaunch.page, max(0, all.count - 1))
             let _ = Self.reportPageCount(all.count)
-            FerriteGlassGroup(spacing: 0) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("\(type.rawValue) · Seite \(index + 1)/\(all.count)")
-                        .font(.caption.bold())
-                    if all.indices.contains(index) {
-                        ForEach(Array(all[index].enumerated()), id: \.offset) { _, line in
-                            HStack(alignment: .top, spacing: 10) {
-                                ForEach(line) { cell in
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        WidgetCardView(
-                                            widget: cell.widget,
-                                            audioEngine: audioEngine,
-                                            fftConfig: fftConfig,
-                                            isEditMode: false,
-                                            onDelete: {},
-                                            onResize: { _ in },
-                                            onUpdateSettings: { _ in },
-                                            chrome: .homeWidget,
-                                            heightOverride: cell.frame.height
-                                        )
-                                        .frame(width: cell.frame.width, height: cell.frame.height)
-                                        Text(cell.span.label).font(.caption2.monospacedDigit())
-                                    }
+            VStack(alignment: .leading, spacing: 10) {
+                Text("\(type.rawValue) · Seite \(index + 1)/\(all.count)")
+                    .font(.caption.bold())
+                if all.indices.contains(index) {
+                    ForEach(Array(all[index].enumerated()), id: \.offset) { _, line in
+                        HStack(alignment: .top, spacing: 10) {
+                            ForEach(line) { cell in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    WidgetCardView(
+                                        widget: cell.widget,
+                                        audioEngine: audioEngine,
+                                        fftConfig: fftConfig,
+                                        isEditMode: false,
+                                        onDelete: {},
+                                        onResize: { _ in },
+                                        onUpdateSettings: { _ in },
+                                        chrome: .homeWidget,
+                                        heightOverride: cell.frame.height
+                                    )
+                                    .frame(width: cell.frame.width, height: cell.frame.height)
+                                    Text(cell.span.label).font(.caption2.monospacedDigit())
                                 }
                             }
                         }
                     }
                 }
-                .padding(.horizontal, metrics.margin)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+            .padding(.horizontal, metrics.margin)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .background(HomeMeshWallpaper())
         // Live test signal so every kernel shows real data.

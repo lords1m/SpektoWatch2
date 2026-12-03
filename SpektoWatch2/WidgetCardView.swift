@@ -187,7 +187,7 @@ struct WidgetCardView: View {
         .frame(height: homeHeight)
         .environment(\.canvasOnGlass, true)
         .clipShape(shape)
-        .ferriteGlass(in: shape)
+        .homeWidgetGlass(in: shape)
         .contentShape(shape)
     }
 
