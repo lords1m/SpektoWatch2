@@ -15,6 +15,19 @@ struct SpectrogramSettingsView: View {
         )
     }
 
+    /// Overlap as one of the four discrete steps (0/25/50/75 %); a stored
+    /// value in between snaps to the nearest step.
+    private var overlapBinding: Binding<Int> {
+        Binding(
+            get: {
+                let value = services.fftConfiguration.overlapPercent
+                let steps: [Float] = [0, 25, 50, 75]
+                return Int(steps.min { abs($0 - value) < abs($1 - value) } ?? 75)
+            },
+            set: { services.fftConfiguration.overlapPercent = Float($0) }
+        )
+    }
+
     @Environment(\.dismiss) var dismiss
     @State private var isStereo = false
 
@@ -176,6 +189,29 @@ struct SpectrogramSettingsView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+
+                    Picker("Overlap", selection: overlapBinding) {
+                        ForEach([0, 25, 50, 75], id: \.self) { step in
+                            Text(verbatim: "\(step) %").tag(step)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    LabeledContent("Frequenzauflösung",
+                                   value: "\(fftConfiguration.frequencyResolution.formatted(.number.precision(.fractionLength(1)))) Hz")
+                    LabeledContent("Zeitauflösung",
+                                   value: "\(fftConfiguration.timeResolutionMs.formatted(.number.precision(.fractionLength(0)))) ms")
+                    LabeledContent("Frequenzbins", value: "\(fftConfiguration.binCount)")
+
+                    Button("FFT-Einstellungen zurücksetzen") {
+                        fftConfiguration.windowFunction = .blackmanHarris
+                        fftConfiguration.blockSize = .size4096
+                        fftConfiguration.overlapPercent = 75
+                    }
+                } header: {
+                    Text("Spektralanalyse (FFT)")
+                } footer: {
+                    Text(fftConfiguration.windowFunction.description)
                 }
 
             }

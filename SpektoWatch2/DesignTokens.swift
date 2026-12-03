@@ -337,7 +337,6 @@ extension AudioWidgetType {
         case .phaseMeter:         return "circle.lefthalf.filled"
         case .singleValue:        return "123.rectangle"
         case .toneGenerator:      return "waveform"
-        case .spektralanalyseLab: return "atom"
         case .audioEditor:        return "slider.horizontal.3"
         case .recordings:         return "waveform.badge.mic"
         case .settings:           return "gearshape.fill"
@@ -363,7 +362,6 @@ enum PresetCatalogue {
         .init(id: "spectrum",    label: "Frequenz-Spektrum",    symbol: "chart.bar"),
         .init(id: "level-meter", label: "Pegel-Meter",          symbol: "speedometer"),
         .init(id: "single",      label: "Einzelwert",           symbol: "123.rectangle"),
-        .init(id: "tone",        label: "Tongenerator",         symbol: "waveform"),
-        .init(id: "lab",         label: "Spektralanalyse-Labor", symbol: "atom")
+        .init(id: "tone",        label: "Tongenerator",         symbol: "waveform")
     ]
 }
