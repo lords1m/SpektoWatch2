@@ -117,6 +117,10 @@ struct WidgetCardView: View {
         return max(0, min(1, (homeHeight - iconHeight) / (twoRows - iconHeight)))
     }
     private var homeContentInset: CGFloat { 4 + 6 * homeTallness }
+    /// One-row tiles are too short for the title strip (it would leave the
+    /// kernel ~15 pt), so they drop it like value widgets do and the kernel
+    /// carries its own compact designation.
+    private var showsHomeHeader: Bool { !hidesHeaderWhenIdle && !isCompactHomeTile }
     private var homeCornerRadius: CGFloat {
         let icon = FerriteRadius.homeIcon(min(homeHeight, 100))
         return icon + (FerriteRadius.homeWidget - icon) * homeTallness
@@ -151,7 +155,7 @@ struct WidgetCardView: View {
         let shape = RoundedRectangle(cornerRadius: homeCornerRadius, style: .continuous)
         let innerShape = RoundedRectangle(cornerRadius: homeInnerRadius, style: .continuous)
         return VStack(spacing: 0) {
-            if !hidesHeaderWhenIdle {
+            if showsHomeHeader {
                 // The live readout only where it fits beside the title
                 // (not in two-column cards).
                 GeometryReader { g in
@@ -182,7 +186,7 @@ struct WidgetCardView: View {
             .frame(maxHeight: .infinity)
             .padding(.horizontal, homeContentInset)
             .padding(.bottom, homeContentInset)
-            .padding(.top, hidesHeaderWhenIdle ? homeContentInset : 0)
+            .padding(.top, showsHomeHeader ? 0 : homeContentInset)
         }
         .frame(height: homeHeight)
         .environment(\.canvasOnGlass, true)
