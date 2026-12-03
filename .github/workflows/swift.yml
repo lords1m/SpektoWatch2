@@ -1,5 +1,4 @@
-# This workflow will build a Swift project
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-swift
+# Build and test the Xcode project on an iOS simulator.
 
 name: Swift
 
@@ -16,7 +15,9 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+    - name: Ensure Metal toolchain is available
+      run: ./ci_scripts/ci_pre_xcodebuild.sh
     - name: Build
-      run: swift build -v
+      run: xcodebuild build -project SpektoWatch2.xcodeproj -scheme SpektoWatch2 -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO
     - name: Run tests
-      run: swift test -v
+      run: xcodebuild test -project SpektoWatch2.xcodeproj -scheme SpektoWatch2 -testPlan spekto-watch2 -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO

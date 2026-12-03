@@ -6,6 +6,10 @@ struct WatchRecordingDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showDeleteConfirm = false
 
+    init(recording: WatchRecordingMetadata) {
+        self.recording = recording
+    }
+
     // Read the entry live from the store so mutations (e.g. sync-state transitions)
     // reflect while the detail view is open, instead of showing the snapshot that
     // was captured when the NavigationLink was built. Falls back to that snapshot
