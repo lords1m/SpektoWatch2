@@ -174,32 +174,43 @@ enum MeterZone {
 //
 // Ferrite is one family (SF Pro), no mono. Tabular digits keep readouts
 // from reflowing while values change.
+//
+// The size-taking helpers below keep their signatures, but the size is a
+// design hint: it is mapped to the nearest Dynamic Type text style and never
+// renders below 11pt (see `HomeWidgetTypography.textStyle(forPointSize:)`).
+// New widget code should prefer the role tokens `widgetTitle`,
+// `widgetCaption()`, `widgetAxis()`, `widgetUnit()` and `widgetHeroFont(size:)`
+// in DesignSystem/WidgetTypography.swift.
 
 extension Font {
     /// Eyebrow caption — SF Pro bold. Uppercase it and track 1.2pt.
+    /// Dynamic Type; ≥ 11pt (sizes below map to `caption2`).
     static func eyebrow(size: CGFloat = 10) -> Font {
-        .system(size: size, weight: .bold).monospacedDigit()
+        HomeWidgetTypography.font(size: size, weight: .bold)
     }
     /// Tabular numeric readout, used for axis ticks and any readout that
-    /// must not reflow when digits change.
+    /// must not reflow when digits change. Dynamic Type; ≥ 11pt.
     static func readout(size: CGFloat = 11, weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight).monospacedDigit()
+        HomeWidgetTypography.font(size: size, weight: weight)
     }
     /// Numeric readout that respects the user's `NumeralStyle` token.
     /// `.mono` keeps the monospaced face for users who chose it.
+    /// Dynamic Type; ≥ 11pt.
     static func numerals(_ style: NumeralStyle, size: CGFloat, weight: Font.Weight = .regular) -> Font {
         switch style {
-        case .mono: return .system(size: size, weight: weight, design: .monospaced)
-        case .sans: return .system(size: size, weight: weight).monospacedDigit()
+        case .mono: return HomeWidgetTypography.font(size: size, weight: weight, design: .monospaced)
+        case .sans: return HomeWidgetTypography.font(size: size, weight: weight)
         }
     }
-    /// Header title — SF Pro bold, like station signage.
+    /// Header title — SF Pro bold, like station signage. Dynamic Type.
     static func headerTitle(size: CGFloat = 17) -> Font {
-        .system(size: size, weight: .bold, design: .default)
+        .system(HomeWidgetTypography.textStyle(forPointSize: size), design: .default, weight: .bold)
     }
-    /// Hero number — SF Pro bold, tabular digits.
+    /// Hero number — SF Pro bold, tabular digits, fixed size.
+    /// Legacy: for Dynamic Type use `.widgetHeroFont(size:)` or
+    /// `Font.widgetHero(size:dynamicTypeSize:)`.
     static func hero(size: CGFloat = 56) -> Font {
-        .system(size: size, weight: .bold).monospacedDigit()
+        .system(size: max(HomeWidgetTypography.minimumPointSize, size), weight: .bold).monospacedDigit()
     }
 }
 

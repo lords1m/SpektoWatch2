@@ -4,6 +4,227 @@
     "" : {
 
     },
+    "home_widget.state.empty.title" : {
+      "comment" : "Home widget placeholder: generic empty state, the widget has nothing to show.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Daten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No data"
+          }
+        }
+      }
+    },
+    "home_widget.state.mic_denied.message" : {
+      "comment" : "Home widget placeholder message: how to fix denied microphone access.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube den Zugriff in den Einstellungen, um zu messen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow access in Settings to measure."
+          }
+        }
+      }
+    },
+    "home_widget.state.mic_denied.open_settings" : {
+      "comment" : "Home widget placeholder button: opens the app's page in the iOS Settings app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        }
+      }
+    },
+    "home_widget.state.mic_denied.title" : {
+      "comment" : "Home widget placeholder title: microphone permission was denied.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Mikrofonzugriff"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No microphone access"
+          }
+        }
+      }
+    },
+    "home_widget.state.paused.tap_to_start" : {
+      "comment" : "Home widget placeholder caption: tapping the widget starts the live measurement.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippen zum Starten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to start"
+          }
+        }
+      }
+    },
+    "home_widget.state.paused.title" : {
+      "comment" : "Home widget placeholder: the live measurement is stopped.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messung pausiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measurement paused"
+          }
+        }
+      }
+    },
+    "level.unit.spoken.db" : {
+      "comment" : "VoiceOver: unit dB, spoken.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dezibel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "decibels"
+          }
+        }
+      }
+    },
+    "level.unit.spoken.dba" : {
+      "comment" : "VoiceOver: unit dB(A), spoken.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dezibel A"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "decibels A"
+          }
+        }
+      }
+    },
+    "level.unit.spoken.dbc" : {
+      "comment" : "VoiceOver: unit dB(C), spoken.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dezibel C"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "decibels C"
+          }
+        }
+      }
+    },
+    "level.unit.spoken.dbz" : {
+      "comment" : "VoiceOver: unit dB(Z), spoken.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dezibel Z"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "decibels Z"
+          }
+        }
+      }
+    },
+    "level.unit.spoken.hz" : {
+      "comment" : "VoiceOver: unit Hz, spoken.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hertz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hertz"
+          }
+        }
+      }
+    },
+    "level.unit.spoken.khz" : {
+      "comment" : "VoiceOver: unit kHz, spoken.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilohertz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kilohertz"
+          }
+        }
+      }
+    },
+    "level.value.none" : {
+      "comment" : "VoiceOver: a level readout has no value yet.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kein Wert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no value"
+          }
+        }
+      }
+    },
     "—" : {
       "comment" : "A placeholder for a missing value.",
       "isCommentAutoGenerated" : true
@@ -2369,6 +2590,540 @@
     "Δt (ms)" : {
       "comment" : "X-Achse des Heisenberg-Diagramms.",
       "isCommentAutoGenerated" : true
+    },
+    "home_widget.recordings.empty.title" : {
+      "comment" : "Recordings home widget: empty state title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Aufnahmen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No recordings"
+          }
+        }
+      }
+    },
+    "home_widget.recordings.empty.record" : {
+      "comment" : "Recordings home widget: empty state button that starts a recording.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnehmen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record"
+          }
+        }
+      }
+    },
+    "home_widget.recordings.count" : {
+      "comment" : "Recordings home widget: number of saved recordings.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Aufnahme"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Aufnahmen"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld recording"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld recordings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "home_widget.recordings.show_all" : {
+      "comment" : "Recordings home widget: accessibility hint, opens the full list.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle anzeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all"
+          }
+        }
+      }
+    },
+    "home_widget.recordings.today" : {
+      "comment" : "Recordings home widget: day label for recordings made today.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        }
+      }
+    },
+    "home_widget.recordings.yesterday" : {
+      "comment" : "Recordings home widget: day label for recordings made yesterday.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yesterday"
+          }
+        }
+      }
+    },
+    "home_widget.settings.offset" : {
+      "comment" : "Settings home widget: short label for the calibration offset row.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offset"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offset"
+          }
+        }
+      }
+    },
+    "home_widget.editor.empty.title" : {
+      "comment" : "Editor home widget: empty state title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Dateien"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No files"
+          }
+        }
+      }
+    },
+    "home_widget.spectrogram.reset" : {
+      "comment" : "Spectrogram home widget: resets zoom and pan.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurücksetzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset"
+          }
+        }
+      }
+    },
+    "home_widget.spectrogram.time_now" : {
+      "comment" : "Spectrogram home widget: time axis label for the newest column.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "jetzt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "now"
+          }
+        }
+      }
+    },
+    "home_widget.spectrogram.accessibility_title" : {
+      "comment" : "Spectrogram home widget: VoiceOver title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spektrogramm"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spectrogram"
+          }
+        }
+      }
+    },
+    "home_widget.spectrogram.accessibility_hint" : {
+      "comment" : "Spectrogram home widget: VoiceOver hint.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet das Spektrogramm im Vollbild."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the spectrogram in full screen."
+          }
+        }
+      }
+    },
+    "home_widget.tone_generator.title" : {
+      "comment" : "Tone generator home widget: title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tongenerator"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tone generator"
+          }
+        }
+      }
+    },
+    "home_widget.tone_generator.start" : {
+      "comment" : "Tone generator home widget: starts the tone.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        }
+      }
+    },
+    "home_widget.tone_generator.stop" : {
+      "comment" : "Tone generator home widget: stops the tone.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopp"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "home_widget.tone_generator.state.playing" : {
+      "comment" : "Tone generator home widget: VoiceOver state while the tone plays.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "spielt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "playing"
+          }
+        }
+      }
+    },
+    "home_widget.tone_generator.state.stopped" : {
+      "comment" : "Tone generator home widget: VoiceOver state while stopped.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gestoppt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stopped"
+          }
+        }
+      }
+    },
+    "home_widget.tone_generator.output_level" : {
+      "comment" : "Tone generator home widget: output level row.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgangspegel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Output level"
+          }
+        }
+      }
+    },
+    "home_widget.tone_generator.elapsed" : {
+      "comment" : "Tone generator home widget: elapsed play time row.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laufzeit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elapsed"
+          }
+        }
+      }
+    },
+    "home_widget.tone_generator.waveform.sine" : {
+      "comment" : "Tone generator waveform name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sinus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sine"
+          }
+        }
+      }
+    },
+    "home_widget.tone_generator.waveform.square" : {
+      "comment" : "Tone generator waveform name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechteck"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Square"
+          }
+        }
+      }
+    },
+    "home_widget.tone_generator.waveform.sawtooth" : {
+      "comment" : "Tone generator waveform name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sägezahn"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sawtooth"
+          }
+        }
+      }
+    },
+    "home_widget.tone_generator.waveform.triangle" : {
+      "comment" : "Tone generator waveform name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dreieck"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Triangle"
+          }
+        }
+      }
+    },
+    "home_widget.octave_bands.mode.octaves" : {
+      "comment" : "Spectrum home widget: band resolution label when octave bands are shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oktaven"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Octaves"
+          }
+        }
+      }
+    },
+    "home_widget.octave_bands.mode.thirds" : {
+      "comment" : "Spectrum home widget: band resolution label when third-octave bands are shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Third octaves"
+          }
+        }
+      }
+    },
+    "home_widget.spectrum.legend" : {
+      "comment" : "Spectrum home widget: chart legend.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balken: aktuell · Linie: Leq"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bars: current · Line: Leq"
+          }
+        }
+      }
+    },
+    "home_widget.level_meter.peak" : {
+      "comment" : "Level meter home widget: peak hold label.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spitze"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peak"
+          }
+        }
+      }
+    },
+    "home_widget.level_meter.reset_peak" : {
+      "comment" : "Level meter home widget: VoiceOver action that resets the peak hold.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spitzenwert zurücksetzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset peak hold"
+          }
+        }
+      }
+    },
+    "home_widget.editor.title" : {
+      "comment" : "Editor home widget: title beside the file count.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editor"
+          }
+        }
+      }
+    },
+    "home_widget.editor.files" : {
+      "comment" : "Editor home widget: subtitle under the title, next to the file count.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        }
+      }
     }
   },
   "version" : "1.3"
