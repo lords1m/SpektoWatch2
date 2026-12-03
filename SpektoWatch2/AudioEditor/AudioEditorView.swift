@@ -432,11 +432,25 @@ struct AudioEditorHomeWidget: View {
     // what is drawn.
     @ScaledMetric(relativeTo: .footnote) private var rowHeight: CGFloat = 34
     @ScaledMetric(relativeTo: .footnote) private var buttonHeight: CGFloat = 36
+    /// Home hero row; sized for the stacked variant (caption line above the
+    /// hero) so the row capacity never overshoots.
+    @ScaledMetric(relativeTo: .largeTitle) private var heroBlockHeight: CGFloat = 46
 
     private let rowSpacing: CGFloat = 4
     private let columnSpacing: CGFloat = 12
 
     private var tint: Color { AudioWidgetType.audioEditor.glassTint }
+
+    /// Hero row and title block only on the Home Screen.
+    private var isOnHome: Bool { homeLayoutClass != nil }
+
+    private var homeTitle: String {
+        String(localized: "home_widget.editor.title", defaultValue: "Editor")
+    }
+
+    private var homeSubtitle: String {
+        String(localized: "home_widget.editor.files", defaultValue: "Dateien")
+    }
 
     private var importTitle: String { String(localized: "Import") }
 
@@ -461,7 +475,7 @@ struct AudioEditorHomeWidget: View {
         }
         let twoColumnsFit = (size.width - columnSpacing) / 2 >= HomeFunctionWidgetText.minimumColumnWidth
         let columns = wantsTwoColumns && twoColumnsFit && fileCount > 1 ? 2 : 1
-        let listHeight = size.height - buttonHeight - 8
+        let listHeight = size.height - buttonHeight - 8 - (isOnHome ? heroBlockHeight + 8 : 0)
         let perColumn = listHeight > 0 ? Int((listHeight + rowSpacing) / (rowHeight + rowSpacing)) : 0
         return .list(columns: columns, perColumn: max(0, perColumn))
     }
@@ -480,6 +494,14 @@ struct AudioEditorHomeWidget: View {
                         ),
                         tint: tint
                     )
+                    .overlay(alignment: .topLeading) {
+                        if let layoutClass = homeLayoutClass, !layoutClass.isMinimal {
+                            HomeWidgetTitleCaption(title: homeTitle, tint: tint)
+                                .padding(.horizontal, 6)
+                                .padding(.top, 2)
+                                .allowsHitTesting(false)
+                        }
+                    }
                 } else {
                     let resolved = self.arrangement(for: size, fileCount: assets.count)
                     widgetContent(assets, arrangement: resolved, size: size)
@@ -554,6 +576,16 @@ struct AudioEditorHomeWidget: View {
             .lineLimit(1)
     }
 
+    /// File count as the hero, title "Editor" with subtitle "Dateien" beside
+    /// it (caption line above when narrow).
+    private func homeHeroRow(count: Int) -> some View {
+        HomeWidgetHeroRow(title: homeTitle, subtitle: homeSubtitle, tint: tint) {
+            HomeFunctionCountHero(count: count)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(homeTitle), \(count) \(homeSubtitle)"))
+    }
+
     /// The widget's single action: import an audio file into the editor.
     private var importButton: some View {
         Button {
@@ -605,6 +637,10 @@ struct AudioEditorHomeWidget: View {
             let columnWidth = (size.width - CGFloat(columns - 1) * columnSpacing) / CGFloat(columns)
             let assetColumns = HomeFunctionWidgetText.split(assets, columns: columns, perColumn: perColumn)
             VStack(alignment: .leading, spacing: 8) {
+                if isOnHome {
+                    homeHeroRow(count: assets.count)
+                        .frame(width: max(0, columnWidth), alignment: .leading)
+                }
                 HStack(alignment: .top, spacing: columnSpacing) {
                     ForEach(assetColumns.indices, id: \.self) { index in
                         VStack(alignment: .leading, spacing: rowSpacing) {

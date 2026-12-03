@@ -113,6 +113,8 @@ struct SpectrogramWidget: View {
         let engineStatus = audioEngine.engineStatus
         let layoutClass = homeLayoutClass ?? .compact
         let showsExpand = layoutClass == .wide || layoutClass == .tall || layoutClass == .large
+        // No header strip on Home tiles: the title sits on the image.
+        let showsTitle = !layoutClass.isMinimal
         return ZStack(alignment: .topTrailing) {
             ZStack {
                 HighEndSpectrogramAdapterView(
@@ -139,9 +141,18 @@ struct SpectrogramWidget: View {
                     maxFrequency: audioEngine.spectrogramMaxFrequency,
                     viewportFreqStart: viewportFreqStart,
                     viewportFreqHeight: viewportFreqHeight,
-                    visibleSeconds: Double(timeSpan.rawValue)
+                    visibleSeconds: Double(timeSpan.rawValue),
+                    topBand: showsTitle ? SpectrogramHomeTitleOverlay.bandHeight : 0
                 )
                 .allowsHitTesting(false)
+                if showsTitle {
+                    SpectrogramHomeTitleOverlay(
+                        live: audioEngine.live,
+                        // Keep clear of the expand button (top-trailing).
+                        trailingInset: showsExpand ? 40 : 0
+                    )
+                    .allowsHitTesting(false)
+                }
             }
             .accessibilityHidden(true)
             .overlay {
@@ -189,6 +200,19 @@ struct SpectrogramWidget: View {
             }
         }
         .homeWidgetState(for: audioEngine, tint: AudioWidgetType.spectrogram.glassTint)
+        // While the placeholder covers the plot (paused / microphone denied)
+        // the title stays visible as a caption.
+        .overlay(alignment: .topLeading) {
+            if showsTitle && !HomeWidgetLiveState.current(for: audioEngine).isLive {
+                HomeWidgetTitleCaption(
+                    title: String(localized: "home_widget.spectrogram.accessibility_title", defaultValue: "Spektrogramm"),
+                    tint: AudioWidgetType.spectrogram.glassTint
+                )
+                .padding(.leading, 8)
+                .padding(.top, 6)
+                .allowsHitTesting(false)
+            }
+        }
         // The tile is a black media panel in both appearances: keep the
         // placeholder and controls legible on it.
         .environment(\.colorScheme, .dark)
@@ -393,6 +417,8 @@ private struct SpectrogramHomeAxesOverlay: View {
     let viewportFreqStart: Float
     let viewportFreqHeight: Float
     let visibleSeconds: Double
+    /// Height kept free at the top for the title / Leq band (0 = none).
+    var topBand: CGFloat = 0
 
     /// Height kept free at the bottom for the time-axis labels.
     private let timeBand: CGFloat = 20
@@ -508,7 +534,7 @@ private struct SpectrogramHomeAxesOverlay: View {
         var kept: [Double] = []
         for freq in candidates {
             let y = yPosition(for: freq, height: height)
-            guard y >= 8, y <= bottomLimit else { continue }
+            guard y >= max(8, topBand + 8), y <= bottomLimit else { continue }
             guard keptY.allSatisfy({ abs($0 - y) >= minLabelGap }) else { continue }
             kept.append(freq)
             keptY.append(y)
@@ -534,6 +560,81 @@ private struct SpectrogramHomeAxesOverlay: View {
         let digits = seconds.rounded() == seconds ? 0 : 1
         let number = seconds.formatted(.number.precision(.fractionLength(digits)).grouping(.never).locale(locale))
         return "\u{2212}\(number)\u{00A0}s"
+    }
+}
+
+// MARK: - Home Screen title
+
+/// Title (top-leading) and the Leq reading (top-trailing) drawn on the Home
+/// spectrogram, white with a soft shadow so they read on any colormap. The
+/// Leq is dropped when it does not fit beside the title (narrow tiles). Hidden
+/// from VoiceOver: `SpectrogramHomeAccessibilityElement` already reads both.
+/// Observes the live level on its own, so the 15 Hz update only re-renders
+/// this overlay, not the Metal representable.
+private struct SpectrogramHomeTitleOverlay: View {
+    let live: LiveAcousticState
+    /// Extra trailing space (expand button).
+    var trailingInset: CGFloat = 0
+
+    /// Vertical space the band occupies (the frequency axis starts below it).
+    static let bandHeight: CGFloat = 26
+
+    private var leq: Float? {
+        guard let data = live.currentSpectrogramData, data.broadbandLevel > -119,
+              let value = data.levels["LAeq"], value.isFinite, value > -119.5 else { return nil }
+        return value
+    }
+
+    private var title: String {
+        String(localized: "home_widget.spectrogram.accessibility_title", defaultValue: "Spektrogramm")
+    }
+
+    private var leqText: String {
+        "Leq" + LevelFormatter.valueUnitSeparator
+            + LevelFormatter.value(leq, unit: LevelFormatter.unit(for: .a))
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                titleText
+                Spacer(minLength: 4)
+                leqLabel
+            }
+            // Narrowest tiles: title only, allowed to shrink toward 11 pt.
+            HStack(spacing: 0) {
+                Text(verbatim: title)
+                    .font(.widgetTitle)
+                    .foregroundStyle(Color.white)
+                    .shadow(color: .black.opacity(0.75), radius: 2, x: 0, y: 0)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, 8 + trailingInset)
+        .padding(.top, 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .accessibilityHidden(true)
+    }
+
+    private var titleText: some View {
+        Text(verbatim: title)
+            .font(.widgetTitle)
+            .foregroundStyle(Color.white)
+            .shadow(color: .black.opacity(0.75), radius: 2, x: 0, y: 0)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    private var leqLabel: some View {
+        Text(verbatim: leqText)
+            .font(.widgetCaption(weight: .semibold))
+            .foregroundStyle(Color.white)
+            .shadow(color: .black.opacity(0.75), radius: 2, x: 0, y: 0)
+            .lineLimit(1)
+            .fixedSize()
     }
 }
 

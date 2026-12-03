@@ -48,6 +48,25 @@ enum HomeFunctionWidgetText {
     /// Narrowest column a list row stays readable in; below this a widget
     /// shows one column instead of two.
     static let minimumColumnWidth: CGFloat = 140
+
+    /// "2 Std. 14 Min." (at most two units, abbreviated) for a total duration.
+    static func totalDuration(_ seconds: TimeInterval) -> String {
+        Duration.seconds(max(0, seconds.rounded()))
+            .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maxUnitCount: 2))
+    }
+}
+
+/// Count hero for the Home tiles of Recordings and Editor ("12").
+struct HomeFunctionCountHero: View {
+    let count: Int
+
+    var body: some View {
+        Text(verbatim: "\(count)")
+            .widgetHeroFont(size: 28)
+            .foregroundStyle(.primary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+    }
 }
 
 // MARK: - Recordings Home Live Widget
@@ -65,9 +84,15 @@ struct RecordingsHomeWidget: View {
     @ScaledMetric(relativeTo: .footnote) private var rowHeight: CGFloat = 34
     @ScaledMetric(relativeTo: .caption) private var sectionHeaderHeight: CGFloat = 18
     @ScaledMetric(relativeTo: .caption) private var summaryHeight: CGFloat = 20
+    /// Home hero row; sized for the stacked variant (caption line above the
+    /// hero) so the row capacity never overshoots.
+    @ScaledMetric(relativeTo: .largeTitle) private var heroBlockHeight: CGFloat = 46
 
     private let rowSpacing: CGFloat = 4
     private let columnSpacing: CGFloat = 12
+
+    /// Title block and hero row only on the Home Screen.
+    private var isOnHome: Bool { homeLayoutClass != nil }
 
     private var recordings: [Recording] {
         services.recordingManager.recordings
@@ -126,6 +151,14 @@ struct RecordingsHomeWidget: View {
                         ),
                         tint: tint
                     )
+                    .overlay(alignment: .topLeading) {
+                        if let layoutClass = homeLayoutClass, !layoutClass.isMinimal {
+                            HomeWidgetTitleCaption(title: String(localized: "Aufnahmen"), tint: tint)
+                                .padding(.horizontal, 6)
+                                .padding(.top, 2)
+                                .allowsHitTesting(false)
+                        }
+                    }
                 } else {
                     let resolved = self.arrangement(for: size)
                     content(resolved, size: size)
@@ -204,26 +237,87 @@ struct RecordingsHomeWidget: View {
             summaryButton(showsChevron: false)
                 .frame(maxHeight: .infinity)
         case .list(let columns, let sectionHeaders):
-            let listHeight = size.height - summaryHeight - rowSpacing
-            let columnWidth = (size.width - CGFloat(columns - 1) * columnSpacing) / CGFloat(columns)
-            let entryColumns = layoutColumns(count: columns, height: listHeight, sectionHeaders: sectionHeaders)
-            VStack(alignment: .leading, spacing: rowSpacing) {
-                summaryButton(showsChevron: true)
-                    .frame(height: summaryHeight)
-                HStack(alignment: .top, spacing: columnSpacing) {
-                    ForEach(entryColumns.indices, id: \.self) { index in
-                        VStack(alignment: .leading, spacing: rowSpacing) {
-                            ForEach(entryColumns[index]) { entry in
-                                entryView(entry)
-                                    .transition(.widgetElement)
+            if isOnHome {
+                homeList(columns: columns, sectionHeaders: sectionHeaders, size: size)
+            } else {
+                let listHeight = size.height - summaryHeight - rowSpacing
+                let columnWidth = (size.width - CGFloat(columns - 1) * columnSpacing) / CGFloat(columns)
+                let entryColumns = layoutColumns(count: columns, height: listHeight, sectionHeaders: sectionHeaders)
+                VStack(alignment: .leading, spacing: rowSpacing) {
+                    summaryButton(showsChevron: true)
+                        .frame(height: summaryHeight)
+                    HStack(alignment: .top, spacing: columnSpacing) {
+                        ForEach(entryColumns.indices, id: \.self) { index in
+                            VStack(alignment: .leading, spacing: rowSpacing) {
+                                ForEach(entryColumns[index]) { entry in
+                                    entryView(entry)
+                                        .transition(.widgetElement)
+                                }
                             }
+                            .frame(width: max(0, columnWidth), alignment: .topLeading)
                         }
-                        .frame(width: max(0, columnWidth), alignment: .topLeading)
                     }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
             }
         }
+    }
+
+    /// Home list: the hero row ("12" + title block) tops the first column,
+    /// the rows fill what is left of it; further columns start at the top.
+    private func homeList(columns: Int, sectionHeaders: Bool, size: CGSize) -> some View {
+        let columnWidth = (size.width - CGFloat(columns - 1) * columnSpacing) / CGFloat(columns)
+        let laidOut = layoutColumns(
+            count: columns,
+            height: size.height,
+            firstColumnReserve: heroBlockHeight + rowSpacing,
+            sectionHeaders: sectionHeaders
+        )
+        // The hero row stays even when no row fits below it.
+        let entryColumns = laidOut.isEmpty ? [[Entry]()] : laidOut
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: columnSpacing) {
+                ForEach(entryColumns.indices, id: \.self) { index in
+                    VStack(alignment: .leading, spacing: rowSpacing) {
+                        if index == 0 { heroButton }
+                        ForEach(entryColumns[index]) { entry in
+                            entryView(entry)
+                                .transition(.widgetElement)
+                        }
+                    }
+                    .frame(width: max(0, columnWidth), alignment: .topLeading)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// Total length, shown as the subtitle (summed from the loaded array).
+    private var totalDurationText: String {
+        HomeFunctionWidgetText.totalDuration(recordings.reduce(0) { $0 + $1.duration })
+    }
+
+    /// Hero row: count, title "Aufnahmen" and the total duration; the way to
+    /// the full list.
+    private var heroButton: some View {
+        let total = recordings.reduce(0) { $0 + $1.duration }
+        return Button {
+            showRecordingsList = true
+        } label: {
+            HomeWidgetHeroRow(
+                title: String(localized: "Aufnahmen"),
+                subtitle: totalDurationText,
+                tint: tint
+            ) {
+                HomeFunctionCountHero(count: recordings.count)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(countText), \(HomeFunctionWidgetText.spokenDuration(total))"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text(String(localized: "home_widget.recordings.show_all", defaultValue: "Alle anzeigen")))
     }
 
     /// "12 Aufnahmen ›": the count, and the way to the full list.
@@ -257,13 +351,19 @@ struct RecordingsHomeWidget: View {
     /// `height`. Section headers ("Heute", "Gestern" …) only where
     /// `sectionHeaders` is set; otherwise the first row of a day carries the
     /// day in its caption.
-    private func layoutColumns(count: Int, height: CGFloat, sectionHeaders: Bool) -> [[Entry]] {
+    private func layoutColumns(
+        count: Int,
+        height: CGFloat,
+        firstColumnReserve: CGFloat = 0,
+        sectionHeaders: Bool
+    ) -> [[Entry]] {
         let calendar = Calendar.current
         let now = Date.now
         let source = recordings
         var result: [[Entry]] = []
         var index = 0
-        for _ in 0..<max(0, count) {
+        for columnIndex in 0..<max(0, count) {
+            let available = height - (columnIndex == 0 ? firstColumnReserve : 0)
             var column: [Entry] = []
             var used: CGFloat = 0
             var previousDay: Date?
@@ -275,7 +375,7 @@ struct RecordingsHomeWidget: View {
                 var cost = rowHeight
                 if needsHeader { cost += sectionHeaderHeight + rowSpacing }
                 if !column.isEmpty { cost += rowSpacing }
-                guard used + cost <= height else { break }
+                guard used + cost <= available else { break }
                 column.append(Entry(
                     recording: recording,
                     dayLabel: startsGroup
@@ -383,6 +483,8 @@ struct SettingsQuickWidget: View {
 
     @ScaledMetric(relativeTo: .footnote) private var statusRowHeight: CGFloat = 26
     @ScaledMetric(relativeTo: .footnote) private var pickerHeight: CGFloat = 32
+    /// Home hero row (source name); sized for the stacked variant.
+    @ScaledMetric(relativeTo: .largeTitle) private var heroBlockHeight: CGFloat = 46
 
     /// Segment order of the weighting control.
     private static let weightingOrder: [FrequencyWeighting] = [.a, .c, .z]
@@ -450,13 +552,15 @@ struct SettingsQuickWidget: View {
     }
 
     private var statusItems: [StatusItem] {
-        [
-            StatusItem(
-                id: "mic",
-                label: Text("Mikrofon"),
-                value: activeSourceLabel,
-                symbol: audioEngine.activeMicrophoneSource == .appleWatch ? "applewatch" : "mic.fill"
-            ),
+        // On the Home Screen the source is the hero, not a row.
+        let micRow = StatusItem(
+            id: "mic",
+            label: Text("Mikrofon"),
+            value: activeSourceLabel,
+            symbol: audioEngine.activeMicrophoneSource == .appleWatch ? "applewatch" : "mic.fill"
+        )
+        var items: [StatusItem] = isOnHome ? [] : [micRow]
+        items += [
             StatusItem(
                 id: "offset",
                 label: Text(String(localized: "home_widget.settings.offset", defaultValue: "Offset")),
@@ -470,6 +574,7 @@ struct SettingsQuickWidget: View {
                 symbol: "timer"
             ),
         ]
+        return items
     }
 
     private func statusRow(_ item: StatusItem) -> some View {
@@ -515,6 +620,24 @@ struct SettingsQuickWidget: View {
                     .transition(.widgetElement)
             }
         }
+    }
+
+    // MARK: Home hero
+
+    /// Source name as the hero, title "Einstellungen" with subtitle
+    /// "Mikrofon" beside it (caption line above when narrow).
+    private var heroRow: some View {
+        let title = String(localized: "Einstellungen")
+        let subtitle = String(localized: "Mikrofon")
+        return HomeWidgetHeroRow(title: title, subtitle: subtitle, tint: AudioWidgetType.settings.glassTint) {
+            Text(verbatim: activeSourceLabel)
+                .widgetHeroFont(size: 24)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(title), \(subtitle), \(activeSourceLabel)"))
     }
 
     // MARK: Weighting control
@@ -570,18 +693,24 @@ struct SettingsQuickWidget: View {
         case .sideBySide:
             let spacing: CGFloat = 16
             let columnWidth = max(0, (size.width - spacing) / 2)
-            let rows = Int((size.height + 2) / (statusRowHeight + 2))
+            let reserved = isOnHome ? heroBlockHeight + 2 : 0
+            let rows = Int((size.height - reserved + 2) / (statusRowHeight + 2))
             HStack(alignment: .center, spacing: spacing) {
-                statusList(maxRows: rows)
-                    .frame(width: columnWidth)
+                VStack(alignment: .leading, spacing: 2) {
+                    if isOnHome { heroRow }
+                    statusList(maxRows: rows)
+                }
+                .frame(width: columnWidth)
                 controlRow(width: columnWidth)
                     .frame(width: columnWidth)
             }
             .frame(maxHeight: .infinity)
         case .stacked:
-            let room = size.height - pickerHeight - 10
+            let reserved = isOnHome ? heroBlockHeight + 10 : 0
+            let room = size.height - pickerHeight - 10 - reserved
             let rows = room > 0 ? Int((room + 2) / (statusRowHeight + 2)) : 0
             VStack(alignment: .leading, spacing: 10) {
+                if isOnHome { heroRow }
                 if rows > 0 {
                     statusList(maxRows: rows)
                 }

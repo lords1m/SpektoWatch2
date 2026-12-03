@@ -3090,6 +3090,40 @@
           }
         }
       }
+    },
+    "home_widget.editor.title" : {
+      "comment" : "Editor home widget: title beside the file count.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editor"
+          }
+        }
+      }
+    },
+    "home_widget.editor.files" : {
+      "comment" : "Editor home widget: subtitle under the title, next to the file count.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

@@ -1093,7 +1093,7 @@ struct ToneGeneratorWidget: View {
     /// At most three presets on the Home tile (from the regular preset list).
     private static let homePresetFrequencies: [Float] = [125, 1000, 4000]
 
-    /// Home tile, laid out by span. Frequency hero, waveform name, one
+    /// Home tile, laid out by span. Frequency hero with title block (waveform name as subtitle), one
     /// Start/Stopp button; from 2×3 a capped wave drawing; tall sizes add
     /// output level, elapsed time and up to three preset rows. No piano,
     /// volume slider or waveform picker here (they live in the full-screen
@@ -1135,8 +1135,9 @@ struct ToneGeneratorWidget: View {
             case .wide:
                 HStack(alignment: .center, spacing: FerriteSpace.m) {
                     VStack(alignment: .leading, spacing: FerriteSpace.xxs) {
+                        HomeWidgetTitleCaption(title: homeTitle, subtitle: toneGenerator.waveform.homeDisplayName, tint: toneTint)
+                            .accessibilityHidden(true)
                         homeFrequencyHero(size: 30)
-                        homeWaveformName
                     }
                     .fixedSize(horizontal: true, vertical: false)
                     homeScope
@@ -1198,7 +1199,7 @@ struct ToneGeneratorWidget: View {
             ? String(localized: "home_widget.tone_generator.state.playing", defaultValue: "spielt")
             : String(localized: "home_widget.tone_generator.state.stopped", defaultValue: "gestoppt")
         return [
-            String(localized: "home_widget.tone_generator.title", defaultValue: "Tongenerator"),
+            homeTitle,
             spokenFrequency,
             toneGenerator.waveform.homeDisplayName,
             state,
@@ -1231,13 +1232,17 @@ struct ToneGeneratorWidget: View {
             .accessibilityHidden(true)
     }
 
-    /// Frequency hero leading, waveform name trailing.
+    private var homeTitle: String {
+        String(localized: "home_widget.tone_generator.title", defaultValue: "Tongenerator")
+    }
+
+    /// Frequency hero leading; title block trailing with the waveform name as
+    /// subtitle (caption line above the hero when it does not fit).
     private func homeHeroRow(size: CGFloat) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: FerriteSpace.s) {
+        HomeWidgetHeroRow(title: homeTitle, subtitle: toneGenerator.waveform.homeDisplayName, tint: toneTint) {
             homeFrequencyHero(size: size)
-            Spacer(minLength: FerriteSpace.xs)
-            homeWaveformName
         }
+        .accessibilityHidden(true)
     }
 
     /// Start (play.fill) while stopped, Stopp (stop.fill) while playing,

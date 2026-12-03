@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 
 struct LevelHistoryWidget: View {
@@ -71,7 +72,32 @@ struct LevelHistoryWidget: View {
     private var isHome: Bool { homeSpan != nil && gestureMode != .fullScreen }
     /// 4+ columns × 2–3 rows: readouts on the leading half, chart trailing.
     private var isWideHome: Bool { isHome && homeSpan?.layoutClass == .wide }
+    private var homeLayoutClass: HomeWidgetLayoutClass? { isHome ? homeSpan?.layoutClass : nil }
     private var tint: Color { AudioWidgetType.levelHistory.glassTint }
+    private var historyTitle: String {
+        String(localized: "Pegelverlauf")
+    }
+    /// Measured quantity under the title: "LAF", "Leq" …
+    private var quantitySubtitle: String {
+        LevelQuantity(metricKey: resolvedMetricKey)?.compactSymbol ?? resolvedMetricKey
+    }
+    /// Hero row above the chart in the single-column-of-content classes
+    /// (2–3 columns from two rows up). One-row and one-column tiles have no
+    /// room for a title and show the chart alone; the wide class carries
+    /// the hero row in its summary column.
+    private var showsHeroRow: Bool {
+        switch homeLayoutClass {
+        case .compact, .tall, .large: return true
+        default: return false
+        }
+    }
+    private var heroRowSize: CGFloat {
+        switch homeLayoutClass {
+        case .large: return 40
+        case .tall:  return 34
+        default:     return 28
+        }
+    }
     /// "dB(A)" for "LAF", "Phon"/"Sone" for loudness metrics.
     private var metricUnit: String { LevelFormatter.unit(forMetricKey: resolvedMetricKey) }
     private var frequencyWeighting: FrequencyWeighting {
@@ -116,11 +142,12 @@ struct LevelHistoryWidget: View {
             if isWideHome {
                 LevelWidgetSummaryColumn(
                     live: live,
-                    quantity: metricLabel,
+                    quantity: quantitySubtitle,
                     heroKey: resolvedMetricKey,
                     unit: metricUnit,
                     statKeys: wideStatKeys,
                     tint: tint,
+                    title: historyTitle,
                     heroSize: (homeSpan?.rows ?? 2) >= 3 ? 40 : 34
                 )
                 .padding(.leading, 8)
@@ -128,17 +155,34 @@ struct LevelHistoryWidget: View {
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
                 .transition(.widgetElement)
             }
-            chart
-                .frame(minWidth: 0, maxWidth: .infinity)
+            VStack(spacing: 4) {
+                if showsHeroRow {
+                    HomeWidgetHeroRow(title: historyTitle, subtitle: quantitySubtitle, tint: tint) {
+                        LevelWidgetHeroValue(
+                            live: live,
+                            heroKey: resolvedMetricKey,
+                            unit: metricUnit,
+                            size: heroRowSize
+                        )
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 4)
+                    .transition(.widgetElement)
+                }
+                chart
+                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .frame(minWidth: 0, maxWidth: .infinity)
         }
         .animation(.widgetReflow, value: isWideHome)
+        .animation(.widgetReflow, value: showsHeroRow)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityText)
         .accessibilityAction(named: Text("Pegelverlauf vergrößern")) { showFullscreen = true }
         // Paused / microphone denied: shared placeholder (Home Screen only).
         // Applied outside the accessibility element so the placeholder
         // stays its own element.
-        .levelWidgetHomeState(for: audioEngine, tint: tint)
+        .levelWidgetHomeState(for: audioEngine, tint: tint, title: historyTitle, subtitle: quantitySubtitle)
         .onAppear { store.configure(timeSpanSeconds: timeSpan.rawValue, scrollSpeed: ScrollSpeed.fast.rawValue) }
         .onChange(of: timeSpan) { _, new in
             store.configure(timeSpanSeconds: new.rawValue, scrollSpeed: ScrollSpeed.fast.rawValue)
@@ -182,8 +226,9 @@ struct LevelHistoryWidget: View {
         .overlay(alignment: .topLeading) {
             // Leading inset clears the chart's y-axis gutter (36pt) so the
             // metric badge never collides with the top axis label ("110").
-            // In the wide class the summary column names the metric.
-            if !isWideHome {
+            // Off the Home Screen only: Home tiles name the widget and its
+            // metric in the hero row / summary column instead.
+            if !isHome {
                 GlassChip(text: metricLabel, tint: AudioWidgetType.levelHistory.glassTint)
                     .padding(.top, 6)
                     .padding(.leading, 40)
@@ -306,18 +351,71 @@ enum LevelWidgetHome {
 /// (`\.homeSpan != nil`). The dashboard and full-screen paths keep showing
 /// their live content unchanged. `homeSpan` is non-nil for the whole life of
 /// a Home tile, so the branch never flips while the view is mounted.
+///
+/// Home tiles have no header strip and `HomeWidgetPlaceholder` carries no
+/// title, so while the state is not `.live` a `title` is drawn as a caption
+/// at the top-leading corner (not in the one-cell, one-row and one-column
+/// classes, which have no room for it). The state is derived like
+/// `HomeWidgetEngineStateModifier` does: engine status plus the record
+/// permission, re-read on appear, on status changes and when the scene
+/// becomes active.
 struct LevelWidgetHomeStateModifier: ViewModifier {
     let audioEngine: AudioEngine
     let tint: Color
+    let title: String?
+    let subtitle: String?
     @Environment(\.homeSpan) private var homeSpan
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var permission: AVAudioApplication.recordPermission = AVAudioApplication.shared.recordPermission
+
+    // Explicit init: the private properties would otherwise make the
+    // memberwise initializer file-private.
+    init(audioEngine: AudioEngine, tint: Color, title: String? = nil, subtitle: String? = nil) {
+        self.audioEngine = audioEngine
+        self.tint = tint
+        self.title = title
+        self.subtitle = subtitle
+    }
+
+    private var hasRoomForTitle: Bool {
+        guard let layoutClass = homeSpan?.layoutClass else { return false }
+        switch layoutClass {
+        case .compact, .wide, .tall, .large: return true
+        case .icon, .strip, .column:         return false
+        }
+    }
+
+    private var isLive: Bool {
+        HomeWidgetLiveState(engineStatus: audioEngine.engineStatus, recordPermission: permission).isLive
+    }
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if homeSpan != nil {
-            content.homeWidgetState(for: audioEngine, tint: tint)
+            content
+                .homeWidgetState(for: audioEngine, tint: tint)
+                .overlay(alignment: .topLeading) {
+                    if let title, hasRoomForTitle, !isLive {
+                        HomeWidgetTitleCaption(title: title, subtitle: subtitle, tint: tint)
+                            .padding(.leading, 4)
+                            .padding(.top, 2)
+                            .allowsHitTesting(false)
+                            .transition(.opacity)
+                    }
+                }
+                .onAppear(perform: refreshPermission)
+                .onChange(of: audioEngine.engineStatus) { _, _ in refreshPermission() }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { refreshPermission() }
+                }
         } else {
             content
         }
+    }
+
+    private func refreshPermission() {
+        let current = AVAudioApplication.shared.recordPermission
+        if current != permission { permission = current }
     }
 }
 
@@ -342,9 +440,16 @@ struct LevelWidgetOpenActionModifier: ViewModifier {
 }
 
 extension View {
-    /// Paused / microphone-denied placeholder on the Home Screen only.
-    func levelWidgetHomeState(for audioEngine: AudioEngine, tint: Color) -> some View {
-        modifier(LevelWidgetHomeStateModifier(audioEngine: audioEngine, tint: tint))
+    /// Paused / microphone-denied placeholder on the Home Screen only. With
+    /// `title`, the widget's title stays visible above the placeholder
+    /// (Home tiles have no header strip).
+    func levelWidgetHomeState(
+        for audioEngine: AudioEngine,
+        tint: Color,
+        title: String? = nil,
+        subtitle: String? = nil
+    ) -> some View {
+        modifier(LevelWidgetHomeStateModifier(audioEngine: audioEngine, tint: tint, title: title, subtitle: subtitle))
     }
 
     /// "Öffnen" accessibility action on the Home Screen only.
@@ -353,12 +458,52 @@ extension View {
     }
 }
 
-/// Leading column of a two-column (`.wide`) Home widget: quantity label,
-/// hero value with unit, and stat rows (each with its unit). Observes
-/// `LiveAcousticState` itself so only this column re-renders per frame.
+/// Hero number with its unit ("62,4 dB(A)"). Observes `LiveAcousticState`
+/// itself so only this view re-renders per frame.
+struct LevelWidgetHeroValue: View {
+    var live: LiveAcousticState
+    /// Metrics key of the value ("LAF", "LAeq" …).
+    let heroKey: String
+    /// Display unit ("dB(A)").
+    let unit: String
+    var size: CGFloat = 34
+
+    @Environment(\.designNumerals) private var numerals
+
+    // Explicit init: the private environment property would otherwise make
+    // the memberwise initializer file-private.
+    init(live: LiveAcousticState, heroKey: String, unit: String, size: CGFloat = 34) {
+        self.live = live
+        self.heroKey = heroKey
+        self.unit = unit
+        self.size = size
+    }
+
+    var body: some View {
+        let levels = live.currentSpectrogramData?.levels ?? [:]
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(LevelFormatter.value(LevelWidgetHome.level(levels[heroKey])))
+                .widgetHeroFont(size: size, numerals: numerals)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .contentTransition(.numericText())
+            Text(unit)
+                .font(.widgetUnit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
+        }
+    }
+}
+
+/// Leading column of a two-column (`.wide`) Home widget: hero row (hero
+/// value with unit, title and quantity beside or above it) and stat rows
+/// (each with its unit). Observes `LiveAcousticState` itself so only this
+/// column re-renders per frame.
 struct LevelWidgetSummaryColumn: View {
     var live: LiveAcousticState
-    /// Measured quantity, shown at the header's trailing side ("LAF", "Leq").
+    /// Measured quantity, shown under the title ("LAF", "Leq").
     let quantity: String
     /// Metrics key of the hero value ("LAF", "LAeq" …).
     let heroKey: String
@@ -367,6 +512,7 @@ struct LevelWidgetSummaryColumn: View {
     /// Metrics keys of the stat rows ("LAeq", "LAFmax" …).
     let statKeys: [String]
     let tint: Color
+    /// Widget title for the hero row. Without it, only the quantity is shown.
     var title: String? = nil
     var heroSize: CGFloat = 40
     /// Optional caption under the stats (e.g. a chart legend).
@@ -401,31 +547,21 @@ struct LevelWidgetSummaryColumn: View {
     var body: some View {
         let levels = live.currentSpectrogramData?.levels ?? [:]
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                if let title {
-                    Text(title)
-                        .font(.widgetTitle)
-                        .foregroundStyle(tint)
+            if let title {
+                // Title block beside the hero; falls back to one caption
+                // line above it when the half-width column is too narrow.
+                HomeWidgetHeroRow(title: title, subtitle: quantity, tint: tint) {
+                    LevelWidgetHeroValue(live: live, heroKey: heroKey, unit: unit, size: heroSize)
+                }
+            } else {
+                HStack(spacing: 6) {
+                    Spacer(minLength: 4)
+                    Text(quantity)
+                        .font(.widgetCaption(weight: .semibold))
+                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                Spacer(minLength: 4)
-                Text(quantity)
-                    .font(.widgetCaption(weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(LevelFormatter.value(LevelWidgetHome.level(levels[heroKey])))
-                    .widgetHeroFont(size: heroSize, numerals: numerals)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .contentTransition(.numericText())
-                Text(unit)
-                    .font(.widgetUnit())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .fixedSize()
+                LevelWidgetHeroValue(live: live, heroKey: heroKey, unit: unit, size: heroSize)
             }
             Spacer(minLength: 0)
             ForEach(statKeys, id: \.self) { key in

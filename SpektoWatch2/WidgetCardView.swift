@@ -106,8 +106,6 @@ struct WidgetCardView: View {
     // MARK: Home Screen widget
 
     private var homeHeight: CGFloat { heightOverride ?? widget.frameHeight }
-    /// A one-row tile is icon-sized: icon corner radius, tighter margins.
-    private var isCompactHomeTile: Bool { homeHeight < 100 }
     /// 0 at icon height (one row), 1 from two rows up. Drives the margins
     /// and the corner radius continuously, so a live drag-resize between
     /// one and two rows doesn't snap the card's shape at a threshold.
@@ -117,10 +115,8 @@ struct WidgetCardView: View {
         return max(0, min(1, (homeHeight - iconHeight) / (twoRows - iconHeight)))
     }
     private var homeContentInset: CGFloat { 4 + 6 * homeTallness }
-    /// One-row tiles are too short for the title strip (it would leave the
-    /// kernel ~15 pt), so they drop it like value widgets do and the kernel
-    /// carries its own compact designation.
-    private var showsHomeHeader: Bool { !hidesHeaderWhenIdle && !isCompactHomeTile }
+    // Home tiles carry no header strip: every widget draws its own title
+    // beside its hero value (or inside its chart), so the height goes to content.
     private var homeCornerRadius: CGFloat {
         let icon = FerriteRadius.homeIcon(min(homeHeight, 100))
         return icon + (FerriteRadius.homeWidget - icon) * homeTallness
@@ -155,19 +151,6 @@ struct WidgetCardView: View {
         let shape = RoundedRectangle(cornerRadius: homeCornerRadius, style: .continuous)
         let innerShape = RoundedRectangle(cornerRadius: homeInnerRadius, style: .continuous)
         return VStack(spacing: 0) {
-            if showsHomeHeader {
-                // The live readout only where it fits beside the title
-                // (not in two-column cards).
-                GeometryReader { g in
-                    let showsMeta = g.size.width >= 190
-                    homeHeader(showsMeta: showsMeta)
-                        .animation(.widgetReflow, value: showsMeta)
-                }
-                    .frame(height: headerHeight)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 12)
-                    .padding(.bottom, 8)
-            }
             // Content margins like iOS widgets, so the rounded corners
             // never clip a kernel's edge (meter bars, axis labels).
             Group {
@@ -186,7 +169,7 @@ struct WidgetCardView: View {
             .frame(maxHeight: .infinity)
             .padding(.horizontal, homeContentInset)
             .padding(.bottom, homeContentInset)
-            .padding(.top, showsHomeHeader ? 0 : homeContentInset)
+            .padding(.top, homeContentInset)
         }
         .frame(height: homeHeight)
         .environment(\.canvasOnGlass, true)
@@ -297,24 +280,6 @@ struct WidgetCardView: View {
     }
 
     /// Home Screen header: tinted symbol, sentence-case title, live readout.
-    private func homeHeader(showsMeta: Bool) -> some View {
-        GlassWidgetHeader(
-            symbol: widget.type.sfSymbol,
-            title: widget.type == .singleValue ? headerTitle : widget.type.glassTitle,
-            tint: widget.type.glassTint
-        ) {
-            if showsMeta {
-                CardMetaReader(
-                    widgetType: widget.type,
-                    live: audioEngine.live,
-                    numerals: numerals,
-                    dimmed: isEditMode
-                )
-                .transition(.widgetElement)
-            }
-        }
-    }
-
     private var headerTitle: String {
         // Single-value cards otherwise all read "EINZELWERT"; surfacing the
         // configured metric (LAF / LAEQ / LCPEAK …) is what tells the four
