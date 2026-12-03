@@ -52,7 +52,7 @@ enum HomeFunctionWidgetText {
     /// "2 Std. 14 Min." (at most two units, abbreviated) for a total duration.
     static func totalDuration(_ seconds: TimeInterval) -> String {
         Duration.seconds(max(0, seconds.rounded()))
-            .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maxUnitCount: 2))
+            .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 2))
     }
 }
 
