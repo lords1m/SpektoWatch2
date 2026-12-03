@@ -4,6 +4,227 @@
     "" : {
 
     },
+    "home_widget.state.empty.title" : {
+      "comment" : "Home widget placeholder: generic empty state, the widget has nothing to show.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Daten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No data"
+          }
+        }
+      }
+    },
+    "home_widget.state.mic_denied.message" : {
+      "comment" : "Home widget placeholder message: how to fix denied microphone access.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube den Zugriff in den Einstellungen, um zu messen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow access in Settings to measure."
+          }
+        }
+      }
+    },
+    "home_widget.state.mic_denied.open_settings" : {
+      "comment" : "Home widget placeholder button: opens the app's page in the iOS Settings app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        }
+      }
+    },
+    "home_widget.state.mic_denied.title" : {
+      "comment" : "Home widget placeholder title: microphone permission was denied.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Mikrofonzugriff"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No microphone access"
+          }
+        }
+      }
+    },
+    "home_widget.state.paused.tap_to_start" : {
+      "comment" : "Home widget placeholder caption: tapping the widget starts the live measurement.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippen zum Starten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to start"
+          }
+        }
+      }
+    },
+    "home_widget.state.paused.title" : {
+      "comment" : "Home widget placeholder: the live measurement is stopped.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messung pausiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measurement paused"
+          }
+        }
+      }
+    },
+    "level.unit.spoken.db" : {
+      "comment" : "VoiceOver: unit dB, spoken.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dezibel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "decibels"
+          }
+        }
+      }
+    },
+    "level.unit.spoken.dba" : {
+      "comment" : "VoiceOver: unit dB(A), spoken.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dezibel A"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "decibels A"
+          }
+        }
+      }
+    },
+    "level.unit.spoken.dbc" : {
+      "comment" : "VoiceOver: unit dB(C), spoken.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dezibel C"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "decibels C"
+          }
+        }
+      }
+    },
+    "level.unit.spoken.dbz" : {
+      "comment" : "VoiceOver: unit dB(Z), spoken.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dezibel Z"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "decibels Z"
+          }
+        }
+      }
+    },
+    "level.unit.spoken.hz" : {
+      "comment" : "VoiceOver: unit Hz, spoken.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hertz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hertz"
+          }
+        }
+      }
+    },
+    "level.unit.spoken.khz" : {
+      "comment" : "VoiceOver: unit kHz, spoken.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilohertz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kilohertz"
+          }
+        }
+      }
+    },
+    "level.value.none" : {
+      "comment" : "VoiceOver: a level readout has no value yet.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kein Wert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no value"
+          }
+        }
+      }
+    },
     "—" : {
       "comment" : "A placeholder for a missing value.",
       "isCommentAutoGenerated" : true
