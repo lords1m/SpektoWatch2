@@ -762,11 +762,23 @@ struct ToneGeneratorWidget: View {
         }
     }
 
+    /// Span of the Home Screen tile, `nil` anywhere else. The full-screen
+    /// and dashboard tone generator keep the legacy UI below.
+    @Environment(\.homeSpan) private var homeSpan
+    /// When the current playback started (for the elapsed-time readout).
+    @State private var playStartedAt: Date? = nil
+
     var body: some View {
-        GeometryReader { geo in
-            let layout = ToneLayout(geo.size)
-            content(layout)
-                .animation(.widgetReflow, value: layout)
+        Group {
+            if let span = homeSpan, gestureMode != .fullScreen {
+                homeContent(span: span)
+            } else {
+                GeometryReader { geo in
+                    let layout = ToneLayout(geo.size)
+                    content(layout)
+                        .animation(.widgetReflow, value: layout)
+                }
+            }
         }
         .onAppear {
             // Restore synthesis parameters from last session.
@@ -785,6 +797,9 @@ struct ToneGeneratorWidget: View {
         .onChange(of: toneGenerator.frequency) { _, v in storedFrequency = Double(v) }
         .onChange(of: toneGenerator.amplitude) { _, v in storedAmplitude = Double(v) }
         .onChange(of: toneGenerator.waveform)  { _, v in storedWaveformRaw = v.rawValue }
+        .onChange(of: toneGenerator.isPlaying) { _, playing in
+            playStartedAt = playing ? Date() : nil
+        }
         .onDisappear {
             toneGenerator.stop()
         }
@@ -1073,6 +1088,320 @@ struct ToneGeneratorWidget: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
+    // MARK: - Home Screen
+
+    /// At most three presets on the Home tile (from the regular preset list).
+    private static let homePresetFrequencies: [Float] = [125, 1000, 4000]
+
+    /// Home tile, laid out by span. Frequency hero, waveform name, one
+    /// Start/Stopp button; from 2×3 a capped wave drawing; tall sizes add
+    /// output level, elapsed time and up to three preset rows. No piano,
+    /// volume slider or waveform picker here (they live in the full-screen
+    /// tone generator).
+    private func homeContent(span: HomeSpan) -> some View {
+        let layoutClass = span.layoutClass
+        return Group {
+            switch layoutClass {
+            case .icon:
+                homePlayButton(iconOnly: true)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .strip:
+                HStack(spacing: FerriteSpace.s) {
+                    homeFrequencyHero(size: 22)
+                    Spacer(minLength: FerriteSpace.xs)
+                    homePlayButton(iconOnly: true)
+                }
+                .padding(.horizontal, FerriteSpace.s)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .column:
+                VStack(spacing: FerriteSpace.xs) {
+                    homeFrequencyHero(size: 22)
+                    homeWaveformName
+                    Spacer(minLength: 0)
+                    homePlayButton(iconOnly: true)
+                }
+                .padding(FerriteSpace.xs)
+            case .compact:
+                VStack(spacing: FerriteSpace.s) {
+                    homeHeroRow(size: 28)
+                    if span.rows >= 3 {
+                        homeScope
+                    } else {
+                        Spacer(minLength: 0)
+                    }
+                    homePlayButton(iconOnly: false)
+                }
+                .padding(FerriteSpace.s)
+            case .wide:
+                HStack(alignment: .center, spacing: FerriteSpace.m) {
+                    VStack(alignment: .leading, spacing: FerriteSpace.xxs) {
+                        homeFrequencyHero(size: 30)
+                        homeWaveformName
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    homeScope
+                    homePlayButton(iconOnly: false)
+                        .frame(width: 112)
+                }
+                .padding(FerriteSpace.s)
+            case .tall, .large:
+                VStack(spacing: FerriteSpace.s) {
+                    homeHeroRow(size: 34)
+                    // A 4-row column is filled with readouts and presets;
+                    // the wave drawing joins from 5 rows (or on the wide
+                    // large tile), capped so it never just stretches.
+                    if layoutClass == .large || span.rows >= 5 {
+                        homeScope
+                    }
+                    homeInfoSection(horizontal: layoutClass == .large)
+                    homePresetList(horizontal: layoutClass == .large)
+                    Spacer(minLength: 0)
+                    homePlayButton(iconOnly: false)
+                }
+                .padding(outerPadding)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .animation(.widgetReflow, value: layoutClass)
+        // .contain keeps Start/Stopp and the presets as their own buttons.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: homeAccessibilityLabel))
+    }
+
+    /// "440" + "Hz" / "1,0" + "kHz" for the current frequency.
+    private var homeFrequency: (value: String, unit: String) {
+        Self.homeFrequencyParts(Double(toneGenerator.frequency))
+    }
+
+    /// Home frequency formatting: whole Hz below 1 kHz (one decimal only for
+    /// fractional values under 100 Hz, e.g. "31,5"), kHz with one decimal
+    /// from 1 kHz. Locale decimal separator, no grouping.
+    static func homeFrequencyParts(_ hz: Double, locale: Locale = .autoupdatingCurrent) -> (value: String, unit: String) {
+        guard hz.isFinite, hz > 0 else { return (LevelFormatter.placeholder, "Hz") }
+        if hz.rounded() >= 1000 {
+            let kHz = (hz / 100).rounded() / 10
+            let text = kHz.formatted(.number.precision(.fractionLength(1)).grouping(.never).locale(locale))
+            return (text, "kHz")
+        }
+        let digits = (hz < 100 && hz.rounded() != hz) ? 1 : 0
+        let text = hz.formatted(.number.precision(.fractionLength(digits)).grouping(.never).locale(locale))
+        return (text, "Hz")
+    }
+
+    /// "Tongenerator, 440 Hertz, Sinus, gestoppt".
+    private var homeAccessibilityLabel: String {
+        let frequency = homeFrequency
+        let spokenFrequency = frequency.value == LevelFormatter.placeholder
+            ? frequency.value
+            : "\(frequency.value) \(LevelFormatter.spokenUnit(frequency.unit))"
+        let state = toneGenerator.isPlaying
+            ? String(localized: "home_widget.tone_generator.state.playing", defaultValue: "spielt")
+            : String(localized: "home_widget.tone_generator.state.stopped", defaultValue: "gestoppt")
+        return [
+            String(localized: "home_widget.tone_generator.title", defaultValue: "Tongenerator"),
+            spokenFrequency,
+            toneGenerator.waveform.homeDisplayName,
+            state,
+        ].joined(separator: ", ")
+    }
+
+    private func homeFrequencyHero(size: CGFloat) -> some View {
+        let frequency = homeFrequency
+        return HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text(verbatim: frequency.value)
+                .widgetHeroFont(size: size)
+                .foregroundStyle(toneGenerator.isPlaying ? toneTint : Color.primary)
+                .contentTransition(.numericText())
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            Text(verbatim: frequency.unit)
+                .font(.widgetUnit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var homeWaveformName: some View {
+        Text(verbatim: toneGenerator.waveform.homeDisplayName)
+            .font(.widgetCaption(weight: .medium))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .accessibilityHidden(true)
+    }
+
+    /// Frequency hero leading, waveform name trailing.
+    private func homeHeroRow(size: CGFloat) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: FerriteSpace.s) {
+            homeFrequencyHero(size: size)
+            Spacer(minLength: FerriteSpace.xs)
+            homeWaveformName
+        }
+    }
+
+    /// Start (play.fill) while stopped, Stopp (stop.fill) while playing,
+    /// bound to the generator's real state.
+    private func homePlayButton(iconOnly: Bool) -> some View {
+        let isPlaying = toneGenerator.isPlaying
+        let title = isPlaying
+            ? String(localized: "home_widget.tone_generator.stop", defaultValue: "Stopp")
+            : String(localized: "home_widget.tone_generator.start", defaultValue: "Start")
+        let symbol = isPlaying ? "stop.fill" : "play.fill"
+        let tint = isPlaying ? FerriteStatus.recording : toneTint
+        return Group {
+            if iconOnly {
+                Button {
+                    toneGenerator.toggle()
+                } label: {
+                    Image(systemName: symbol)
+                        .font(.system(.body, weight: .semibold))
+                        .foregroundStyle(Color.white)
+                        .contentTransition(.symbolEffect(.replace))
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(tint.gradient))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
+                Button {
+                    toneGenerator.toggle()
+                } label: {
+                    Label(title, systemImage: symbol)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .buttonStyle(.glassWidget(tint, prominent: true))
+            }
+        }
+        .accessibilityLabel(Text(verbatim: title))
+    }
+
+    /// Decorative wave drawing, capped at 120pt; a tap opens the feature.
+    private var homeScope: some View {
+        OscilloscopeView(
+            frequency: toneGenerator.frequency,
+            amplitude: toneGenerator.amplitude,
+            waveform: toneGenerator.waveform,
+            isPlaying: toneGenerator.isPlaying
+        )
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 44, maxHeight: 120)
+        .overlay {
+            ChartGestureOverlay(
+                mode: gestureMode,
+                onTap: {
+                    if gestureMode == .homeScreen { onOpenFullScreen() }
+                }
+            )
+        }
+        .accessibilityHidden(true)
+        .transition(.widgetElement)
+    }
+
+    /// Output level (dBFS of the set amplitude) and elapsed play time.
+    @ViewBuilder
+    private func homeInfoSection(horizontal: Bool) -> some View {
+        if horizontal {
+            HStack(spacing: FerriteSpace.l) {
+                homeOutputLevelRow
+                homeElapsedRow
+            }
+        } else {
+            VStack(spacing: FerriteSpace.xs) {
+                homeOutputLevelRow
+                homeElapsedRow
+            }
+        }
+    }
+
+    private var homeOutputLevelText: String {
+        let amplitude = toneGenerator.amplitude
+        let level: Float? = amplitude > 0 ? 20 * log10(amplitude) : nil
+        return LevelFormatter.value(level, unit: "dBFS")
+    }
+
+    private var homeOutputLevelRow: some View {
+        homeInfoRow(String(localized: "home_widget.tone_generator.output_level", defaultValue: "Ausgangspegel")) {
+            Text(verbatim: homeOutputLevelText)
+        }
+    }
+
+    private var homeElapsedRow: some View {
+        homeInfoRow(String(localized: "home_widget.tone_generator.elapsed", defaultValue: "Laufzeit")) {
+            if let start = playStartedAt, toneGenerator.isPlaying {
+                Text(start, style: .timer)
+            } else {
+                Text(verbatim: LevelFormatter.placeholder)
+            }
+        }
+    }
+
+    private func homeInfoRow<Value: View>(_ title: String, @ViewBuilder value: () -> Value) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: FerriteSpace.s) {
+            Text(verbatim: title)
+                .font(.widgetCaption())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: FerriteSpace.xs)
+            value()
+                .font(.widgetCaption(weight: .semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Up to three preset frequencies: rows on the tall column, a single
+    /// row of chips on the large tile.
+    @ViewBuilder
+    private func homePresetList(horizontal: Bool) -> some View {
+        if horizontal {
+            HStack(spacing: FerriteSpace.s) {
+                ForEach(Self.homePresetFrequencies, id: \.self) { frequency in
+                    homePresetButton(frequency, isRow: false)
+                }
+            }
+        } else {
+            VStack(spacing: FerriteSpace.xs) {
+                ForEach(Self.homePresetFrequencies, id: \.self) { frequency in
+                    homePresetButton(frequency, isRow: true)
+                }
+            }
+        }
+    }
+
+    private func homePresetButton(_ frequency: Float, isRow: Bool) -> some View {
+        let isSelected = abs(toneGenerator.frequency - frequency) / frequency < 0.005
+        let parts = Self.homeFrequencyParts(Double(frequency))
+        return Button {
+            toneGenerator.frequency = frequency
+        } label: {
+            HStack(spacing: FerriteSpace.xs) {
+                Text(verbatim: parts.value + LevelFormatter.valueUnitSeparator + parts.unit)
+                    .font(.widgetCaption(weight: isSelected ? .semibold : .regular))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if isRow {
+                    Spacer(minLength: 0)
+                    if isSelected {
+                        Image(systemName: "checkmark")
+                            .font(.widgetCaption(weight: .semibold))
+                    }
+                }
+            }
+            .padding(.horizontal, FerriteSpace.m)
+            .frame(maxWidth: .infinity, minHeight: 32)
+            .foregroundStyle(isSelected ? Color.white : Color.primary)
+            .background(Capsule().fill(isSelected ? AnyShapeStyle(toneTint) : AnyShapeStyle(Color.primary.opacity(0.07))))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: "\(parts.value) \(LevelFormatter.spokenUnit(parts.unit))"))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
     private var frequencyValueText: String {
         if toneGenerator.frequency >= 1000 {
             return (toneGenerator.frequency / 1000).formatted(.number.precision(.fractionLength(2)))
@@ -1257,6 +1586,21 @@ private struct WaveformFullscreenView: View {
         .statusBarHidden(true)
         .onDisappear {
             movementManager.stop()
+        }
+    }
+}
+
+// MARK: - Waveform display name
+
+extension ToneGenerator.Waveform {
+    /// Localized name for display. `rawValue` stays the persisted German
+    /// identifier (`PersistenceKeys.ToneGenerator.waveform`).
+    var homeDisplayName: String {
+        switch self {
+        case .sine:     return String(localized: "home_widget.tone_generator.waveform.sine", defaultValue: "Sinus")
+        case .square:   return String(localized: "home_widget.tone_generator.waveform.square", defaultValue: "Rechteck")
+        case .sawtooth: return String(localized: "home_widget.tone_generator.waveform.sawtooth", defaultValue: "Sägezahn")
+        case .triangle: return String(localized: "home_widget.tone_generator.waveform.triangle", defaultValue: "Dreieck")
         }
     }
 }
