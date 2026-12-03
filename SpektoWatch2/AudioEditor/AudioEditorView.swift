@@ -441,7 +441,7 @@ struct AudioEditorHomeWidget: View {
             let narrow = geo.size.width < 250
             // Tall: further audio files to open directly.
             let listCount = max(0, min(services.recordingManager.audioAssets.count - 1,
-                                       Int((geo.size.height - 44 - 36 - 30) / 38)))
+                                       Int(max(0, (geo.size.height - 44 - 44 - 30) / 50)))
             widgetContent(narrow: narrow, listCount: listCount)
                 .animation(.widgetReflow, value: narrow)
                 .animation(.widgetReflow, value: listCount)
@@ -490,7 +490,7 @@ struct AudioEditorHomeWidget: View {
                 }
                 Spacer(minLength: 0)
             }
-            .frame(height: 32)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -22,6 +22,7 @@ enum SpectrumBandMode: String, CaseIterable {
 struct FrequencySpectrumWidget: View {
     var audioEngine: AudioEngine
     private let live: LiveAcousticState
+    @ScaledMetric(relativeTo: .caption2) private var legendFontSize: CGFloat = 11
     var settings: [String: String]
     var modeOverride: SpectrumBandMode?
     var gestureMode: ChartGestureMode
@@ -160,7 +161,8 @@ struct FrequencySpectrumWidget: View {
             // read as unexplained ticks over the live-spectrum bars. Only
             // from three columns up: in a small widget it would cover the bars.
             GeometryReader { geo in
-                let fits = geo.size.width >= 220 && geo.size.height >= 120
+                let fits = geo.size.width >= max(220, legendFontSize * 20)
+                    && geo.size.height >= max(120, legendFontSize * 11)
                 ZStack(alignment: .topTrailing) {
                     if fits { legend.transition(.widgetElement) }
                 }
@@ -441,7 +443,7 @@ struct FrequencySpectrumWidget: View {
                         Text("Leq")
                     }
                 }
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: legendFontSize, weight: .medium))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
@@ -461,6 +463,7 @@ private struct SpectrumBandData {
 
 // MARK: - Spectrum Band Chart
 private struct SpectrumBandChartView: View {
+    @ScaledMetric(relativeTo: .caption) private var axisFontSize: CGFloat = 11
     let mode: SpectrumBandMode
     let frequencies: [Float]
     let spectrum: [Float]
@@ -518,7 +521,8 @@ private struct SpectrumBandChartView: View {
             let minDB: Double = min(yMinDB, yMaxDB - 5)
             let maxDB: Double = max(yMaxDB, yMinDB + 5)
             // One labelled tick per ~26pt so small widgets don't stack labels.
-                    let majorTicks = ScientificAxis.majorTicks(min: minDB, max: maxDB, targetTicks: max(3, min(9, Int(chartRect.height / 26))))
+            let tickSpacing = max(26, axisFontSize * 2.4)
+            let majorTicks = ScientificAxis.majorTicks(min: minDB, max: maxDB, targetTicks: max(3, min(9, Int(chartRect.height / tickSpacing))))
             let minorTicks = ScientificAxis.minorTicks(major: majorTicks, subdivisions: 2)
 
             if showGrid {
@@ -538,7 +542,7 @@ private struct SpectrumBandChartView: View {
                     path.addLine(to: CGPoint(x: chartRect.maxX, y: y))
                     context.stroke(path, with: .color(ScientificChartPalette.gridMajor), lineWidth: 0.7)
                     context.draw(
-                        Text("\(Int(tick))").font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
+                        Text("\(Int(tick))").font(.readout(size: axisFontSize, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
                         at: CGPoint(x: chartRect.minX - 14, y: y)
                     )
                 }
@@ -547,7 +551,7 @@ private struct SpectrumBandChartView: View {
                     let yNorm = ScientificAxis.normalized(tick, min: minDB, max: maxDB)
                     let y = chartRect.maxY - CGFloat(yNorm) * chartRect.height
                     context.draw(
-                        Text("\(Int(tick))").font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
+                        Text("\(Int(tick))").font(.readout(size: axisFontSize, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
                         at: CGPoint(x: chartRect.minX - 14, y: y)
                     )
                 }
@@ -644,12 +648,12 @@ private struct SpectrumBandChartView: View {
 
             if mode == .continuous {
                 context.draw(
-                    Text(formatHz(visibleFrequencies.first ?? 0)).font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
+                    Text(formatHz(visibleFrequencies.first ?? 0)).font(.readout(size: axisFontSize, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
                     at: CGPoint(x: chartRect.minX, y: height - bottomPadding / 2),
                     anchor: .leading
                 )
                 context.draw(
-                    Text(formatHz(visibleFrequencies.last ?? 0)).font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
+                    Text(formatHz(visibleFrequencies.last ?? 0)).font(.readout(size: axisFontSize, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
                     at: CGPoint(x: chartRect.maxX, y: height - bottomPadding / 2),
                     anchor: .trailing
                 )
@@ -663,7 +667,7 @@ private struct SpectrumBandChartView: View {
                 for i in stride(from: 0, to: bandData.labels.count, by: labelStride) {
                     let x = chartRect.minX + CGFloat(i) * barWidth + barWidth / 2
                     context.draw(
-                        Text(bandData.labels[i]).font(.readout(size: 9, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
+                        Text(bandData.labels[i]).font(.readout(size: axisFontSize, weight: .medium)).foregroundStyle(ScientificChartPalette.axis),
                         at: CGPoint(x: x, y: height - bottomPadding / 2)
                     )
                 }
@@ -1045,13 +1049,13 @@ struct LevelMeterWidget: View {
         static func horizontal(_ s: CGSize, statCount: Int) -> MeterLayout {
             var l = MeterLayout()
             l.showsTitle = s.height >= 88
-            l.showsScale = s.height >= 104
+            l.showsScale = s.height >= 128
             l.centersReading = s.height >= 300
             l.barThickness = s.height > 420 ? 24 : (s.height > 300 ? 20 : (s.height > 150 ? 14 : 10))
             // Quantised to 2pt so a drag doesn't re-render text every point.
             let raw = min(s.height * (l.showsTitle ? 0.26 : 0.5), s.width * 0.26, l.centersReading ? 96 : 76)
             l.numberSize = (max(22, raw) / 2).rounded() * 2
-            l.showsUnit = s.width >= 110
+            l.showsUnit = true
             guard statCount > 0 else { return l }
             if s.height >= 200 {
                 l.tilesPerRow = max(1, min(statCount, Int((s.width + 6) / 74)))
@@ -1068,7 +1072,7 @@ struct LevelMeterWidget: View {
             l.stacked = s.width < 96
             l.barThickness = s.width > 250 ? 20 : 14
             if l.stacked {
-                l.showsTitle = false
+                l.showsTitle = s.height >= 120
                 l.showsScale = false
                 l.showsUnit = s.height >= 120
                 l.numberSize = (max(18, min(s.width * 0.42, 28)) / 2).rounded() * 2
@@ -1102,7 +1106,7 @@ struct LevelMeterWidget: View {
                 .contentTransition(.numericText())
             if layout.showsUnit {
                 Text(weightingLabel)
-                    .font(.system(size: layout.numberSize > 40 ? 15 : 12, weight: .medium))
+                    .font(layout.numberSize > 40 ? .subheadline.weight(.medium) : .caption2.weight(.medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .fixedSize()
@@ -1123,7 +1127,14 @@ struct LevelMeterWidget: View {
                     if layout.showsTitle && !layout.centersReading {
                         meterTitle.transition(.widgetElement)
                     }
-                    reading(level, minDB: minDB, layout: layout)
+                    if layout.showsTitle {
+                        reading(level, minDB: minDB, layout: layout)
+                    } else {
+                        HStack(spacing: 6) {
+                            compactMeterTitle
+                            reading(level, minDB: minDB, layout: layout)
+                        }
+                    }
                 }
                 Spacer(minLength: 0)
                 if layout.sideStats > 0 {
@@ -1169,6 +1180,10 @@ struct LevelMeterWidget: View {
         if layout.stacked {
             // One column wide: reading on top, the bar fills the rest.
             VStack(spacing: 6) {
+                if layout.showsTitle {
+                    compactMeterTitle
+                        .transition(.widgetElement)
+                }
                 Text(levelText(level, minDB: minDB))
                     .font(.numerals(numerals, size: layout.numberSize, weight: .bold))
                     .monospacedDigit()
@@ -1177,7 +1192,7 @@ struct LevelMeterWidget: View {
                     .contentTransition(.numericText())
                 if layout.showsUnit {
                     Text(weightingLabel)
-                        .font(.system(size: 10, weight: .medium))
+                        .font(.caption2.weight(.medium))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -1236,10 +1251,18 @@ struct LevelMeterWidget: View {
     /// idle, so the kernel carries its own tinted title.
     private var meterTitle: some View {
         Label("Pegel", systemImage: AudioWidgetType.levelMeter.sfSymbol)
-            .font(.system(size: 13, weight: .semibold))
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(AudioWidgetType.levelMeter.glassTint)
             .labelStyle(.titleAndIcon)
             .lineLimit(1)
+    }
+
+    private var compactMeterTitle: some View {
+        Text("Pegel")
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(AudioWidgetType.levelMeter.glassTint)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
     }
 
     private func statTile(_ key: String) -> some View {
@@ -1278,25 +1301,27 @@ struct LevelMeterWidget: View {
             Text("\(Int(maxDB))")
             if let peakDB, peakDB > minDB {
                 Spacer(minLength: 8)
-                Text(String(format: "Spitze %.0f", peakDB))
-                    .fontWeight(.semibold)
-                    .foregroundStyle(ScientificChartPalette.secondarySeries)
-                    .contentShape(Rectangle())
-                    .background {
-                        GeometryReader { geometry in
-                            Color.clear.preference(
-                                key: MeterPeakValueFrameKey.self,
-                                value: geometry.frame(in: .named("levelMeter"))
-                            )
+                Button(action: resetPeakHold) {
+                    Text(String(format: "Spitze %.0f", peakDB))
+                        .fontWeight(.semibold)
+                        .foregroundStyle(ScientificChartPalette.secondarySeries)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                        .background {
+                            GeometryReader { geometry in
+                                Color.clear.preference(
+                                    key: MeterPeakValueFrameKey.self,
+                                    value: geometry.frame(in: .named("levelMeter"))
+                                )
+                            }
                         }
-                    }
-                    .onTapGesture(perform: resetPeakHold)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAction(named: Text("Zurücksetzen"), resetPeakHold)
-                    .accessibilityHint("Tippen setzt die Spitzenwert-Haltefunktion zurück")
+                }
+                .buttonStyle(.plain)
+                .accessibilityAction(named: Text("Zurücksetzen"), resetPeakHold)
+                .accessibilityHint("Tippen setzt die Spitzenwert-Haltefunktion zurück")
             }
         }
-        .font(.system(size: 10, weight: .medium).monospacedDigit())
+        .font(.caption2.weight(.medium).monospacedDigit())
         .foregroundStyle(.tertiary)
     }
 

@@ -754,10 +754,10 @@ struct ToneGeneratorWidget: View {
         var numberSize: CGFloat
 
         init(_ s: CGSize) {
-            showsScope = s.height >= 330
-            showsInput = s.height >= 250
-            showsPresetsOnly = !showsInput && s.height >= 150
-            showsWaveVolume = s.height >= 200 && s.width >= 240
+            showsScope = s.height >= 360
+            showsInput = s.height >= 300
+            showsPresetsOnly = !showsInput && s.height >= 170
+            showsWaveVolume = s.height >= 220 && s.width >= 240
             numberSize = s.height >= 150 ? 30 : 24
         }
     }
@@ -815,7 +815,7 @@ struct ToneGeneratorWidget: View {
                                     .font(.caption2.weight(isSelected ? .semibold : .regular))
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 8)
-                                    .frame(minWidth: 40, minHeight: 32)
+                                    .frame(minWidth: 44, minHeight: 44)
                                     .background(Capsule().fill(isSelected ? AnyShapeStyle(toneTint) : AnyShapeStyle(Color.primary.opacity(0.07))))
                                     .foregroundStyle(isSelected ? Color.white : Color.primary)
                                     .contentShape(Capsule())
@@ -938,6 +938,19 @@ struct ToneGeneratorWidget: View {
                 Text(frequencyUnitText)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                if !layout.showsInput || !layout.showsWaveVolume {
+                    Button(action: onOpenFullScreen) {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(toneTint)
+                            .frame(width: 44, height: 44)
+                            .background(Circle().fill(toneTint.opacity(0.12)))
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Anpassen")
+                }
             }
 
             if layout.showsPresetsOnly {
@@ -952,6 +965,7 @@ struct ToneGeneratorWidget: View {
                 Text("Piano").tag(InputMode.piano)
             }
             .pickerStyle(.segmented)
+            .frame(minHeight: 44)
 
             if inputMode == .hz {
                 // Frequency Slider
@@ -1062,9 +1076,21 @@ struct ToneGeneratorWidget: View {
             Button(action: {
                 toneGenerator.toggle()
             }) {
-                Label(toneGenerator.isPlaying ? "Stopp" : "Abspielen",
-                      systemImage: toneGenerator.isPlaying ? "stop.fill" : "play.fill")
-                    .contentTransition(.symbolEffect(.replace))
+                if layout.showsWaveVolume {
+                    Label(toneGenerator.isPlaying ? "Stopp" : "Abspielen",
+                          systemImage: toneGenerator.isPlaying ? "stop.fill" : "play.fill")
+                        .contentTransition(.symbolEffect(.replace))
+                } else {
+                    VStack(spacing: 1) {
+                        Label(toneGenerator.isPlaying ? "Stopp" : "Abspielen",
+                              systemImage: toneGenerator.isPlaying ? "stop.fill" : "play.fill")
+                            .contentTransition(.symbolEffect(.replace))
+                        Text("\(toneGenerator.waveform.rawValue) · \(Int((toneGenerator.amplitude * 100).rounded()))%")
+                            .font(.caption2.weight(.medium))
+                            .lineLimit(1)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
             }
             .buttonStyle(.glassWidget(toneGenerator.isPlaying ? FerriteStatus.recording : toneTint, prominent: true))
         }

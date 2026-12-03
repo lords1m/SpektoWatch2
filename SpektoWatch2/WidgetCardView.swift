@@ -155,9 +155,17 @@ struct WidgetCardView: View {
                 // The live readout only where it fits beside the title
                 // (not in two-column cards).
                 GeometryReader { g in
+                    let spectrumMode = widget.type == .octaveBands
+                        ? SpectrumBandMode.thirdOctave
+                        : SpectrumBandMode(settingValue: widget.settings["frequencyBands"] ?? WidgetSettings.defaultSpectrumBandMode)
+                    let showsCompactLeqLegend = (widget.type == .frequencyDisplay || widget.type == .octaveBands)
+                        && WidgetSettings.spectrumShowLeq(widget.settings)
+                        && spectrumMode != .continuous
+                        && (g.size.width < 200 || homeHeight < 172)
                     let showsMeta = g.size.width >= 190
-                    homeHeader(showsMeta: showsMeta)
+                    homeHeader(showsMeta: showsMeta, showsCompactLeqLegend: showsCompactLeqLegend)
                         .animation(.widgetReflow, value: showsMeta)
+                        .animation(.widgetReflow, value: showsCompactLeqLegend)
                 }
                     .frame(height: headerHeight)
                     .padding(.horizontal, 16)
@@ -293,20 +301,35 @@ struct WidgetCardView: View {
     }
 
     /// Home Screen header: tinted symbol, sentence-case title, live readout.
-    private func homeHeader(showsMeta: Bool) -> some View {
+    private func homeHeader(showsMeta: Bool, showsCompactLeqLegend: Bool) -> some View {
         GlassWidgetHeader(
             symbol: widget.type.sfSymbol,
             title: widget.type == .singleValue ? headerTitle : widget.type.glassTitle,
             tint: widget.type.glassTint
         ) {
-            if showsMeta {
-                CardMetaReader(
-                    widgetType: widget.type,
-                    live: audioEngine.live,
-                    numerals: numerals,
-                    dimmed: isEditMode
-                )
-                .transition(.widgetElement)
+            HStack(spacing: 6) {
+                if showsCompactLeqLegend {
+                    HStack(spacing: 4) {
+                        Capsule()
+                            .fill(ScientificChartPalette.secondarySeries)
+                            .frame(width: 10, height: 2)
+                        Text("Leq")
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Legende: grün Spektrum, orange Leq")
+                    .transition(.widgetElement)
+                }
+                if showsMeta {
+                    CardMetaReader(
+                        widgetType: widget.type,
+                        live: audioEngine.live,
+                        numerals: numerals,
+                        dimmed: isEditMode
+                    )
+                    .transition(.widgetElement)
+                }
             }
         }
     }

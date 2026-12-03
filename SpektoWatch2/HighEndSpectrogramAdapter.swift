@@ -1220,6 +1220,7 @@ struct HighEndSpectrogramAdapterView: UIViewRepresentable {
 // ============================================================================
 
 struct HighEndSpectrogramAdapterWithAxes: View {
+    @ScaledMetric(relativeTo: .caption) private var axisLabelFontSize: CGFloat = 11
     var audioEngine: AudioEngine
     var colormapType: Int = 0
     var timeSpan: SpectrogramTimeSpan = .seconds5
@@ -1234,8 +1235,8 @@ struct HighEndSpectrogramAdapterWithAxes: View {
     var viewportTimeWidth: Float = 1
     var viewportFreqStart: Float = 0
     var viewportFreqHeight: Float = 1
-    let axisWidth: CGFloat = 35
-    let axisHeight: CGFloat = 28
+    let axisWidth: CGFloat = 38
+    let axisHeight: CGFloat = 32
     let axisSpacing: CGFloat = 4
     @State private var axisMetrics = SpectrogramAxisMetrics()
     @State private var axisMetricsReceivedAt: Double = 0
@@ -1292,7 +1293,7 @@ struct HighEndSpectrogramAdapterWithAxes: View {
             ZStack(alignment: .topLeading) {
                 ForEach(visibleAxisFrequencies(height: height), id: \.self) { freq in
                     Text(frequencyLabel(freq))
-                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                        .font(.system(size: axisLabelFontSize, weight: .semibold).monospacedDigit())
                         .foregroundStyle(.white.opacity(0.85))
                         .shadow(color: .black.opacity(0.6), radius: 2, x: 0, y: 0)
                         .position(x: 24, y: yPosition(for: freq, height: height))
@@ -1303,10 +1304,10 @@ struct HighEndSpectrogramAdapterWithAxes: View {
         .padding(.vertical, 8)
     }
 
-    /// Tick frequencies whose labels don't collide at this height: keeps
-    /// ticks at least 16pt apart and away from the top and bottom edges.
+    /// Tick frequencies whose labels don't collide at this height, with a
+    /// gap that grows alongside Dynamic Type.
     private func visibleAxisFrequencies(height: CGFloat) -> [Double] {
-        let minGap: CGFloat = 16
+        let minGap = max(16, axisLabelFontSize * 1.6)
         var kept: [Double] = []
         var lastY: CGFloat?
         let visibleFrequencies = axisFrequencies.filter { freq in
@@ -1362,7 +1363,7 @@ struct HighEndSpectrogramAdapterWithAxes: View {
                             shadowContext.addFilter(.shadow(color: .black.opacity(0.8), radius: 2, x: 0, y: 0))
 
                             let text = Text(self.formatAxisTime(tick))
-                                .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                                .font(.system(size: axisLabelFontSize, weight: .semibold).monospacedDigit())
                                 .foregroundStyle(.white.opacity(0.85))
 
                             shadowContext.draw(text, at: CGPoint(x: x, y: baselineY), anchor: .center)

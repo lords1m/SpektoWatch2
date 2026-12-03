@@ -23,9 +23,10 @@ struct RecordingsHomeWidget: View {
 
         init(_ s: CGSize, available: Int) {
             iconOnlyButtons = s.width < 190
-            // Latest row 44 + button row 36 + spacing; each further row ~38.
-            let room = s.height - 44 - 36 - 30
-            listCount = max(0, min(available, Int(room / 38)))
+            // Latest row 44 + button row 44 + spacing; recent rows are 44pt
+            // high with 6pt between them.
+            let room = s.height - 44 - 44 - 30
+            listCount = max(0, min(available, Int(max(0, room) / 50)))
         }
     }
 
@@ -72,7 +73,7 @@ struct RecordingsHomeWidget: View {
                 }
                 Spacer(minLength: 0)
             }
-            .frame(height: 32)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -286,6 +287,7 @@ struct SettingsQuickWidget: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .frame(minHeight: 44)
 
                 Button {
                     selectedSource = audioEngine.activeMicrophoneSource ?? .iPhone
@@ -295,7 +297,7 @@ struct SettingsQuickWidget: View {
                     Image(systemName: "gearshape.fill")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(.primary)
-                        .frame(width: 44, height: 36)
+                        .frame(width: 44, height: 44)
                         .background(Capsule().fill(Color.primary.opacity(0.08)))
                         .contentShape(Capsule())
                 }

@@ -4,6 +4,10 @@ struct SingleValueWidget: View {
     private let audioEngine: AudioEngine
     private var live: LiveAcousticState { audioEngine.live }
     @Environment(\.designNumerals) private var numerals
+    @ScaledMetric(relativeTo: .caption) private var compactTitleSize: CGFloat = 12
+    @ScaledMetric(relativeTo: .caption) private var titleSize: CGFloat = 14
+    @ScaledMetric(relativeTo: .caption) private var compactUnitSize: CGFloat = 11
+    @ScaledMetric(relativeTo: .caption) private var unitSize: CGFloat = 12
     var settings: [String: String]
 
     init(audioEngine: AudioEngine, settings: [String: String]) {
@@ -99,7 +103,7 @@ struct SingleValueWidget: View {
             let heroSize = min(geo.size.height * (compact ? 0.40 : 0.36), geo.size.width * 0.32, 64)
             VStack(alignment: compact ? .center : .leading, spacing: compact ? 0 : 2) {
                 Text(displayTitle)
-                    .font(.system(size: compact ? 12 : 14, weight: .semibold))
+                    .font(.system(size: compact ? compactTitleSize : titleSize, weight: .semibold))
                     .foregroundStyle(AudioWidgetType.singleValue.glassTint)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -116,7 +120,7 @@ struct SingleValueWidget: View {
                     .animation(.easeOut(duration: 0.2), value: value)
 
                 Text(unitLabel)
-                    .font(.system(size: compact ? 10 : 12, weight: .medium))
+                    .font(.system(size: compact ? compactUnitSize : unitSize, weight: .medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }

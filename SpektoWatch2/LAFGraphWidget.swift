@@ -3,6 +3,7 @@ import SwiftUI
 struct LevelHistoryWidget: View {
     private let audioEngine: AudioEngine
     private var live: LiveAcousticState { audioEngine.live }
+    @ScaledMetric(relativeTo: .caption) private var loudnessFontSize: CGFloat = 11
     var settings: [String: String]
     var gestureMode: ChartGestureMode = .passive
     var onOpenFullScreen: () -> Void = {}
@@ -138,7 +139,7 @@ struct LevelHistoryWidget: View {
                         Text(String(format: "%.1f phon", locale: .current, phon))
                         Text(String(format: "%.2f sone", locale: .current, sone))
                     }
-                    .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                    .font(.system(size: loudnessFontSize, weight: .semibold).monospacedDigit())
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)

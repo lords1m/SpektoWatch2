@@ -125,7 +125,7 @@ struct GlassWidgetButtonStyle: ButtonStyle {
             .minimumScaleFactor(0.8)
             .foregroundStyle(prominent ? Color.white : tint)
             .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 36)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .background(
                 Capsule().fill(prominent ? AnyShapeStyle(tint.gradient) : AnyShapeStyle(tint.opacity(0.15)))
             )
