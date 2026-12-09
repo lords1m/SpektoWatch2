@@ -107,6 +107,7 @@ final class SpektoWatch2UITests: XCTestCase {
         // Create fresh app instance
         self.app = XCUIApplication()
         self.app.launchArguments = [
+            "-AppleLanguages", "(de)", "-AppleLocale", "de_DE",
             "-UIAnimationsDisabled", "YES",
             "-ResetState", "YES",  // Signal app to reset state + use test audio capture
             "-UseTestAudio", "YES"

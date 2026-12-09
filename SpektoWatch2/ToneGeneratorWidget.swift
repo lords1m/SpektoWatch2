@@ -1374,12 +1374,16 @@ struct ToneGeneratorWidget: View {
                 .font(.widgetCaption())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.6)
             Spacer(minLength: FerriteSpace.xs)
+            // The value outranks the caption so "-6,0 dBFS" is never cut to
+            // "-6,0 dB…"; the caption scales down first.
             value()
                 .font(.widgetCaption(weight: .semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .layoutPriority(1)
         }
         .accessibilityElement(children: .combine)
     }

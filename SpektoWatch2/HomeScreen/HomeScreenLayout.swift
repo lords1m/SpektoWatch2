@@ -254,19 +254,19 @@ extension AudioWidgetType {
     /// these keep every label on one line).
     var homeShortName: String {
         switch self {
-        case .spectrogram:        return "Spektrogramm"
-        case .waterfall:          return "Wasserfall"
-        case .levelHistory:       return "Pegelverlauf"
-        case .frequencyDisplay:   return "Spektrum"
-        case .levelMeter:         return "Pegel"
-        case .octaveBands:        return "Terzen"
-        case .phaseMeter:         return "Phase"
-        case .singleValue:        return "Einzelwert"
-        case .toneGenerator:      return "Tongenerator"
-        case .spektralanalyseLab: return "Labor"
-        case .audioEditor:        return "Editor"
-        case .recordings:         return "Aufnahmen"
-        case .settings:           return "Einstellungen"
+        case .spectrogram:        return String(localized: "Spektrogramm")
+        case .waterfall:          return String(localized: "Wasserfall")
+        case .levelHistory:       return String(localized: "Pegelverlauf")
+        case .frequencyDisplay:   return String(localized: "Spektrum")
+        case .levelMeter:         return String(localized: "Pegel")
+        case .octaveBands:        return String(localized: "Terzen")
+        case .phaseMeter:         return String(localized: "Phase")
+        case .singleValue:        return String(localized: "Einzelwert")
+        case .toneGenerator:      return String(localized: "Tongenerator")
+        case .spektralanalyseLab: return String(localized: "Labor")
+        case .audioEditor:        return String(localized: "Editor")
+        case .recordings:         return String(localized: "Aufnahmen")
+        case .settings:           return String(localized: "Einstellungen")
         }
     }
 

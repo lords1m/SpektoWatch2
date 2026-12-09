@@ -1645,13 +1645,19 @@ struct LevelMeterWidget: View {
                 .font(.widgetAxis())
                 .foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
+                // The value keeps layout priority and may shrink slightly, so a
+                // three-digit peak ("100,3") never truncates to "10…". The unit
+                // gives way first.
                 Text(statValue(key))
                     .font(.numerals(numerals, size: 16, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(statColor(key))
+                    .minimumScaleFactor(0.7)
+                    .layoutPriority(1)
                 Text(LevelFormatter.unit(forMetricKey: key))
                     .font(.widgetAxis())
                     .foregroundStyle(.secondary)
+                    .minimumScaleFactor(0.7)
             }
             .lineLimit(1)
         }

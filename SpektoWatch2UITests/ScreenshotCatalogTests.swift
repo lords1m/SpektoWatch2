@@ -19,6 +19,7 @@ final class ScreenshotCatalogTests: XCTestCase {
 
         app = XCUIApplication()
         app.launchArguments = [
+            "-AppleLanguages", "(de)", "-AppleLocale", "de_DE",
             "-UIAnimationsDisabled", "YES",
             "-ResetState", "YES",
             "-SeedTestData", "YES",

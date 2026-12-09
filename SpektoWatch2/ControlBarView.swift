@@ -624,9 +624,9 @@ enum ControlBarStatus {
                 ? String(localized: "recording.status.starting")
                 : String(localized: "live_mode.status.starting")
         }
-        if state.isRecording { return "Aufnahme läuft" }
-        if state.isLiveMode  { return "Live-Modus" }
-        return "Bereit"
+        if state.isRecording { return String(localized: "Aufnahme läuft") }
+        if state.isLiveMode  { return String(localized: "Live-Modus") }
+        return String(localized: "Bereit")
     }
 
     @MainActor

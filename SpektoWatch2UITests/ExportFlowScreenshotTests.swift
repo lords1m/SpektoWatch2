@@ -15,6 +15,7 @@ final class ExportFlowScreenshotTests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = [
+            "-AppleLanguages", "(de)", "-AppleLocale", "de_DE",
             "-UIAnimationsDisabled", "YES",
             "-SeedTestData", "YES",
         ]

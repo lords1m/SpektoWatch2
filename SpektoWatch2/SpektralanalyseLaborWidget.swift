@@ -17,6 +17,15 @@ struct SpektralanalyseLaborWidget: View {
         case window = "Fenster"
         case resolution = "Auflösung"
 
+        /// Localised tab title; `rawValue` stays the stable German identifier.
+        var title: String {
+            switch self {
+            case .parameters: return String(localized: "Parameter")
+            case .window: return String(localized: "Fenster")
+            case .resolution: return String(localized: "Auflösung")
+            }
+        }
+
         var icon: String {
             switch self {
             case .parameters: return "slider.horizontal.3"
@@ -45,9 +54,9 @@ struct SpektralanalyseLaborWidget: View {
             // Tab bar: segmented capsule with a soft tinted selection.
             Group {
                 if usesMenu {
-                    Picker(selectedTab.rawValue, selection: $selectedTab) {
+                    Picker(selectedTab.title, selection: $selectedTab) {
                         ForEach(LabTab.allCases, id: \.self) { tab in
-                            Text(tab.rawValue).tag(tab)
+                            Text(tab.title).tag(tab)
                         }
                     }
                     .pickerStyle(.menu)
@@ -64,7 +73,7 @@ struct SpektralanalyseLaborWidget: View {
                                     Image(systemName: tab.icon)
                                         .font(.system(size: 11, weight: .semibold))
                                     if !iconTabs {
-                                        Text(tab.rawValue)
+                                        Text(tab.title)
                                             .font(.system(size: 12, weight: .semibold))
                                             .lineLimit(1)
                                             .minimumScaleFactor(0.7)
@@ -81,7 +90,7 @@ struct SpektralanalyseLaborWidget: View {
                                 .contentShape(Capsule())
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(tab.rawValue)
+                            .accessibilityLabel(tab.title)
                             .accessibilityAddTraits(selectedTab == tab ? .isSelected : [])
                         }
                     }
