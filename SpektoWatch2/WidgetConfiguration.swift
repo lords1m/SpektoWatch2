@@ -25,7 +25,6 @@ enum AudioWidgetType: String, Codable, CaseIterable, Identifiable {
     case phaseMeter = "Phasen-Meter"
     case singleValue = "Einzelwert"
     case toneGenerator = "Tongenerator"
-    case spektralanalyseLab = "Spektralanalyse-Labor"
     case audioEditor = "Audio-Editor"
     case recordings = "Aufnahmen"
     case settings = "Einstellungen"
@@ -43,7 +42,7 @@ enum AudioWidgetType: String, Codable, CaseIterable, Identifiable {
 
 /// Decodes a `WidgetConfiguration`, returning `nil` only when the entry has a
 /// valid JSON object whose `type` string refers to a removed `AudioWidgetType`
-/// (e.g. legacy `"Sound Masking"`). Genuinely malformed JSON still throws so
+/// (e.g. legacy `"Sound Masking"`, `"Spektralanalyse-Labor"`). Genuinely malformed JSON still throws so
 /// corruption guards stay intact.
 struct LossyWidgetElement: Decodable {
     let widget: WidgetConfiguration?
@@ -282,7 +281,7 @@ struct WidgetConfiguration: Identifiable, Codable, Equatable {
             return (min: WidgetSize(columns: 1, rows: 1), max: WidgetSize(columns: 1, rows: 1))
         }
         switch type {
-        case .spectrogram, .waterfall, .toneGenerator, .spektralanalyseLab:
+        case .spectrogram, .waterfall, .toneGenerator:
             return (min: WidgetSize(columns: 2, rows: 2), max: WidgetSize(columns: 3, rows: 4))
         case .levelHistory, .frequencyDisplay, .octaveBands:
             return (min: WidgetSize(columns: 2, rows: 1), max: WidgetSize(columns: 3, rows: 3))
@@ -360,7 +359,7 @@ struct WidgetConfiguration: Identifiable, Codable, Equatable {
 
     static func defaultSize(for type: AudioWidgetType) -> WidgetSize {
         switch type {
-        case .spectrogram, .waterfall, .toneGenerator, .spektralanalyseLab:
+        case .spectrogram, .waterfall, .toneGenerator:
             return WidgetSize(columns: 3, rows: 2)
         case .levelHistory, .frequencyDisplay, .octaveBands:
             return WidgetSize(columns: 3, rows: 1)

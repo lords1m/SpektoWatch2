@@ -75,7 +75,7 @@ struct FeatureFullScreenHostView: View {
     private var supportsChartGestures: Bool {
         switch widget.type {
         case .spectrogram, .levelHistory, .frequencyDisplay, .octaveBands,
-             .levelMeter, .phaseMeter, .toneGenerator, .spektralanalyseLab:
+             .levelMeter, .phaseMeter, .toneGenerator:
             return true
         default:
             return false
@@ -90,7 +90,6 @@ struct FeatureFullScreenHostView: View {
         case .spectrogram: return "Vertikal zoomen • Ziehen zum Navigieren • Doppeltippen zum Zurücksetzen"
         case .phaseMeter: return "Mit zwei Fingern zoomen • Doppeltippen zum Zurücksetzen"
         case .toneGenerator: return "Mit zwei Fingern horizontal: Zeit • vertikal: Amplitude"
-        case .spektralanalyseLab: return "Berühren und halten, um Diagrammwerte zu lesen"
         default: return "Mit zwei Fingern zoomen • Doppeltippen zum Zurücksetzen"
         }
     }
@@ -153,8 +152,6 @@ struct FeatureFullScreenHostView: View {
             SingleValueWidget(audioEngine: audioEngine, settings: widget.settings)
         case .toneGenerator:
             ToneGeneratorWidget(gestureMode: .fullScreen)
-        case .spektralanalyseLab:
-            SpektralanalyseLaborWidget(fftConfig: fftConfig, audioEngine: audioEngine, gestureMode: .fullScreen)
         case .waterfall:
             WaterfallWidget(audioEngine: audioEngine, settings: widget.settings)
         case .phaseMeter:

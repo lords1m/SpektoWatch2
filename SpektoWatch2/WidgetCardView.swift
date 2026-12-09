@@ -409,13 +409,6 @@ struct WidgetCardView: View {
                     gestureMode: chartGestureMode,
                     onOpenFullScreen: { onLaunchFeature?(widget) }
                 )
-            case .spektralanalyseLab:
-                SpektralanalyseLaborWidget(
-                    fftConfig: fftConfig,
-                    audioEngine: audioEngine,
-                    gestureMode: chartGestureMode,
-                    onOpenFullScreen: { onLaunchFeature?(widget) }
-                )
             case .audioEditor:
                 AudioEditorHomeWidget()
             case .recordings:
@@ -640,7 +633,7 @@ private struct CardMetaReader: View {
                 return (v.formatted(.number.precision(.fractionLength(1))), "dB(A)")
             }
             return nil
-        case .spectrogram, .waterfall, .frequencyDisplay, .octaveBands, .spektralanalyseLab:
+        case .spectrogram, .waterfall, .frequencyDisplay, .octaveBands:
             if let v = levels["LAeq"], v.isFinite, v > -119.5 {
                 return (v.formatted(.number.precision(.fractionLength(1))), "dB Leq")
             }

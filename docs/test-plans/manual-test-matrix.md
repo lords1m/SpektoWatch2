@@ -77,7 +77,7 @@ Testhinweise (`What to Test`) werden getrennt gepflegt.
 #### TEST-IE-010: Fensterfunktion Wechsel
 | Schritt | Aktion | Erwartetes Ergebnis |
 |---------|--------|---------------------|
-| 1 | Spektralanalyse-Labor öffnen | UI lädt korrekt |
+| 1 | Einstellungen › Messung & Audio › Spektralanalyse (FFT) öffnen | Blockgröße, Fensterfunktion, Overlap und Auflösungswerte sichtbar |
 | 2 | Hann → Hamming wechseln | Spektrum ändert sich leicht |
 | 3 | Hamming → Blackman wechseln | Seitenkeulen werden kleiner |
 | 4 | Blackman → Rectangular | Spektrale Leckage sichtbar |

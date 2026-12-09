@@ -1,0 +1,3339 @@
+<!DOCTYPE html>
+<html lang="de" data-studio-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SpektoWatch 2 — Exact Widget &amp; Size Mockup Studio</title>
+<style>
+  /* ==========================================================================
+     1. STUDIO & HOST THEME TOKENS
+      Adapts automatically to Antigravity's injected CSS variables when opened
+     as a side-pane artifact, and falls back cleanly when opened standalone
+     in Chrome / Edge / Safari on Windows or macOS.
+     ========================================================================== */
+  html:not([style*="--background"]) {
+    --background: #0b0d12;
+    --card: #131720;
+    --sidebar: #0f1219;
+    --border: rgba(255, 255, 255, 0.10);
+    --card-border: rgba(255, 255, 255, 0.08);
+    --foreground: #f3f5f8;
+    --muted-foreground: #949db0;
+    --primary: #3d7dff;
+    --primary-foreground: #ffffff;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .tabular { font-variant-numeric: tabular-nums; }
+  .mono-num { font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Consolas", monospace; font-variant-numeric: tabular-nums; }
+
+  /* Studio Shell */
+  .studio-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+  }
+  .studio-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .studio-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+  }
+  .studio-badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--primary) 18%, transparent);
+    color: var(--foreground);
+    border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
+  }
+  .toolbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .seg-group {
+    display: inline-flex;
+    background: color-mix(in srgb, var(--foreground) 7%, transparent);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    white-space: nowrap;
+  }
+  .seg-btn:hover { color: var(--foreground); }
+  .seg-btn.active {
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  }
+  .ctrl-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ctrl-btn:hover { border-color: color-mix(in srgb, var(--foreground) 28%, transparent); }
+  .ctrl-btn.primary {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: transparent;
+  }
+  .ctrl-select {
+    appearance: none;
+    background: var(--card);
+    color: var(--foreground);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Filter Pill Strip */
+  .nav-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-top: 8px;
+    margin-top: 8px;
+    border-top: 1px solid var(--card-border);
+    scrollbar-width: thin;
+  }
+  .nav-pill {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-pill:hover { color: var(--foreground); }
+  .nav-pill.active {
+    background: var(--foreground);
+    color: var(--background);
+    border-color: var(--foreground);
+  }
+  .nav-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    display: inline-block;
+  }
+
+  /* Main Layout with Collapsible Inspector */
+  .studio-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: calc(100vh - 96px);
+  }
+  .studio-body.with-drawer {
+    grid-template-columns: minmax(0, 1fr) 330px;
+  }
+  @media (max-width: 960px) {
+    .studio-body.with-drawer { grid-template-columns: minmax(0, 1fr); }
+    .inspector-drawer {
+      position: fixed;
+      right: 0;
+      top: 90px;
+      bottom: 0;
+      width: min(340px, 92vw);
+      z-index: 60;
+      box-shadow: -12px 0 32px rgba(0,0,0,0.45);
+    }
+  }
+
+  .catalog-main {
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  .inspector-drawer {
+    background: var(--card);
+    border-left: 1px solid var(--border);
+    padding: 16px;
+    overflow-y: auto;
+    max-height: calc(100vh - 96px);
+    position: sticky;
+    top: 96px;
+  }
+  .drawer-section {
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .drawer-section:last-child { border-bottom: 0; margin-bottom: 0; }
+  .drawer-heading {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted-foreground);
+    margin: 0 0 10px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+  .field-row label { color: var(--muted-foreground); font-weight: 500; }
+  .field-row input[type="range"] { width: 120px; accent-color: var(--primary); }
+  .field-val { font-family: ui-monospace, monospace; font-size: 12px; min-width: 44px; text-align: right; }
+
+  .line-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .line-swatch {
+    width: 26px;
+    height: 24px;
+    border-radius: 5px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    font-size: 10px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .line-swatch.active { outline: 2px solid var(--foreground); outline-offset: 1px; }
+
+  /* Section Cards */
+  .widget-section {
+    margin-bottom: 32px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .section-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--card-border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .section-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .section-meta {
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+
+  /* ==========================================================================
+     2. EXACT iOS 26 / FERRITE WALLPAPER & LIQUID GLASS SURFACES
+     Matches HomeMeshWallpaper, FerriteGlassSurface, FerriteDepth, WidgetCardView
+     ========================================================================== */
+  .wallpaper-stage {
+    padding: 20px;
+    position: relative;
+    overflow-x: auto;
+  }
+  .wallpaper-stage.ios-dark {
+    background:
+      radial-gradient(55% 55% at 0% 0%, rgb(13, 26, 66) 0%, transparent 70%),
+      radial-gradient(55% 55% at 55% 0%, rgb(36, 20, 77) 0%, transparent 70%),
+      radial-gradient(55% 55% at 100% 0%, rgb(66, 15, 51) 0%, transparent 70%),
+      radial-gradient(60% 60% at 0% 45%, rgb(5, 51, 61) 0%, transparent 72%),
+      radial-gradient(60% 60% at 60% 50%, rgb(15, 18, 36) 0%, transparent 72%),
+      radial-gradient(60% 60% at 100% 40%, rgb(61, 31, 15) 0%, transparent 72%),
+      radial-gradient(60% 60% at 0% 100%, rgb(8, 31, 77) 0%, transparent 75%),
+      radial-gradient(60% 60% at 45% 100%, rgb(26, 15, 66) 0%, transparent 75%),
+      radial-gradient(60% 60% at 100% 100%, rgb(51, 13, 66) 0%, transparent 75%),
+      #090b18;
+    color: #ffffff;
+    --ios-primary: #ffffff;
+    --ios-secondary: rgba(255, 255, 255, 0.62);
+    --ios-tertiary: rgba(255, 255, 255, 0.40);
+    --ios-chip-bg: rgba(255, 255, 255, 0.08);
+    --ios-tile-bg: rgba(255, 255, 255, 0.07);
+    --ferrite-surface: #0a0a0a;
+    --ferrite-sunken: #1c1c1c;
+    --ferrite-label: #ffffff;
+    --ferrite-grout: #2a2a2a;
+  }
+  .wallpaper-stage.ios-light {
+    background:
+      radial-gradient(55% 55% at 0% 0%, rgb(140, 184, 255) 0%, transparent 70%),
+      radial-gradient(55% 55% at 55% 0%, rgb(199, 179, 255) 0%, transparent 70%),
+      radial-gradient(55% 55% at 100% 0%, rgb(255, 179, 199) 0%, transparent 70%),
+      radial-gradient(60% 60% at 0% 45%, rgb(140, 230, 219) 0%, transparent 72%),
+      radial-gradient(60% 60% at 60% 50%, rgb(230, 230, 247) 0%, transparent 72%),
+      radial-gradient(60% 60% at 100% 40%, rgb(255, 209, 158) 0%, transparent 72%),
+      radial-gradient(60% 60% at 0% 100%, rgb(115, 179, 250) 0%, transparent 75%),
+      radial-gradient(60% 60% at 45% 100%, rgb(168, 158, 250) 0%, transparent 75%),
+      radial-gradient(60% 60% at 100% 100%, rgb(235, 168, 235) 0%, transparent 75%),
+      #dbe4fc;
+    color: #000000;
+    --ios-primary: #000000;
+    --ios-secondary: rgba(0, 0, 0, 0.56);
+    --ios-tertiary: rgba(0, 0, 0, 0.38);
+    --ios-chip-bg: rgba(0, 0, 0, 0.07);
+    --ios-tile-bg: rgba(0, 0, 0, 0.06);
+    --ferrite-surface: #ffffff;
+    --ferrite-sunken: #ebebeb;
+    --ferrite-label: #000000;
+    --ferrite-grout: #d9d9d9;
+  }
+  .wallpaper-stage.flat-tile.ios-dark {
+    background-color: #000000;
+    background-image:
+      linear-gradient(to right, #1f1f1f 1px, transparent 1px),
+      linear-gradient(to bottom, #1f1f1f 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .wallpaper-stage.flat-tile.ios-light {
+    background-color: #ffffff;
+    background-image:
+      linear-gradient(to right, #e5e5e5 1px, transparent 1px),
+      linear-gradient(to bottom, #e5e5e5 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  /* Matrix rows */
+  .span-group-label {
+    font-size: 12px;
+    font-weight: 700;
+    margin: 14px 0 8px 0;
+    opacity: 0.80;
+    letter-spacing: 0.03em;
+  }
+  .span-group-label:first-child { margin-top: 0; }
+  .size-flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .cell-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 0 0 auto;
+  }
+  .cell-caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.82;
+  }
+  .cell-caption-dim {
+    font-weight: 500;
+    opacity: 0.68;
+    font-size: 12px;
+  }
+
+  /* Home Screen Liquid Glass Card (FerriteGlassSurface + FerriteSpecularRim + FerriteDropShadow) */
+  .home-glass-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+    transition: transform 0.18s ease;
+  }
+  .ios-dark .home-glass-card {
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.0) 50%),
+      rgba(20, 22, 30, var(--glass-alpha, 0.62));
+    backdrop-filter: blur(var(--glass-blur, 24px)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.38),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+      inset 0 -2.5px 4px rgba(0, 0, 0, 0.35),
+      0 1.5px 2px rgba(0, 0, 0, 0.55),
+      0 14px 22px rgba(0, 0, 0, 0.55);
+  }
+  .ios-light .home-glass-card {
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.0) 50%),
+      rgba(255, 255, 255, var(--glass-alpha, 0.66));
+    backdrop-filter: blur(var(--glass-blur, 24px)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.45),
+      inset 0 -2px 3px rgba(0, 0, 0, 0.06),
+      0 1.5px 2px rgba(0, 0, 0, 0.12),
+      0 12px 22px rgba(0, 0, 0, 0.12);
+  }
+
+  /* Classic Ferrite Dashboard Card Chrome (WidgetCardChrome: 0pt radius, 1pt ink border, solid surface) */
+  .ferrite-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--ferrite-surface);
+    border: 1px solid var(--ferrite-label);
+    border-radius: 0 !important;
+    user-select: none;
+  }
+  .ferrite-card.editing::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 2px solid var(--ferrite-label);
+    pointer-events: none;
+  }
+
+  /* Edit Mode Jiggle */
+  @keyframes iosJiggleA {
+    0% { transform: rotate(-0.7deg); }
+    100% { transform: rotate(0.7deg); }
+  }
+  @keyframes iosJiggleIcon {
+    0% { transform: rotate(-1.6deg); }
+    100% { transform: rotate(1.6deg); }
+  }
+  .jiggling-card { animation: iosJiggleA 0.14s ease-in-out infinite alternate; }
+  .jiggling-icon { animation: iosJiggleIcon 0.14s ease-in-out infinite alternate; }
+
+  /* GlassMediaPanel (inset black panel for spectrogram & waterfall) */
+  .glass-media-panel {
+    background: #000000;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+  }
+
+  /* GlassWidgetHeader */
+  .glass-widget-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    line-height: 1;
+  }
+  .glass-header-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ios-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .glass-header-meta {
+    margin-left: auto;
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    white-space: nowrap;
+  }
+
+  /* Classic Dashboard Header */
+  .classic-card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px 6px 18px;
+    height: 36px;
+  }
+  .classic-header-title {
+    font-size: 10px;
+    letter-spacing: 1.8px;
+    color: var(--ios-secondary);
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* GlassChip & GlassWidgetButtonStyle */
+  .glass-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .glass-btn {
+    border: 0;
+    border-radius: 999px;
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 1 1 0;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.12s ease, filter 0.12s ease;
+  }
+  .glass-btn:active { transform: scale(0.96); filter: brightness(0.94); }
+
+  /* MediaExpandButton */
+  .media-expand-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 4;
+  }
+  .media-expand-btn.on-media {
+    background: rgba(30, 30, 36, 0.68);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+  }
+  .media-expand-btn.on-glass {
+    background: var(--ios-chip-bg);
+    color: var(--ios-secondary);
+  }
+
+  /* Segmented Control (iOS style) */
+  .ios-segmented {
+    display: flex;
+    background: var(--ios-chip-bg);
+    border-radius: 9px;
+    padding: 2px;
+    gap: 2px;
+    height: 32px;
+    align-items: stretch;
+  }
+  .ios-seg-item {
+    flex: 1 1 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ios-primary);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+  .ios-seg-item.active {
+    background: rgba(255,255,255,0.22);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+  }
+  .ios-light .ios-seg-item.active {
+    background: #ffffff;
+  }
+
+  /* HomeAppIcon Squircle */
+  .home-icon-squircle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.42),
+      0 1.5px 2px rgba(0,0,0,0.28),
+      0 8px 16px rgba(0,0,0,0.26);
+  }
+  .home-icon-badge {
+    position: absolute;
+    top: -7px;
+    right: -8px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #ff3b1f;
+    color: #000000;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  }
+
+  /* Remove badge & resize handles in Edit Mode */
+  .home-remove-badge {
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: rgba(240,240,245,0.92);
+    color: #000000;
+    border: 1px solid rgba(0,0,0,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 14px;
+    z-index: 10;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+  }
+  .home-corner-grip {
+    position: absolute;
+    bottom: -6px;
+    right: -6px;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    background: rgba(240,240,245,0.92);
+    color: #000000;
+    border: 1px solid rgba(0,0,0,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    cursor: nwse-resize;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+  }
+
+  /* Watch & Live Activity Stages */
+  .watch-stage {
+    background: radial-gradient(circle at 50% 20%, #171c26 0%, #07090d 70%, #000000 100%);
+    padding: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-start;
+    color: #ffffff;
+  }
+  .watch-bezel {
+    background: linear-gradient(145deg, #2a2e37, #111318);
+    border-radius: 44px;
+    padding: 12px;
+    box-shadow: 0 14px 30px rgba(0,0,0,0.65), inset 0 1px 1px rgba(255,255,255,0.18);
+    display: inline-flex;
+    flex-direction: column;
+  }
+  .watch-screen {
+    background:
+      radial-gradient(circle at 50% 0%, rgba(255,255,255,0.10), transparent 70%),
+      linear-gradient(135deg, #141924, #080a0f, #000000);
+    border-radius: 34px;
+    overflow: hidden;
+    position: relative;
+  }
+  .watch-card-surface {
+    background: #1f1f1f;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 10px;
+  }
+
+  /* Code Export Modal / Box */
+  .code-box {
+    background: color-mix(in srgb, var(--background) 85%, #000);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 220px;
+    overflow-y: auto;
+    color: var(--foreground);
+  }
+
+  /* Sandbox iPhone Frame */
+  .iphone-sandbox-frame {
+    border-radius: 48px;
+    padding: 12px;
+    background: linear-gradient(160deg, #343842, #15171d);
+    box-shadow: 0 24px 56px rgba(0,0,0,0.55), inset 0 1px 1px rgba(255,255,255,0.22);
+    display: inline-block;
+  }
+  .iphone-sandbox-screen {
+    border-radius: 38px;
+    overflow: hidden;
+    position: relative;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==========================================================================
+     TOP STUDIO BAR
+     ========================================================================== -->
+<header class="studio-header">
+  <div class="studio-bar">
+    <div class="studio-title">
+      <span>SpektoWatch 2 · Widget Size Mockup Studio</span>
+      <span class="studio-badge tabular" id="totalCountBadge">210+ Views</span>
+    </div>
+
+    <div class="toolbar-group">
+      <!-- Mode Switcher -->
+      <div class="seg-group" role="tablist" aria-label="Ansichtsmodus">
+        <button class="seg-btn active" data-viewmode="catalog" onclick="setViewMode('catalog')">Alle Größen (Katalog)</button>
+        <button class="seg-btn" data-viewmode="sandbox" onclick="setViewMode('sandbox')">iPhone Grid Sandbox (Drag-Resize)</button>
+      </div>
+
+      <!-- Header Mode -->
+      <div class="seg-group" aria-label="Header-Modus">
+        <button class="seg-btn active" data-hdr="integrated" onclick="updateState('headerStyle','integrated')">Header im Diagramm</button>
+        <button class="seg-btn" data-hdr="separate" onclick="updateState('headerStyle','separate')">Extra-Header (Alt)</button>
+      </div>
+
+      <!-- Theme -->
+      <div class="seg-group" aria-label="iOS Erscheinungsbild">
+        <button class="seg-btn active" data-theme="dark" onclick="updateState('iosTheme','dark')">Dunkel</button>
+        <button class="seg-btn" data-theme="light" onclick="updateState('iosTheme','light')">Hell</button>
+      </div>
+
+      <!-- Chrome -->
+      <div class="seg-group" aria-label="Widget-Rahmen">
+        <button class="seg-btn active" data-chrome="homeWidget" onclick="updateState('chrome','homeWidget')">Home Glass (4-Spalten)</button>
+        <button class="seg-btn" data-chrome="dashboard" onclick="updateState('chrome','dashboard')">Ferrite Card (3-Spalten)</button>
+      </div>
+
+      <!-- Device Width -->
+      <select class="ctrl-select" id="deviceSelect" onchange="updateState('deviceWidth', Number(this.value))" aria-label="Gerätebreite">
+        <option value="375">iPhone SE / Mini (375 pt)</option>
+        <option value="393" selected>iPhone 16 (393 pt)</option>
+        <option value="402">iPhone 16 Pro (402 pt)</option>
+        <option value="440">iPhone 16 Pro Max (440 pt)</option>
+        <option value="680">Querformat 6-Spalten (680 pt)</option>
+      </select>
+
+      <!-- Zoom -->
+      <select class="ctrl-select" id="zoomSelect" onchange="updateState('zoom', Number(this.value))" aria-label="Zoomfaktor">
+        <option value="0.6">Zoom 60%</option>
+        <option value="0.75">Zoom 75%</option>
+        <option value="0.9">Zoom 90%</option>
+        <option value="1" selected>100% (1:1 pt)</option>
+        <option value="1.2">Zoom 120%</option>
+      </select>
+
+      <!-- Live Animation -->
+      <button class="ctrl-btn" id="liveToggleBtn" onclick="toggleLiveAnimation()">
+        <span id="liveDot" style="width:8px;height:8px;border-radius:99px;background:#5cc23a;display:inline-block;"></span>
+        <span id="liveToggleLabel">Live-Signal</span>
+      </button>
+
+      <!-- Edit / Jiggle -->
+      <button class="ctrl-btn" id="editToggleBtn" onclick="updateState('editMode', !STATE.editMode)">
+        Jiggle-Modus
+      </button>
+
+      <!-- Inspector Toggle -->
+      <button class="ctrl-btn primary" onclick="toggleDrawer()">
+        Tweaks &amp; Swift-Export
+      </button>
+    </div>
+  </div>
+
+  <!-- Category / Widget Filter Strip -->
+  <nav class="nav-strip" id="filterStrip" aria-label="Widget-Filter"></nav>
+</header>
+
+<!-- ==========================================================================
+     BODY: CATALOG / SANDBOX + LIVE INSPECTOR DRAWER
+     ========================================================================== -->
+<div class="studio-body with-drawer" id="studioBody">
+  <main class="catalog-main" id="mainContainer"></main>
+
+  <aside class="inspector-drawer" id="inspectorDrawer">
+    <div class="drawer-section">
+      <h3 class="drawer-heading">
+        <span>Live-Signal Simulator</span>
+        <button class="seg-btn" onclick="resetSignal()" style="padding:2px 6px;">Reset</button>
+      </h3>
+      <div class="field-row">
+        <label>Engine-Status</label>
+        <div class="seg-group">
+          <button class="seg-btn active" data-eng="running" onclick="updateState('engineStatus','running')">Live</button>
+          <button class="seg-btn" data-eng="paused" onclick="updateState('engineStatus','paused')">Pause</button>
+          <button class="seg-btn" data-eng="standby" onclick="updateState('engineStatus','standby')">Aus (—)</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <label for="lafSlider">Pegel LAF</label>
+        <input id="lafSlider" type="range" min="25" max="108" step="0.5" value="62.4" oninput="updateState('laf', Number(this.value))" />
+        <span class="field-val" id="lafVal">62.4 dB</span>
+      </div>
+      <div class="field-row">
+        <label for="peakSlider">Spitze LCpeak</label>
+        <input id="peakSlider" type="range" min="30" max="115" step="0.5" value="78.2" oninput="updateState('peak', Number(this.value))" />
+        <span class="field-val" id="peakVal">78.2 dB</span>
+      </div>
+      <div class="field-row">
+        <label for="leqSlider">Mittel LAeq</label>
+        <input id="leqSlider" type="range" min="25" max="105" step="0.5" value="59.8" oninput="updateState('leq', Number(this.value))" />
+        <span class="field-val" id="leqVal">59.8 dB</span>
+      </div>
+      <div class="field-row">
+        <label for="toneSlider">Tongenerator</label>
+        <input id="toneSlider" type="range" min="1.301" max="4.301" step="0.01" value="3.0" oninput="updateState('toneFreq', Math.round(Math.pow(10, Number(this.value))))" />
+        <span class="field-val" id="toneVal">1000 Hz</span>
+      </div>
+      <div class="field-row">
+        <label>Bewertung</label>
+        <div class="seg-group">
+          <button class="seg-btn active" data-wt="A" onclick="updateState('weighting','A')">dB(A)</button>
+          <button class="seg-btn" data-wt="C" onclick="updateState('weighting','C')">dB(C)</button>
+          <button class="seg-btn" data-wt="Z" onclick="updateState('weighting','Z')">dB(Z)</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <label>Spektrum-Bänder</label>
+        <select class="ctrl-select" onchange="updateState('bandMode', this.value)">
+          <option value="terz" selected>1/3 Oktav (Terz · 31)</option>
+          <option value="oktav">Oktav (10)</option>
+          <option value="bark">Bark (24)</option>
+          <option value="linie">Linie (Kontinuierlich)</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <label>Tongen. Modus</label>
+        <div class="seg-group">
+          <button class="seg-btn active" data-tm="hz" onclick="updateState('toneInputMode','hz')">Hz-Slider</button>
+          <button class="seg-btn" data-tm="piano" onclick="updateState('toneInputMode','piano')">Piano</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <label>Daten-Zustände</label>
+        <div class="seg-group">
+          <button class="seg-btn active" id="btnPopulated" onclick="updateState('hasItems', !STATE.hasItems)">Aufnahmen: Voll</button>
+          <button class="seg-btn active" id="btnStereo" onclick="updateState('stereoActive', !STATE.stereoActive)">Stereo: An</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h3 class="drawer-heading">
+        <span>Design Tokens &amp; Geometrie</span>
+        <button class="seg-btn" onclick="resetTokens()" style="padding:2px 6px;">Standard</button>
+      </h3>
+      <div class="field-row">
+        <label>Hintergrund</label>
+        <div class="seg-group">
+          <button class="seg-btn active" data-wp="mesh" onclick="updateState('wallpaper','mesh')">iOS Mesh</button>
+          <button class="seg-btn" data-wp="tile" onclick="updateState('wallpaper','tile')">Ferrite Kachel</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <label>Dunkler Chart-Grund</label>
+        <div class="seg-group">
+          <button class="seg-btn active" data-dc="true" onclick="updateState('darkCanvas', true)">An</button>
+          <button class="seg-btn" data-dc="false" onclick="updateState('darkCanvas', false)">Auf Glas</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <label>Ziffern (Numerals)</label>
+        <div class="seg-group">
+          <button class="seg-btn active" data-num="sans" onclick="updateState('numerals','sans')">SF Sans</button>
+          <button class="seg-btn" data-num="mono" onclick="updateState('numerals','mono')">SF Mono</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <label>Colormap</label>
+        <div class="seg-group">
+          <button class="seg-btn active" data-cm="viridis" onclick="updateState('colormap','viridis')">Viridis</button>
+          <button class="seg-btn" data-cm="inferno" onclick="updateState('colormap','inferno')">Inferno</button>
+          <button class="seg-btn" data-cm="magma" onclick="updateState('colormap','magma')">Magma</button>
+        </div>
+      </div>
+      <div style="margin: 8px 0;">
+        <div style="font-size:12px;color:var(--muted-foreground);margin-bottom:5px;">Ferrite Linie (U-Bahn Akzent)</div>
+        <div class="line-swatches" id="lineSwatches"></div>
+      </div>
+
+      <!-- Editable Layout Geometry -->
+      <div class="field-row">
+        <label for="radSlider">Widget-Radius</label>
+        <input id="radSlider" type="range" min="0" max="36" step="1" value="24" oninput="updateToken('homeWidgetRadius', Number(this.value))" />
+        <span class="field-val" id="radVal">24 pt</span>
+      </div>
+      <div class="field-row">
+        <label for="insetSlider">Innenabstand (2+ Z.)</label>
+        <input id="insetSlider" type="range" min="0" max="20" step="1" value="8" oninput="updateToken('homeInsetTall', Number(this.value))" />
+        <span class="field-val" id="insetVal">8 pt</span>
+      </div>
+      <div class="field-row">
+        <label for="metaSlider">Header-Meta ab Breite</label>
+        <input id="metaSlider" type="range" min="120" max="300" step="5" value="190" oninput="updateToken('headerMetaMinWidth', Number(this.value))" />
+        <span class="field-val" id="metaVal">190 pt</span>
+      </div>
+      <div class="field-row">
+        <label for="heroScaleSlider">Hero-Schrift Skal.</label>
+        <input id="heroScaleSlider" type="range" min="0.7" max="1.35" step="0.05" value="1.0" oninput="updateToken('heroScale', Number(this.value))" />
+        <span class="field-val" id="heroScaleVal">1.00×</span>
+      </div>
+      <div class="field-row">
+        <label for="glassAlphaSlider">Glas-Deckkraft</label>
+        <input id="glassAlphaSlider" type="range" min="0.25" max="0.95" step="0.03" value="0.62" oninput="updateToken('glassAlpha', Number(this.value))" />
+        <span class="field-val" id="glassAlphaVal">0.62</span>
+      </div>
+      <div class="field-row">
+        <label>Gesperrte Größen</label>
+        <button class="ctrl-btn" id="unlockSpansBtn" onclick="updateState('unlockAllSpans', !STATE.unlockAllSpans)" style="padding:3px 8px;">
+          Nur erlaubte Spans
+        </button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h3 class="drawer-heading">
+        <span>SwiftUI Token Diff / Export</span>
+        <button class="ctrl-btn" onclick="copySwiftExport()" style="padding:2px 8px;" id="copyBtn">Kopieren</button>
+      </h3>
+      <div style="font-size:12px;color:var(--muted-foreground);margin-bottom:6px;">
+        Änderungen oben aktualisieren sofort alle Widgets und generieren hier die exakten Swift-Konstanten:
+      </div>
+      <pre class="code-box" id="swiftExportBox"></pre>
+    </div>
+  </aside>
+</div>
+
+<script>
+/* ============================================================================
+   1. EXACT SPEKTOWATCH2 DESIGN TOKENS & GEOMETRY (1:1 WITH SWIFT SOURCE)
+   Edit any value in DEFAULT_TOKENS or WIDGET_CATALOG below, or use the live
+   Tweaks sidebar to test layout changes without Xcode!
+   ============================================================================ */
+const FERRITE_LINES = {
+  ink: { label: 'Ink', hexLight: '#000000', hexDark: '#FFFFFF', onLight: '#FFFFFF', onDark: '#000000' },
+  u1:  { label: 'U1',  hexLight: '#5CC23A', hexDark: '#5CC23A', glassLight: '#2E8C1A', glassDark: '#5CC23A', on: '#000000' },
+  u2:  { label: 'U2',  hexLight: '#FF3B1F', hexDark: '#FF3B1F', on: '#000000' },
+  u3:  { label: 'U3',  hexLight: '#00A06A', hexDark: '#00A06A', on: '#000000' },
+  u4:  { label: 'U4',  hexLight: '#FFDE00', hexDark: '#FFDE00', glassLight: '#C78500', glassDark: '#FFDE00', on: '#000000' },
+  u5:  { label: 'U5',  hexLight: '#A0581C', hexDark: '#C06A24', onLight: '#FFFFFF', onDark: '#000000' },
+  u6:  { label: 'U6',  hexLight: '#9A4FE0', hexDark: '#9A4FE0', on: '#FFFFFF' },
+  u7:  { label: 'U7',  hexLight: '#2F9BFF', hexDark: '#2F9BFF', on: '#000000' },
+  u8:  { label: 'U8',  hexLight: '#1C5FD9', hexDark: '#3D7DFF', onLight: '#FFFFFF', onDark: '#000000' },
+  u9:  { label: 'U9',  hexLight: '#FF7A00', hexDark: '#FF7A00', on: '#000000' }
+};
+
+const DEFAULT_TOKENS = {
+  homeWidgetRadius: 24,    // FerriteRadius.homeWidget (FerriteTokens.swift:322)
+  homeInsetCompact: 4,     // WidgetCardView.homeContentInset base (WidgetCardView.swift:119)
+  homeInsetTall: 8,        // Symmetric concentric inset when diagram fills the card
+  headerHeight: 22,        // Used only when headerStyle === 'separate'
+  headerMetaMinWidth: 190, // Full unit vs compact unit threshold
+  heroScale: 1.0,          // Multiplier for SingleValue / LevelMeter hero font size
+  glassAlpha: 0.62,        // Backdrop glass opacity
+  glassBlur: 24            // Backdrop blur px
+};
+
+const TOKENS = { ...DEFAULT_TOKENS };
+
+const STATE = {
+  viewMode: 'catalog',     // 'catalog' | 'sandbox'
+  activeFilter: 'all',     // 'all' or section ID
+  headerStyle: 'integrated', // 'integrated' (no extra header bar) | 'separate' (legacy)
+  iosTheme: 'dark',        // 'dark' | 'light'
+  wallpaper: 'mesh',       // 'mesh' | 'tile'
+  chrome: 'homeWidget',    // 'homeWidget' (4-col iOS Home) | 'dashboard' (3-col Ferrite)
+  deviceWidth: 393,        // iPhone 16 = 393pt
+  zoom: 1.0,
+  liveAnimate: true,
+  editMode: false,
+  darkCanvas: true,
+  numerals: 'sans',        // 'sans' | 'mono'
+  colormap: 'viridis',     // 'viridis' | 'inferno' | 'magma'
+  ferriteLine: 'ink',
+  unlockAllSpans: false,
+
+  // Simulated Audio State
+  engineStatus: 'running', // 'running' | 'paused' | 'standby'
+  laf: 62.4,
+  leq: 59.8,
+  peak: 78.2,
+  lafMin: 41.6,
+  lafMax: 74.9,
+  phon: 64.2,
+  sone: 5.35,
+  weighting: 'A',
+  bandMode: 'terz',
+  toneFreq: 1000,
+  toneWave: 'Sinus',
+  tonePlaying: true,
+  toneInputMode: 'hz',
+  pianoOctave: 4,
+  pianoNote: 'A4',
+  hasItems: true,
+  stereoActive: true,
+  stereoPhase: 0.74,
+  calibrationOffset: 1.5
+};
+
+/* ============================================================================
+   2. EXACT GRID METRICS (HomeScreenLayout.swift & WidgetConfiguration.swift)
+   ============================================================================ */
+function computeHomeGridMetrics(width) {
+  const gridColumns = width >= 600 ? 6 : 4; // HomeGridMetrics.landscapeColumns : .columns
+  const margin = width >= 400 ? 20 : 16;
+  const pitch = (width - 2 * margin) / gridColumns;
+  const iconSize = Math.min(64, Math.round(pitch * 0.68));
+  const gutter = pitch - iconSize;
+  return {
+    width,
+    gridColumns,
+    margin,
+    pitch,
+    iconSize,
+    gutter,
+    frame(col, row, cols, rows, isIcon = false) {
+      if (isIcon) {
+        return { x: margin + col * pitch, y: row * pitch, width: pitch, height: pitch };
+      }
+      return {
+        x: margin + col * pitch + gutter / 2,
+        y: row * pitch,
+        width: (cols - 1) * pitch + iconSize,
+        height: (rows - 1) * pitch + iconSize
+      };
+    }
+  };
+}
+
+function computeClassicDashboardFrame(type, cols, rows, deviceWidth) {
+  const margin = 16;
+  const gap = 12;
+  const colW = (deviceWidth - 2 * margin - 2 * gap) / 3;
+  const baseRowHeight = (
+    type === 'levelMeter' ? 52 :
+    (type === 'singleValue' || type === 'phaseMeter') ? 96 :
+    (type === 'audioEditor' || type === 'recordings' || type === 'settings') ? 116 : 150
+  );
+  return {
+    width: cols * colW + Math.max(0, cols - 1) * gap,
+    height: rows * baseRowHeight + Math.max(0, rows - 1) * 12
+  };
+}
+
+function spanFamilyName(cols, rows) {
+  if (cols === 1 && rows === 1) return 'Icon-Größe';
+  if (cols === 2 && rows === 2) return 'Klein';
+  if (cols === 4 && rows === 2) return 'Mittel';
+  if (cols === 4 && rows === 4) return 'Groß';
+  if (cols === 4 && rows === 7) return 'Ganze Seite';
+  return null;
+}
+
+/* ============================================================================
+   3. WIDGET CATALOGUE (Matches AudioToolCatalog + HomeWidgetSizeGallery)
+   ============================================================================ */
+const HOME_WIDGET_SPECS = [
+  {
+    id: 'singleValue',
+    rawValue: 'Einzelwert',
+    shortName: 'Einzelwert',
+    symbol: '123.rectangle',
+    line: 'u1',
+    hidesHeaderWhenIdle: true,
+    minSpan: [1, 1], maxSpan: [1, 1],
+    classicMin: [1, 1], classicMax: [3, 3],
+    note: 'HomeSpan 1×1 (alle Metrik-Varianten nebeneinander) · In 3-Spalten-Ansicht oder mit „Alle Spans freischalten“ bis 4×4 testbar.',
+    variants: [
+      { label: 'LAF', settings: { metric: 'LAF' } },
+      { label: 'LAeq', settings: { metric: 'LAeq' } },
+      { label: 'LCpeak', settings: { metric: 'LCpeak' } },
+      { label: 'LAFmax', settings: { metric: 'LAFmax' } },
+      { label: 'LAFmin', settings: { metric: 'LAFmin' } },
+      { label: 'Phon', settings: { metric: 'PHON' } },
+      { label: 'Sone', settings: { metric: 'SONE' } }
+    ]
+  },
+  {
+    id: 'levelMeterH',
+    typeKey: 'levelMeter',
+    rawValue: 'Pegel-Meter (Horizontal)',
+    shortName: 'Pegel',
+    symbol: 'speedometer',
+    line: 'u1',
+    hidesHeaderWhenIdle: true,
+    minSpan: [2, 1], maxSpan: [4, 7],
+    classicMin: [2, 1], classicMax: [3, 4],
+    settings: { levelMeterOrientation: 'horizontal' },
+    note: '21 Größen (2×1 bis 4×7). Reflow-Stufen: Titel ab h≥88, Skala ab h≥104, Seiten-Stats ab w≥250 & h≥104, Kachel-Stats ab h≥200 (2 Reihen ab h≥420).'
+  },
+  {
+    id: 'levelMeterV',
+    typeKey: 'levelMeter',
+    rawValue: 'Pegel-Meter (Vertikal)',
+    shortName: 'Pegel',
+    symbol: 'speedometer',
+    line: 'u1',
+    hidesHeaderWhenIdle: true,
+    minSpan: [1, 2], maxSpan: [4, 7],
+    classicMin: [1, 2], classicMax: [3, 4],
+    settings: { levelMeterOrientation: 'vertical' },
+    note: '24 Größen (1×2 bis 4×7). 1-spaltig (w<96): Wert gestapelt über zentriertem Balken; ab 2 Spalten: Balken links + Wert & Stats rechts.'
+  },
+  {
+    id: 'spectrogram',
+    rawValue: 'Spektrogramm',
+    shortName: 'Spektrogramm',
+    compactName: 'Spektro',
+    symbol: 'waveform.path.ecg',
+    line: 'u8',
+    isMediaKernel: true,
+    integratesInDiagram: true,
+    minSpan: [2, 2], maxSpan: [4, 7],
+    classicMin: [2, 2], classicMax: [3, 4],
+    note: '18 Größen (2×2 bis 4×7). Titel links + Live-Leq rechts direkt als Scrim-Overlay im Spektrogramm integriert (+32 pt mehr Diagrammhöhe).'
+  },
+  {
+    id: 'levelHistory',
+    rawValue: 'Pegelverlauf',
+    shortName: 'Pegelverlauf',
+    compactName: 'Verlauf',
+    symbol: 'chart.xyaxis.line',
+    line: 'u1',
+    isChartKernel: true,
+    integratesInDiagram: true,
+    minSpan: [2, 2], maxSpan: [4, 6],
+    classicMin: [2, 1], classicMax: [3, 3],
+    note: '15 Größen (2×2 bis 4×6). Überschrift links + Live-LAF rechts direkt im Chart integriert; kein separater Header-Balken.'
+  },
+  {
+    id: 'frequencyDisplay',
+    rawValue: 'Frequenz-Spektrum',
+    shortName: 'Spektrum',
+    compactName: 'Spektrum',
+    symbol: 'chart.bar',
+    line: 'u4',
+    isChartKernel: true,
+    integratesInDiagram: true,
+    minSpan: [2, 2], maxSpan: [4, 6],
+    classicMin: [2, 1], classicMax: [3, 3],
+    note: '15 Größen (2×2 bis 4×6). Überschrift, Inline-Legende (ab 3 Spalten) und Live-Leq direkt im oberen Diagrammbereich integriert.'
+  },
+  {
+    id: 'octaveBands',
+    rawValue: '1/3 Oktavbänder',
+    shortName: 'Terzen',
+    compactName: 'Terzen',
+    symbol: 'chart.bar',
+    line: 'u4',
+    isChartKernel: true,
+    integratesInDiagram: true,
+    minSpan: [2, 2], maxSpan: [4, 6],
+    classicMin: [2, 1], classicMax: [3, 3],
+    settings: { frequencyBands: 'terz', lockedTerz: '1' },
+    note: '15 Größen (2×2 bis 4×6). Terzen-Titel links + Live-Leq rechts ohne Extra-Header im Diagramm integriert.'
+  },
+  {
+    id: 'toneGenerator',
+    rawValue: 'Tongenerator',
+    shortName: 'Tongenerator',
+    compactName: 'Tongen.',
+    symbol: 'waveform',
+    line: 'u7',
+    integratesInDiagram: true,
+    minSpan: [2, 2], maxSpan: [4, 7],
+    classicMin: [2, 2], classicMax: [3, 4],
+    note: '18 Größen (2×2 bis 4×7). Titel links + Frequenz rechts direkt im Oszilloskop (bzw. in der Kopfzeile ohne Extra-Header) integriert.'
+  },
+  {
+    id: 'recordings',
+    rawValue: 'Aufnahmen',
+    shortName: 'Aufnahmen',
+    symbol: 'waveform.badge.mic',
+    line: 'u2',
+    minSpan: [2, 2], maxSpan: [4, 4],
+    classicMin: [2, 1], classicMax: [3, 2],
+    note: '9 Größen (2×2 bis 4×4). Schmal (w<190): Icon-Buttons; ab 3 Spalten: „Öffnen“ & „Alle 4“; zusätzliche Aufnahmen-Zeilen wachsen je 38 pt Höhe.'
+  },
+  {
+    id: 'audioEditor',
+    rawValue: 'Audio-Editor',
+    shortName: 'Editor',
+    symbol: 'slider.horizontal.3',
+    line: 'u6',
+    minSpan: [2, 2], maxSpan: [4, 4],
+    classicMin: [2, 1], classicMax: [3, 2],
+    note: '9 Größen (2×2 bis 4×4). Icon-only Buttons unter Kernel-Breite 250 pt (2 & 3 Spalten), volle Beschriftung „Bearbeiten / Import“ bei 4 Spalten.'
+  },
+  {
+    id: 'settings',
+    rawValue: 'Einstellungen',
+    shortName: 'Einstellungen',
+    symbol: 'gearshape.fill',
+    line: null,
+    minSpan: [2, 2], maxSpan: [4, 4],
+    classicMin: [2, 1], classicMax: [3, 2],
+    note: '9 Größen (2×2 bis 4×4). Schmal (w<230): Segmente „A | C | Z“; breit: „dB(A) | dB(C) | dB(Z)“; Status-Liste erscheint ab Kernel ≥ 200×210 pt.'
+  },
+  {
+    id: 'waterfall',
+    rawValue: 'Wasserfall (Gallery / Deaktiviert)',
+    shortName: 'Wasserfall',
+    compactName: 'Wasserf.',
+    symbol: 'square.stack.3d.up',
+    line: 'u8',
+    isMediaKernel: true,
+    integratesInDiagram: true,
+    minSpan: [2, 2], maxSpan: [4, 7],
+    classicMin: [2, 2], classicMax: [3, 4],
+    note: '18 Größen (2×2 bis 4×7). Titel links + Live-Leq rechts direkt im 3D-Wasserfall integriert.'
+  },
+  {
+    id: 'phaseMeter',
+    rawValue: 'Phasen-Meter (Gallery / Deaktiviert)',
+    shortName: 'Phase',
+    compactName: 'Phase',
+    symbol: 'circle.lefthalf.filled',
+    line: 'u3',
+    integratesInDiagram: true,
+    minSpan: [2, 2], maxSpan: [4, 4],
+    classicMin: [1, 1], classicMax: [2, 2],
+    note: '9 Größen (2×2 bis 4×4). Titel links + Korrelationswert rechts integriert; Goniometer erhält die volle Kartenhöhe.'
+  }
+];
+
+const THIRD_OCTAVE_LABELS = [
+  '20','25','31.5','40','50','63','80','100','125','160',
+  '200','250','315','400','500','630','800','1k','1.25k','1.6k',
+  '2k','2.5k','3.15k','4k','5k','6.3k','8k','10k','12.5k','16k','20k'
+];
+const OCTAVE_LABELS = ['31.5','63','125','250','500','1k','2k','4k','8k','16k'];
+
+/* ============================================================================
+   4. INLINE SF-SYMBOL SVG LIBRARY
+   ============================================================================ */
+function sfIcon(name, size = 14, color = 'currentColor') {
+  const s = `width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;display:inline-block;vertical-align:middle;"`;
+  switch (name) {
+    case 'waveform.path.ecg':
+      return `<svg ${s}><path d="M2 12h4l2.5-6 3 12 3-9 2 5 2-2h3.5"/></svg>`;
+    case 'chart.xyaxis.line':
+      return `<svg ${s}><path d="M3 3v18h18"/><path d="M6 15l4-5 4 3 5-7"/></svg>`;
+    case 'chart.bar':
+      return `<svg ${s} fill="${color}" stroke="none"><rect x="3" y="12" width="3.5" height="8" rx="1"/><rect x="8.5" y="6" width="3.5" height="14" rx="1"/><rect x="14" y="9" width="3.5" height="11" rx="1"/><rect x="19" y="4" width="3" height="16" rx="1"/></svg>`;
+    case 'speedometer':
+      return `<svg ${s}><path d="M4.5 17.5a9 9 0 1 1 15 0"/><path d="M12 13l4.5-4.5"/><circle cx="12" cy="13" r="1.5" fill="${color}"/></svg>`;
+    case '123.rectangle':
+      return `<svg ${s}><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="M6.5 10v5M10 10.2c.5-.6 2.5-.6 2.5.8 0 1.3-2.5 2.2-2.5 4h2.8M15.5 10h2.3l-1.2 2c1 .2 1.4.8 1.4 1.6 0 1-.8 1.5-2.2 1.4"/></svg>`;
+    case 'waveform':
+      return `<svg ${s}><path d="M3 12v0M6.5 8v8M10 4v16M13.5 7v10M17 9.5v5M20.5 11v2"/></svg>`;
+    case 'slider.horizontal.3':
+      return `<svg ${s}><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.2" fill="${color}"/><circle cx="16" cy="12" r="2.2" fill="${color}"/><circle cx="10" cy="18" r="2.2" fill="${color}"/></svg>`;
+    case 'waveform.badge.mic':
+      return `<svg ${s}><path d="M3 11v2M6.5 7v10M10 4v16M13.5 8v8"/><rect x="16.5" y="9" width="4" height="6.5" rx="2"/><path d="M15.5 13.5a3 3 0 0 0 6 0M18.5 16.5v3"/></svg>`;
+    case 'gearshape.fill':
+      return `<svg ${s}><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+    case 'square.stack.3d.up':
+      return `<svg ${s}><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5L12 21l9-4.5"/></svg>`;
+    case 'circle.lefthalf.filled':
+      return `<svg ${s}><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18V3z" fill="${color}"/></svg>`;
+    case 'expand':
+      return `<svg ${s}><path d="M8 3H3v5M3 3l6.5 6.5M16 21h5v-5M21 21l-6.5-6.5"/></svg>`;
+    case 'play.fill':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}"><path d="M6 4.5l14 7.5-14 7.5V4.5z"/></svg>`;
+    case 'stop.fill':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}"><rect x="5.5" y="5.5" width="13" height="13" rx="2.5"/></svg>`;
+    case 'pause.fill':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>`;
+    case 'list.bullet':
+      return `<svg ${s}><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="${color}"/><circle cx="4.5" cy="12" r="1.2" fill="${color}"/><circle cx="4.5" cy="18" r="1.2" fill="${color}"/></svg>`;
+    case 'import':
+      return `<svg ${s}><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>`;
+    case 'iphone':
+      return `<svg ${s}><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 5.5h3"/></svg>`;
+    case 'mic.fill':
+      return `<svg ${s}><rect x="9" y="3" width="6" height="10" rx="3" fill="${color}"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3.5"/></svg>`;
+    case 'mic.slash.fill':
+      return `<svg ${s}><path d="M3 3l18 18"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V6a3 3 0 0 0-5.68-1.33"/><path d="M5.5 11a6.5 6.5 0 0 0 11.45 4.2M12 17.5v3.5"/></svg>`;
+    case 'speaker.fill':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}"><path d="M4 9.5h4l5-4v13l-5-4H4z"/></svg>`;
+    case 'speaker.wave.3.fill':
+      return `<svg ${s}><path d="M3 9.5h3.5l4.5-4v13l-4.5-4H3z" fill="${color}"/><path d="M14.5 9a4.5 4.5 0 0 1 0 6M17.5 6.5a8 8 0 0 1 0 11"/></svg>`;
+    default:
+      return `<svg ${s}><circle cx="12" cy="12" r="8"/></svg>`;
+  }
+}
+
+/* ============================================================================
+   5. COLORMAPS & COLOR HELPERS
+   ============================================================================ */
+const CM_STOPS = {
+  viridis: [[68,1,84],[72,40,120],[62,73,137],[49,104,142],[38,130,142],[31,158,137],[53,183,121],[110,206,88],[253,231,37]],
+  inferno: [[0,0,4],[27,12,65],[74,12,107],[120,28,109],[165,44,96],[207,68,70],[237,105,37],[251,155,6],[252,255,164]],
+  magma:   [[0,0,4],[24,15,61],[68,15,118],[114,31,129],[158,47,127],[205,64,113],[241,96,93],[253,150,104],[252,253,191]]
+};
+
+function sampleColormap(name, t) {
+  const stops = CM_STOPS[name] || CM_STOPS.viridis;
+  const c = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+  const i = Math.min(stops.length - 2, Math.floor(c));
+  const f = c - i;
+  const a = stops[i], b = stops[i + 1];
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * f),
+    Math.round(a[1] + (b[1] - a[1]) * f),
+    Math.round(a[2] + (b[2] - a[2]) * f)
+  ];
+}
+
+// Exact Google Turbo polynomial from WaterfallView.swift:42-45
+function sampleTurbo(t) {
+  const x = Math.max(0, Math.min(1, t));
+  const x2 = x*x, x3 = x2*x, x4 = x3*x, x5 = x4*x;
+  const r = Math.max(0, Math.min(1, 0.13572138 + 4.61539260*x - 42.66032258*x2 + 132.13108234*x3 - 152.94239396*x4 + 59.28637943*x5));
+  const g = Math.max(0, Math.min(1, 0.09140261 + 2.19418839*x + 4.84296658*x2 - 14.18503333*x3 + 4.27729857*x4 + 2.82956604*x5));
+  const b = Math.max(0, Math.min(1, 0.10667330 + 12.64194608*x - 60.58204836*x2 + 110.36276771*x3 - 89.90310912*x4 + 27.34824973*x5));
+  return `rgb(${Math.round(r*255)},${Math.round(g*255)},${Math.round(b*255)})`;
+}
+
+function getGlassTint(lineKey) {
+  if (!lineKey) return '#8e8e93';
+  const line = FERRITE_LINES[lineKey];
+  if (!line) return '#8e8e93';
+  if (STATE.iosTheme === 'light' && line.glassLight) return line.glassLight;
+  if (STATE.iosTheme === 'dark' && line.glassDark) return line.glassDark;
+  return STATE.iosTheme === 'dark' ? line.hexDark : line.hexLight;
+}
+
+function getSeriesColor(darkBg) {
+  return darkBg ? '#6496fe' : '#3778e4'; // Exact AccentColor.colorset sRGB
+}
+
+function getActiveLineColor() {
+  const l = FERRITE_LINES[STATE.ferriteLine] || FERRITE_LINES.ink;
+  return STATE.iosTheme === 'dark' ? l.hexDark : l.hexLight;
+}
+
+/* ============================================================================
+   6. WIDGET CARD & KERNEL RENDERERS (EXACT SWIFTUI BREAKPOINTS)
+   ============================================================================ */
+const CANVAS_JOBS = [];
+
+function registerCanvas(id, drawFn) {
+  CANVAS_JOBS.push({ id, drawFn, visible: true });
+}
+
+function renderHomeCard(spec, cols, rows, extraSettings = {}) {
+  const settings = { ...(spec.settings || {}), ...extraSettings };
+  const isClassic = STATE.chrome === 'dashboard';
+  const metrics = computeHomeGridMetrics(STATE.deviceWidth);
+  const rect = isClassic
+    ? computeClassicDashboardFrame(spec.typeKey || spec.id, cols, rows, STATE.deviceWidth)
+    : metrics.frame(0, 0, cols, rows, false);
+
+  const cardW = rect.width;
+  const cardH = rect.height;
+
+  // WidgetCardView.swift:115-126 exact continuous geometry
+  const homeTallness = Math.max(0, Math.min(1, (cardH - 62) / (140 - 62)));
+  const contentInset = isClassic
+    ? 0
+    : (TOKENS.homeInsetCompact + (TOKENS.homeInsetTall - TOKENS.homeInsetCompact) * homeTallness);
+  const iconRad = Math.round(Math.min(cardH, 100) * 0.225);
+  const outerRadius = isClassic
+    ? 0
+    : (iconRad + (TOKENS.homeWidgetRadius - iconRad) * homeTallness);
+  const innerRadius = isClassic ? 0 : Math.max(4, outerRadius - contentInset);
+
+  const integratesHeader = STATE.headerStyle === 'integrated' && Boolean(spec.integratesInDiagram);
+  const hidesHeader = Boolean(spec.hidesHeaderWhenIdle) || integratesHeader;
+  const showsHeader = isClassic
+    ? (hidesHeader ? (STATE.editMode && !integratesHeader) : true)
+    : (!hidesHeader);
+
+  const headerTotalH = showsHeader
+    ? (isClassic ? (8 + TOKENS.headerHeight + 6) : (12 + TOKENS.headerHeight + 8))
+    : 0;
+
+  const kernelW = Math.max(20, cardW - 2 * contentInset);
+  const kernelH = Math.max(20, cardH - headerTotalH - (hidesHeader && !showsHeader ? 2 * contentInset : contentInset));
+
+  const tint = getGlassTint(spec.line);
+  const showsMeta = cardW >= TOKENS.headerMetaMinWidth;
+  const meta = getHeaderMeta(spec.typeKey || spec.id);
+
+  let headerHTML = '';
+  if (showsHeader) {
+    if (isClassic) {
+      const titleUpper = (spec.id === 'singleValue' ? (settings.metric || 'LAF') : spec.rawValue).toUpperCase();
+      headerHTML = `
+        <div class="classic-card-header" style="opacity:${STATE.editMode && !hidesHeader ? 0.25 : 1};">
+          ${sfIcon(spec.symbol, 11, 'var(--ios-secondary)')}
+          <span class="classic-header-title">${titleUpper}</span>
+          ${meta ? `<span class="glass-header-meta ${STATE.numerals==='mono'?'mono-num':'tabular'}" style="font-size:11px;font-weight:600;background:rgba(128,128,128,0.12);padding:2px 6px;border-radius:99px;">${meta.val} <small style="font-size:9px;color:var(--ios-secondary);">${meta.unit}</small></span>` : ''}
+        </div>`;
+    } else {
+      headerHTML = `
+        <div style="height:${headerTotalH}px;padding:12px 16px 8px 16px;display:flex;align-items:center;">
+          <div class="glass-widget-header">
+            <span style="width:18px;display:inline-flex;justify-content:center;">${sfIcon(spec.symbol, 13, tint)}</span>
+            <span class="glass-header-title">${spec.shortName}</span>
+            ${showsMeta && meta ? `
+              <span class="glass-header-meta ${STATE.numerals==='mono'?'mono-num':'tabular'}">
+                <span style="font-size:15px;font-weight:600;color:var(--ios-primary);">${meta.val}</span>
+                <span style="font-size:10px;font-weight:500;color:var(--ios-secondary);">${meta.unit}</span>
+              </span>` : ''}
+          </div>
+        </div>`;
+    }
+  }
+
+  const kernelHTML = renderKernel(spec, kernelW, kernelH, innerRadius, settings);
+  const editOverlays = STATE.editMode
+    ? (isClassic
+      ? `<div style="position:absolute;top:8px;left:8px;width:28px;height:28px;border-radius:99px;background:${getActiveLineColor()};color:${STATE.iosTheme==='dark'?'#000':'#fff'};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;z-index:8;">≡</div>
+         <div style="position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:8;">
+           <span style="width:28px;height:28px;border-radius:99px;background:rgba(128,128,128,0.28);display:flex;align-items:center;justify-content:center;">${sfIcon('gearshape.fill',12,'var(--ios-primary)')}</span>
+           <span style="width:28px;height:28px;border-radius:99px;background:#ff3b1f;color:#000;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;">✕</span>
+         </div>`
+      : `<div class="home-remove-badge" title="Widget entfernen">−</div>
+         ${(spec.minSpan[0]!==spec.maxSpan[0] || spec.minSpan[1]!==spec.maxSpan[1] || STATE.unlockAllSpans)
+           ? `<div class="home-corner-grip" title="Größe ziehen">${sfIcon('expand',10,'#000')}</div>` : ''}`)
+    : '';
+
+  const cardClass = isClassic
+    ? `ferrite-card ${STATE.editMode ? 'editing jiggling-card' : ''}`
+    : `home-glass-card ${STATE.editMode ? 'jiggling-card' : ''}`;
+
+  const padStyle = isClassic
+    ? `width:${kernelW}px;height:${kernelH}px;`
+    : `margin:${hidesHeader ? contentInset : 0}px ${contentInset}px ${contentInset}px ${contentInset}px;width:${kernelW}px;height:${kernelH}px;border-radius:${innerRadius}px;`;
+
+  const useDarkPanel = !isClassic && (spec.isMediaKernel || (spec.isChartKernel && STATE.darkCanvas));
+
+  return {
+    width: cardW,
+    height: cardH,
+    kernelW,
+    kernelH,
+    html: `
+      <div class="${cardClass}" style="width:${cardW.toFixed(1)}px;height:${cardH.toFixed(1)}px;border-radius:${outerRadius.toFixed(1)}px;--glass-alpha:${TOKENS.glassAlpha};--glass-blur:${TOKENS.glassBlur}px;position:relative;overflow:${STATE.editMode && !isClassic ? 'visible' : 'hidden'};">
+        <div style="width:100%;height:100%;border-radius:${outerRadius.toFixed(1)}px;overflow:hidden;display:flex;flex-direction:column;">
+          ${headerHTML}
+          <div class="${useDarkPanel ? 'glass-media-panel' : ''}" style="${padStyle}position:relative;overflow:hidden;">
+            ${kernelHTML}
+          </div>
+        </div>
+        ${editOverlays}
+      </div>`
+  };
+}
+
+function renderIntegratedDiagramOverlay(spec, w, opts = {}) {
+  const {
+    darkSurface = true,
+    scrim = false,
+    extraInlineHTML = '',
+    customRightHTML = null
+  } = opts;
+  const isNarrow = w < TOKENS.headerMetaMinWidth;
+  const titleTxt = isNarrow ? (spec.compactName || spec.shortName) : spec.shortName;
+  const tint = darkSurface && spec.line ? FERRITE_LINES[spec.line].hexDark : getGlassTint(spec.line);
+  const fg = darkSurface ? '#ffffff' : 'var(--ios-primary)';
+  const fgSec = darkSurface ? 'rgba(255,255,255,0.68)' : 'var(--ios-secondary)';
+  const numCls = STATE.numerals === 'mono' ? 'mono-num' : 'tabular';
+  const meta = getHeaderMeta(spec.typeKey || spec.id);
+
+  let rightHTML = '';
+  if (customRightHTML !== null) {
+    rightHTML = customRightHTML;
+  } else if (meta) {
+    const unitTxt = isNarrow ? meta.shortUnit : meta.unit;
+    rightHTML = `
+      <div class="${numCls}" style="display:flex;align-items:baseline;gap:3px;white-space:nowrap;">
+        <span style="font-size:${isNarrow ? 13 : 14}px;font-weight:700;color:${fg};text-shadow:${scrim ? '0 1px 3px rgba(0,0,0,0.85)' : 'none'};">${meta.val}</span>
+        <span style="font-size:10px;font-weight:600;color:${fgSec};text-shadow:${scrim ? '0 1px 3px rgba(0,0,0,0.85)' : 'none'};">${unitTxt}</span>
+      </div>`;
+  } else if (STATE.engineStatus === 'standby' && (spec.isMediaKernel || spec.isChartKernel)) {
+    rightHTML = `<span class="${numCls}" style="font-size:13px;font-weight:700;color:${fgSec};">—</span>`;
+  }
+
+  const bgScrim = scrim
+    ? 'background:linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.34) 68%, rgba(0,0,0,0) 100%);padding:7px 9px 10px 9px;'
+    : 'padding:6px 9px 3px 9px;';
+
+  return `
+    <div style="position:absolute;top:0;left:0;right:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none;${bgScrim}">
+      <div style="display:flex;align-items:center;gap:5px;min-width:0;">
+        ${sfIcon(spec.symbol, 12, tint)}
+        <span style="font-size:${isNarrow ? 12 : 13}px;font-weight:600;color:${fg};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:${scrim ? '0 1px 3px rgba(0,0,0,0.85)' : 'none'};">${titleTxt}</span>
+        ${extraInlineHTML}
+      </div>
+      ${rightHTML}
+    </div>`;
+}
+
+function getHeaderMeta(type) {
+  if (STATE.engineStatus === 'standby') return null;
+  if (type === 'levelHistory' || type === 'levelMeter' || type === 'singleValue') {
+    return { val: STATE.laf.toFixed(1), unit: `dB(${STATE.weighting})`, shortUnit: 'dB' };
+  }
+  if (type === 'spectrogram' || type === 'waterfall' || type === 'frequencyDisplay' || type === 'octaveBands') {
+    return { val: STATE.leq.toFixed(1), unit: 'dB Leq', shortUnit: 'dB' };
+  }
+  return null;
+}
+
+/* ============================================================================
+   7. INDIVIDUAL KERNEL IMPLEMENTATIONS (1:1 WITH SWIFT FILES)
+   ============================================================================ */
+let uidCounter = 0;
+
+function renderKernel(spec, w, h, radius, settings) {
+  const type = spec.typeKey || spec.id;
+  const numCls = STATE.numerals === 'mono' ? 'mono-num' : 'tabular';
+  const isRunning = STATE.engineStatus !== 'standby';
+
+  // 1. SINGLE VALUE WIDGET (SingleValueWidget.swift)
+  if (type === 'singleValue') {
+    const metric = settings.metric || 'LAF';
+    const compact = h < 110;
+    const rawHero = Math.min(h * (compact ? 0.40 : 0.36), w * 0.32, 64) * TOKENS.heroScale;
+    const heroSize = Math.max(18, rawHero);
+    const tint = getGlassTint('u1');
+
+    const titles = {
+      LAF: 'L<sub style="font-size:0.72em;">A,F</sub>',
+      LAeq: 'L<sub style="font-size:0.72em;">A,eq</sub>',
+      LCpeak: 'L<sub style="font-size:0.72em;">C,peak</sub>',
+      LAFmax: 'L<sub style="font-size:0.72em;">A,F,max</sub>',
+      LAFmin: 'L<sub style="font-size:0.72em;">A,F,min</sub>',
+      PHON: 'Lautheit',
+      SONE: 'Wahrg. Lautheit'
+    };
+    const units = {
+      PHON: 'Phon', SONE: 'Sone', LCpeak: 'dB(C)'
+    };
+    const vals = {
+      LAF: STATE.laf.toFixed(1),
+      LAeq: STATE.leq.toFixed(1),
+      LCpeak: STATE.peak.toFixed(1),
+      LAFmax: STATE.lafMax.toFixed(1),
+      LAFmin: STATE.lafMin.toFixed(1),
+      PHON: STATE.phon.toFixed(1),
+      SONE: STATE.sone.toFixed(2)
+    };
+    const valStr = isRunning ? (vals[metric] || STATE.laf.toFixed(1)) : '—';
+    const unitStr = units[metric] || `dB(${STATE.weighting})`;
+
+    return `
+      <div style="width:100%;height:100%;padding:${compact ? '2px 4px' : '6px 8px'};display:flex;flex-direction:column;align-items:${compact ? 'center' : 'flex-start'};justify-content:${compact ? 'center' : 'space-between'};">
+        <div style="font-size:${compact ? 11 : 14}px;font-weight:600;color:${tint};line-height:1.1;white-space:nowrap;">${titles[metric] || metric}</div>
+        <div class="${numCls}" style="font-size:${heroSize.toFixed(1)}px;font-weight:700;line-height:1.02;color:${isRunning ? 'var(--ios-primary)' : 'var(--ios-secondary)'};letter-spacing:-0.02em;">${valStr}</div>
+        <div style="font-size:${compact ? 10 : 12}px;font-weight:500;color:var(--ios-secondary);line-height:1;">${unitStr}</div>
+      </div>`;
+  }
+
+  // 2. LEVEL METER WIDGET (AudioWidgets.swift:1028-1300)
+  if (type === 'levelMeter') {
+    const orient = settings.levelMeterOrientation || 'horizontal';
+    const innerW = Math.max(0, w - 12);
+    const innerH = Math.max(0, h - 8);
+    const statList = [
+      { key: 'LAeq', label: 'Leq', val: isRunning ? STATE.leq.toFixed(1) : '—', orange: false },
+      { key: 'LAFmax', label: 'Max', val: isRunning ? STATE.lafMax.toFixed(1) : '—', orange: true },
+      { key: 'LAFmin', label: 'Min', val: isRunning ? STATE.lafMin.toFixed(1) : '—', orange: false }
+    ];
+    const tint = getGlassTint('u1');
+    const levelVal = isRunning ? STATE.laf : -120;
+    const peakVal = isRunning ? STATE.peak : -120;
+    const minDB = 20, maxDB = 110, zoneLow = 70, zoneHigh = 90;
+    const frac = Math.max(0, Math.min(1, (levelVal - minDB) / (maxDB - minDB)));
+    const peakFrac = Math.max(0, Math.min(1, (peakVal - minDB) / (maxDB - minDB)));
+    const valStr = isRunning ? STATE.laf.toFixed(1) : '—';
+    const unitStr = `dB(${STATE.weighting})`;
+
+    if (orient === 'horizontal') {
+      const showsTitle = innerH >= 88;
+      const showsScale = innerH >= 104;
+      const centersReading = innerH >= 300;
+      const barThickness = innerH > 420 ? 24 : (innerH > 300 ? 20 : (innerH > 150 ? 14 : 10));
+      const rawNum = Math.min(innerH * (showsTitle ? 0.26 : 0.5), innerW * 0.26, centersReading ? 96 : 76) * TOKENS.heroScale;
+      const numberSize = Math.round(Math.max(22, rawNum) / 2) * 2;
+      const showsUnit = innerW >= 110;
+      let tileStats = 0, tilesPerRow = 1, sideStats = 0;
+      if (innerH >= 200) {
+        tilesPerRow = Math.max(1, Math.min(statList.length, Math.floor((innerW + 6) / 74)));
+        const statRows = innerH >= 420 ? 2 : 1;
+        tileStats = Math.min(statList.length, tilesPerRow * statRows);
+      } else if (innerW >= 250 && innerH >= 104) {
+        sideStats = Math.min(statList.length, 3);
+      }
+
+      const titleHTML = `<div style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:${tint};">${sfIcon('speedometer',13,tint)}<span>Pegel</span></div>`;
+      const readingHTML = `
+        <div style="display:flex;align-items:baseline;gap:4px;">
+          <span class="${numCls}" style="font-size:${numberSize}px;font-weight:700;line-height:1;color:var(--ios-primary);">${valStr}</span>
+          ${showsUnit ? `<span style="font-size:${numberSize > 40 ? 15 : 12}px;font-weight:500;color:var(--ios-secondary);">${unitStr}</span>` : ''}
+        </div>`;
+
+      return `
+        <div style="width:100%;height:100%;padding:4px 6px;display:flex;flex-direction:column;gap:${showsTitle?6:4}px;">
+          ${centersReading ? `${titleHTML}<div style="flex:1;"></div>` : ''}
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+            <div style="display:flex;flex-direction:column;gap:3px;">
+              ${showsTitle && !centersReading ? titleHTML : ''}
+              ${readingHTML}
+            </div>
+            ${sideStats > 0 ? `
+              <div style="display:flex;flex-direction:column;gap:2px;min-width:86px;">
+                ${statList.slice(0, sideStats).map(s => `
+                  <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;">
+                    <span style="color:var(--ios-secondary);">${s.label}</span>
+                    <span class="${numCls}" style="font-size:14px;font-weight:600;color:${s.orange?'#ff9500':'var(--ios-primary)'};">${s.val}</span>
+                  </div>`).join('')}
+              </div>` : ''}
+          </div>
+          <div style="flex:1;"></div>
+          ${tileStats > 0 ? `
+            <div style="display:grid;grid-template-columns:repeat(${tilesPerRow},minmax(0,1fr));gap:6px;">
+              ${statList.slice(0, tileStats).map(s => `
+                <div style="background:var(--ios-tile-bg);border-radius:12px;padding:6px 10px;">
+                  <div style="font-size:11px;color:var(--ios-secondary);">${s.label}</div>
+                  <div class="${numCls}" style="font-size:16px;font-weight:600;color:${s.orange?'#ff9500':'var(--ios-primary)'};">${s.val}</div>
+                </div>`).join('')}
+            </div>` : ''}
+          ${renderGlassLevelBarHTML(frac, peakFrac, barThickness, true, isRunning)}
+          ${showsScale ? `
+            <div class="${numCls}" style="display:flex;align-items:center;font-size:10px;font-weight:500;color:var(--ios-tertiary);">
+              <span>20</span><span style="flex:1;text-align:center;">65</span><span>110</span>
+              ${isRunning ? `<span style="margin-left:10px;color:#ff9500;font-weight:600;">Spitze ${Math.round(peakVal)}</span>` : ''}
+            </div>` : ''}
+        </div>`;
+    } else {
+      // Vertical Level Meter
+      const stacked = innerW < 96;
+      const barThickness = innerW > 250 ? 20 : 14;
+      if (stacked) {
+        const showsUnit = innerH >= 120;
+        const numberSize = Math.round(Math.max(18, Math.min(innerW * 0.42, 28)) / 2) * 2;
+        return `
+          <div style="width:100%;height:100%;padding:4px 4px;display:flex;flex-direction:column;align-items:center;gap:5px;">
+            <div class="${numCls}" style="font-size:${numberSize}px;font-weight:700;line-height:1;">${valStr}</div>
+            ${showsUnit ? `<div style="font-size:10px;color:var(--ios-secondary);">${unitStr}</div>` : ''}
+            <div style="flex:1;display:flex;justify-content:center;min-height:20px;">
+              ${renderGlassLevelBarHTML(frac, peakFrac, barThickness, false, isRunning)}
+            </div>
+          </div>`;
+      } else {
+        const showsTitle = innerH >= 96;
+        const textWidth = innerW - barThickness - 14;
+        const numberSize = Math.round(Math.max(22, Math.min(innerH * 0.2, textWidth * 0.32, 64)) / 2) * 2;
+        const used = (showsTitle ? 20 : 0) + numberSize * 1.2 + 8;
+        const sideStats = Math.max(0, Math.min(statList.length, Math.floor((innerH - used) / 20)));
+        return `
+          <div style="width:100%;height:100%;padding:4px 6px;display:flex;gap:14px;align-items:stretch;">
+            ${renderGlassLevelBarHTML(frac, peakFrac, barThickness, false, isRunning)}
+            <div style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;">
+              ${showsTitle ? `<div style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:${tint};">${sfIcon('speedometer',13,tint)}<span>Pegel</span></div>` : ''}
+              <div style="display:flex;align-items:baseline;gap:4px;">
+                <span class="${numCls}" style="font-size:${numberSize}px;font-weight:700;line-height:1;">${valStr}</span>
+                <span style="font-size:${numberSize > 40 ? 15 : 12}px;color:var(--ios-secondary);">${unitStr}</span>
+              </div>
+              <div style="flex:1;"></div>
+              ${statList.slice(0, sideStats).map(s => `
+                <div style="display:flex;justify-content:space-between;font-size:12px;">
+                  <span style="color:var(--ios-secondary);">${s.label}</span>
+                  <span class="${numCls}" style="font-size:14px;font-weight:600;color:${s.orange?'#ff9500':'var(--ios-primary)'};">${s.val}</span>
+                </div>`).join('')}
+            </div>
+          </div>`;
+      }
+    }
+  }
+
+  const integrated = STATE.headerStyle === 'integrated';
+
+  // 3. SPECTROGRAM WIDGET (SpectrogramWidget.swift + HighEndSpectrogramAdapterWithAxes)
+  if (type === 'spectrogram') {
+    const cid = `cv_spec_${++uidCounter}`;
+    registerCanvas(cid, (ctx, cw, ch, t) => drawSpectrogramCanvas(ctx, cw, ch, t, integrated));
+    return `
+      <canvas id="${cid}" data-w="${Math.round(w)}" data-h="${Math.round(h)}" style="width:100%;height:100%;display:block;"></canvas>
+      ${integrated
+        ? renderIntegratedDiagramOverlay(spec, w, { darkSurface: true, scrim: true })
+        : `<button class="media-expand-btn on-media" title="Spektrogramm vergrößern">${sfIcon('expand', 11, '#fff')}</button>`}`;
+  }
+
+  // 4. WATERFALL WIDGET (WaterfallView.swift)
+  if (type === 'waterfall') {
+    const cid = `cv_wf_${++uidCounter}`;
+    registerCanvas(cid, (ctx, cw, ch, t) => drawWaterfallCanvas(ctx, cw, ch, t, integrated));
+    return `
+      <canvas id="${cid}" data-w="${Math.round(w)}" data-h="${Math.round(h)}" style="width:100%;height:100%;display:block;"></canvas>
+      ${integrated
+        ? renderIntegratedDiagramOverlay(spec, w, { darkSurface: true, scrim: true })
+        : `<button class="media-expand-btn on-media" title="Wasserfall vergrößern">${sfIcon('expand', 11, '#fff')}</button>`}`;
+  }
+
+  // 5. LEVEL HISTORY WIDGET (LAFGraphWidget.swift + LAFGraphView.swift)
+  if (type === 'levelHistory') {
+    const cid = `cv_lh_${++uidCounter}`;
+    const darkBg = STATE.darkCanvas || STATE.iosTheme === 'dark';
+    const roomy = w >= 225 && h >= 120;
+    const tint = getGlassTint('u1');
+    registerCanvas(cid, (ctx, cw, ch, t) => drawLevelHistoryCanvas(ctx, cw, ch, t, darkBg, integrated));
+
+    if (integrated) {
+      const chipHTML = w >= 175
+        ? `<span style="padding:1px 6px;border-radius:99px;font-size:10px;font-weight:700;background:rgba(92,194,58,0.20);color:${darkBg ? '#5cc23a' : tint};">L${STATE.weighting}F</span>`
+        : '';
+      const phonPill = (roomy && isRunning)
+        ? `<div class="${numCls}" style="position:absolute;top:29px;right:9px;z-index:3;background:${darkBg?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.06)'};border-radius:6px;padding:2px 6px;font-size:10px;font-weight:600;color:${darkBg?'rgba(255,255,255,0.68)':'var(--ios-secondary)'};pointer-events:none;">${STATE.phon.toFixed(1)} phon · ${STATE.sone.toFixed(2)} sone</div>`
+        : '';
+      return `
+        <div style="width:100%;height:100%;background:${STATE.darkCanvas ? '#000000' : 'transparent'};position:relative;">
+          <canvas id="${cid}" data-w="${Math.round(w)}" data-h="${Math.round(h)}" style="width:100%;height:100%;display:block;"></canvas>
+          ${renderIntegratedDiagramOverlay(spec, w, { darkSurface: darkBg, extraInlineHTML: chipHTML })}
+          ${phonPill}
+        </div>`;
+    }
+
+    return `
+      <div style="width:100%;height:100%;background:${STATE.darkCanvas ? '#000000' : 'transparent'};position:relative;">
+        <canvas id="${cid}" data-w="${Math.round(w)}" data-h="${Math.round(h)}" style="width:100%;height:100%;display:block;"></canvas>
+        <div style="position:absolute;top:6px;left:40px;">
+          <span class="glass-chip" style="background:color-mix(in srgb, ${tint} 20%, transparent);color:${darkBg ? '#5cc23a' : tint};">L${STATE.weighting}F</span>
+        </div>
+        ${roomy && isRunning ? `
+          <div class="${numCls}" style="position:absolute;top:6px;right:40px;background:${darkBg?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.06)'};border-radius:8px;padding:3px 8px;font-size:10px;font-weight:600;color:${darkBg?'rgba(255,255,255,0.72)':'var(--ios-secondary)'};text-align:right;line-height:1.35;">
+            <div>${STATE.phon.toFixed(1)} phon</div>
+            <div>${STATE.sone.toFixed(2)} sone</div>
+          </div>` : ''}
+        <button class="media-expand-btn ${darkBg ? 'on-media' : 'on-glass'}" title="Pegelverlauf vergrößern">${sfIcon('expand', 11, darkBg ? '#fff' : 'currentColor')}</button>
+      </div>`;
+  }
+
+  // 6. FREQUENCY SPECTRUM & OCTAVE BANDS (AudioWidgets.swift)
+  if (type === 'frequencyDisplay' || type === 'octaveBands') {
+    const cid = `cv_fs_${++uidCounter}`;
+    const mode = settings.lockedTerz ? 'terz' : STATE.bandMode;
+    const darkBg = STATE.darkCanvas || STATE.iosTheme === 'dark';
+    const fitsLegend = w >= 225 && h >= 115 && mode !== 'linie';
+    registerCanvas(cid, (ctx, cw, ch, t) => drawSpectrumCanvas(ctx, cw, ch, t, mode, darkBg, integrated));
+
+    if (integrated) {
+      const inlineLegend = fitsLegend
+        ? `<span style="display:inline-flex;align-items:center;gap:6px;margin-left:4px;padding:1px 6px;border-radius:99px;background:${darkBg?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.06)'};font-size:10px;font-weight:500;color:${darkBg?'rgba(255,255,255,0.68)':'var(--ios-secondary)'};">
+             <span style="display:inline-flex;align-items:center;gap:3px;"><i style="width:7px;height:4px;border-radius:99px;background:${getSeriesColor(darkBg)};display:inline-block;"></i>Spek</span>
+             ${mode !== 'bark' ? `<span style="display:inline-flex;align-items:center;gap:3px;"><i style="width:7px;height:2px;border-radius:99px;background:#ff9500;display:inline-block;"></i>Leq</span>` : ''}
+           </span>`
+        : '';
+      return `
+        <div style="width:100%;height:100%;background:${STATE.darkCanvas ? '#000000' : 'transparent'};position:relative;">
+          <canvas id="${cid}" data-w="${Math.round(w)}" data-h="${Math.round(h)}" style="width:100%;height:100%;display:block;"></canvas>
+          ${renderIntegratedDiagramOverlay(spec, w, { darkSurface: darkBg, extraInlineHTML: inlineLegend })}
+        </div>`;
+    }
+
+    return `
+      <div style="width:100%;height:100%;background:${STATE.darkCanvas ? '#000000' : 'transparent'};position:relative;">
+        <canvas id="${cid}" data-w="${Math.round(w)}" data-h="${Math.round(h)}" style="width:100%;height:100%;display:block;"></canvas>
+        ${fitsLegend ? `
+          <div style="position:absolute;top:6px;right:6px;display:flex;gap:10px;align-items:center;padding:3px 8px;border-radius:99px;background:${darkBg?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.06)'};font-size:10px;font-weight:500;color:${darkBg?'rgba(255,255,255,0.72)':'var(--ios-secondary)'};">
+            <span style="display:inline-flex;align-items:center;gap:4px;"><i style="width:10px;height:5px;border-radius:99px;background:${getSeriesColor(darkBg)};display:inline-block;"></i>Spektrum</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;"><i style="width:10px;height:2px;border-radius:99px;background:#ff9500;display:inline-block;"></i>Leq</span>
+          </div>` : ''}
+      </div>`;
+  }
+
+  // 7. TONE GENERATOR WIDGET (ToneGeneratorWidget.swift:749-1075)
+  if (type === 'toneGenerator') {
+    const scopeThreshold = integrated ? 290 : 330;
+    const inputThreshold = integrated ? 215 : 250;
+    const showsScope = h >= scopeThreshold;
+    const showsInput = h >= inputThreshold;
+    const showsPresetsOnly = !showsInput && h >= (integrated ? 120 : 150);
+    const showsWaveVolume = h >= (integrated ? 175 : 200) && w >= 240;
+    const numberSize = h >= 150 ? 28 : 22;
+    const tint = getGlassTint('u7');
+
+    const freq = STATE.toneFreq;
+    const freqVal = freq >= 1000 ? (freq / 1000).toFixed(2) : (freq >= 100 ? freq.toFixed(1) : freq.toFixed(2));
+    const freqUnit = freq >= 1000 ? 'kHz' : 'Hz';
+    const presets = [['31.5',31.5],['63',63],['125',125],['250',250],['500',500],['1k',1000],['2k',2000],['4k',4000],['8k',8000]];
+
+    const presetRowHTML = `
+      <div style="display:flex;gap:5px;overflow:hidden;mask-image:linear-gradient(to right,#000 88%,transparent 100%);-webkit-mask-image:linear-gradient(to right,#000 88%,transparent 100%);">
+        ${presets.map(([lbl, hz]) => {
+          const sel = Math.abs(freq - hz) / hz < 0.06;
+          return `<span onclick="updateState('toneFreq',${hz})" style="cursor:pointer;padding:5px 10px;border-radius:99px;font-size:11px;font-weight:${sel?600:500};background:${sel ? tint : 'var(--ios-chip-bg)'};color:${sel ? '#fff' : 'var(--ios-primary)'};white-space:nowrap;">${lbl}</span>`;
+        }).join('')}
+      </div>`;
+
+    const inlineFreqRight = `
+      <div class="${numCls}" style="display:flex;align-items:baseline;gap:3px;">
+        <span style="font-size:${showsScope ? 15 : 18}px;font-weight:700;color:${showsScope ? '#73ff8c' : (STATE.tonePlaying ? tint : 'var(--ios-primary)')};">${freqVal}</span>
+        <span style="font-size:11px;font-weight:600;color:${showsScope ? 'rgba(255,255,255,0.7)' : 'var(--ios-secondary)'};">${freqUnit}</span>
+      </div>`;
+
+    let scopeHTML = '';
+    if (showsScope) {
+      const cid = `cv_osc_${++uidCounter}`;
+      registerCanvas(cid, (ctx, cw, ch, t) => drawOscilloscopeCanvas(ctx, cw, ch, t, integrated));
+      scopeHTML = `
+        <div style="flex:1;min-height:58px;border-radius:12px;overflow:hidden;position:relative;border:1px solid rgba(255,255,255,0.14);background:#020802;">
+          <canvas id="${cid}" data-w="${Math.round(w - 16)}" data-h="${Math.max(58, Math.round(h - 220))}" style="width:100%;height:100%;display:block;"></canvas>
+          ${integrated
+            ? renderIntegratedDiagramOverlay(spec, w, { darkSurface: true, scrim: true, customRightHTML: inlineFreqRight })
+            : `<button class="media-expand-btn on-media">${sfIcon('expand',10,'#fff')}</button>`}
+        </div>`;
+    }
+
+    let inputHTML = '';
+    if (showsInput) {
+      if (STATE.toneInputMode === 'piano') {
+        inputHTML = `
+          <div class="ios-segmented">
+            <button class="ios-seg-item" onclick="updateState('toneInputMode','hz')">Hz</button>
+            <button class="ios-seg-item active" onclick="updateState('toneInputMode','piano')">Piano</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--ios-secondary);">
+            <span>Oct <b style="color:var(--ios-primary);">${STATE.pianoOctave}</b></span>
+            <span style="color:${tint};font-weight:700;">A4 · 440 Hz</span>
+          </div>
+          ${renderPianoKeyboardHTML(tint)}`;
+      } else {
+        const logPct = ((Math.log10(freq) - Math.log10(20)) / (Math.log10(20000) - Math.log10(20))) * 100;
+        inputHTML = `
+          <div class="ios-segmented">
+            <button class="ios-seg-item active" onclick="updateState('toneInputMode','hz')">Hz</button>
+            <button class="ios-seg-item" onclick="updateState('toneInputMode','piano')">Piano</button>
+          </div>
+          <div>
+            <div style="height:6px;border-radius:99px;background:var(--ios-chip-bg);position:relative;margin:6px 0 3px 0;">
+              <div style="width:${logPct.toFixed(1)}%;height:100%;border-radius:99px;background:${tint};"></div>
+              <div style="position:absolute;top:-5px;left:calc(${logPct.toFixed(1)}% - 8px);width:16px;height:16px;border-radius:99px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,0.35);"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--ios-secondary);"><span>20</span><span>20k</span></div>
+          </div>
+          ${presetRowHTML}`;
+      }
+    }
+
+    return `
+      <div style="width:100%;height:100%;padding:6px 8px;display:flex;flex-direction:column;gap:6px;">
+        ${integrated && !showsScope ? `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <span style="display:inline-flex;align-items:center;gap:5px;font-size:${w<185?12:13}px;font-weight:600;color:var(--ios-primary);">
+              ${sfIcon(spec.symbol, 12, tint)} ${w < 185 ? spec.compactName : spec.shortName}
+            </span>
+            ${inlineFreqRight}
+          </div>` : ''}
+        ${scopeHTML}
+        ${(!integrated || showsScope) ? `
+          <div style="display:flex;align-items:baseline;justify-content:center;gap:4px;">
+            <span class="${numCls}" style="font-size:${numberSize}px;font-weight:700;color:${STATE.tonePlaying ? tint : 'var(--ios-primary)'};">${freqVal}</span>
+            <span style="font-size:15px;font-weight:600;color:var(--ios-secondary);">${freqUnit}</span>
+          </div>` : ''}
+        ${showsPresetsOnly ? presetRowHTML : ''}
+        ${inputHTML}
+        ${showsWaveVolume ? `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <span style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:8px;background:var(--ios-chip-bg);">${STATE.toneWave} ▾</span>
+            <div style="display:flex;align-items:center;gap:5px;flex:1;max-width:120px;">
+              ${sfIcon('speaker.fill',11,'var(--ios-secondary)')}
+              <div style="flex:1;height:4px;border-radius:99px;background:var(--ios-chip-bg);overflow:hidden;"><div style="width:70%;height:100%;background:${tint};"></div></div>
+              ${sfIcon('speaker.wave.3.fill',12,'var(--ios-secondary)')}
+            </div>
+          </div>` : ''}
+        <div style="flex:1;"></div>
+        <button class="glass-btn" onclick="updateState('tonePlaying', !STATE.tonePlaying)" style="flex:0 0 auto;background:${STATE.tonePlaying ? '#ff3b1f' : tint};color:#ffffff;">
+          ${sfIcon(STATE.tonePlaying ? 'stop.fill' : 'play.fill', 12, '#ffffff')}
+          <span>${STATE.tonePlaying ? 'Stopp' : 'Abspielen'}</span>
+        </button>
+      </div>`;
+  }
+
+  // 8. RECORDINGS HOME WIDGET (HomeFunctionWidgets.swift:5-169)
+  if (type === 'recordings') {
+    const tint = getGlassTint('u2');
+    const iconOnly = (w - 12) < 190;
+    const sampleRecs = [
+      { name: 'Büro Messung #14', date: 'Heute, 13:12', dur: '02:41', db: 62, kind: 'meas' },
+      { name: 'Lüftungsanlage Keller', date: 'Gestern', dur: '05:18', db: 71, kind: 'meas' },
+      { name: 'Straßenlärm Fenster', date: '01.12.', dur: '10:00', db: 68, kind: 'meas' },
+      { name: 'Testton Kalibrierung', date: '29.11.', dur: '00:45', db: null, kind: 'audio' }
+    ];
+    if (!STATE.hasItems) {
+      return `
+        <div style="width:100%;height:100%;padding:2px 6px;display:flex;flex-direction:column;justify-content:space-between;">
+          <div style="flex:1;display:flex;align-items:center;gap:10px;">
+            ${sfIcon('waveform.badge.mic', 20, tint)}
+            <span style="font-size:14px;font-weight:500;color:var(--ios-secondary);">Noch keine Aufnahmen</span>
+          </div>
+          <button class="glass-btn" style="flex:0 0 auto;background:color-mix(in srgb,${tint} 15%,transparent);color:${tint};">Liste öffnen</button>
+        </div>`;
+    }
+    const room = (h - 4) - 44 - 36 - 30;
+    const listCount = Math.max(0, Math.min(sampleRecs.length - 1, Math.floor(room / 38)));
+    const latest = sampleRecs[0];
+    return `
+      <div style="width:100%;height:100%;padding:2px 6px;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,${tint} 16%,transparent);color:${tint};display:flex;flex-direction:column;align-items:center;justify-content:center;flex:0 0 auto;">
+            <span class="${numCls}" style="font-size:16px;font-weight:700;line-height:1;">${latest.db}</span>
+            <span style="font-size:9px;font-weight:600;">dB</span>
+          </div>
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${latest.name}</div>
+            <div style="font-size:12px;color:var(--ios-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${latest.date} · ${latest.dur}</div>
+          </div>
+        </div>
+        ${listCount > 0 ? `
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            ${sampleRecs.slice(1, 1 + listCount).map(r => `
+              <div style="display:flex;align-items:center;gap:10px;height:32px;">
+                <div style="width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,${tint} 13%,transparent);display:flex;align-items:center;justify-content:center;flex:0 0 auto;">
+                  ${sfIcon('speedometer', 13, tint)}
+                </div>
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.name}</div>
+                  <div style="font-size:11px;color:var(--ios-secondary);">${r.date} · ${r.dur}</div>
+                </div>
+              </div>`).join('')}
+          </div>` : ''}
+        <div style="flex:1;"></div>
+        <div style="display:flex;gap:8px;">
+          <button class="glass-btn" style="background:${tint};color:#ffffff;">
+            ${sfIcon('play.fill', 12, '#ffffff')}
+            ${iconOnly ? '' : '<span>Öffnen</span>'}
+          </button>
+          <button class="glass-btn" style="background:color-mix(in srgb,${tint} 16%,transparent);color:${tint};">
+            ${sfIcon('list.bullet', 13, tint)}
+            ${iconOnly ? '' : `<span>Alle ${sampleRecs.length}</span>`}
+          </button>
+        </div>
+      </div>`;
+  }
+
+  // 9. AUDIO EDITOR HOME WIDGET (AudioEditorView.swift:423-565)
+  if (type === 'audioEditor') {
+    const tint = getGlassTint('u6');
+    const narrow = w < 250;
+    const assets = [
+      { title: 'Raumimpuls_StudioA', dur: '01:24', ext: 'WAV' },
+      { title: 'Kompressor_Testlauf', dur: '03:12', ext: 'M4A' },
+      { title: 'Vokal_Mitschnitt', dur: '00:52', ext: 'MP3' },
+      { title: 'Außenmessung_Nord', dur: '04:05', ext: 'WAV' }
+    ];
+    const listCount = STATE.hasItems ? Math.max(0, Math.min(assets.length - 1, Math.floor((h - 44 - 36 - 30) / 38))) : 0;
+    return `
+      <div style="width:100%;height:100%;padding:2px 6px;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,${tint} 16%,transparent);display:flex;align-items:center;justify-content:center;flex:0 0 auto;">
+            ${sfIcon('waveform', 18, tint)}
+          </div>
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              ${STATE.hasItems ? assets[0].title : 'Schneiden &amp; konvertieren'}
+            </div>
+            <div class="tabular" style="font-size:12px;color:var(--ios-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              ${STATE.hasItems ? `${assets[0].dur} · ${assets[0].ext}` : 'WAV → MP3, EQ &amp; Filter'}
+            </div>
+          </div>
+        </div>
+        ${listCount > 0 ? `
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            ${assets.slice(1, 1 + listCount).map(a => `
+              <div style="display:flex;align-items:center;gap:10px;height:32px;">
+                <div style="width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,${tint} 13%,transparent);display:flex;align-items:center;justify-content:center;flex:0 0 auto;">
+                  ${sfIcon('waveform', 13, tint)}
+                </div>
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${a.title}</div>
+                  <div class="tabular" style="font-size:11px;color:var(--ios-secondary);">${a.dur} · ${a.ext}</div>
+                </div>
+              </div>`).join('')}
+          </div>` : ''}
+        <div style="flex:1;"></div>
+        <div style="display:flex;gap:8px;">
+          <button class="glass-btn" style="background:${tint};color:#ffffff;">
+            ${sfIcon('slider.horizontal.3', 13, '#ffffff')}
+            ${narrow ? '' : '<span>Bearbeiten</span>'}
+          </button>
+          <button class="glass-btn" style="background:color-mix(in srgb,${tint} 16%,transparent);color:${tint};">
+            ${sfIcon('import', 13, tint)}
+            ${narrow ? '' : '<span>Import</span>'}
+          </button>
+        </div>
+      </div>`;
+  }
+
+  // 10. SETTINGS QUICK WIDGET (HomeFunctionWidgets.swift:189-310)
+  if (type === 'settings') {
+    const narrow = w < 230;
+    const showsStatus = h >= 210 && w >= 200;
+    const calText = `<span class="tabular" style="font-size:12px;font-weight:500;color:var(--ios-secondary);">Kal. +${STATE.calibrationOffset.toFixed(1)} dB</span>`;
+    return `
+      <div style="width:100%;height:100%;padding:2px 6px;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <span class="glass-chip" style="background:var(--ios-chip-bg);color:var(--ios-primary);">
+            ${sfIcon('iphone', 11, 'var(--ios-primary)')}
+            <span>iPhone</span>
+          </span>
+          ${!narrow && !showsStatus ? calText : ''}
+        </div>
+        ${narrow && !showsStatus ? calText : ''}
+        ${showsStatus ? `
+          <div style="display:flex;flex-direction:column;gap:2px;padding:2px 0;">
+            ${[
+              ['Mikrofon', 'iPhone', 'mic.fill'],
+              ['Kalibrierung', `+${STATE.calibrationOffset.toFixed(1)} dB`, 'waveform'],
+              ['Bewertung', `dB(${STATE.weighting})`, 'waveform.path.ecg'],
+              ['Zeit', 'Fast (125 ms)', 'speedometer']
+            ].map(([lbl, val, ic]) => `
+              <div style="display:flex;align-items:center;gap:8px;min-height:26px;font-size:13px;">
+                <span style="width:18px;display:inline-flex;justify-content:center;">${sfIcon(ic,12,'var(--ios-secondary)')}</span>
+                <span style="color:var(--ios-secondary);">${lbl}</span>
+                <span class="tabular" style="margin-left:auto;font-weight:600;">${val}</span>
+              </div>`).join('')}
+          </div>` : ''}
+        <div style="flex:1;"></div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="ios-segmented" style="flex:1;">
+            ${['A','C','Z'].map(wt => `
+              <button class="ios-seg-item ${STATE.weighting===wt?'active':''}" onclick="updateState('weighting','${wt}')">
+                ${narrow ? wt : `dB(${wt})`}
+              </button>`).join('')}
+          </div>
+          <button style="width:44px;height:36px;border-radius:99px;border:0;background:var(--ios-chip-bg);display:flex;align-items:center;justify-content:center;cursor:pointer;">
+            ${sfIcon('gearshape.fill', 15, 'var(--ios-primary)')}
+          </button>
+        </div>
+      </div>`;
+  }
+
+  // 11. PHASE METER WIDGET (AudioWidgets.swift:1351-1610)
+  if (type === 'phaseMeter') {
+    const scope = w >= 230 ? 'side' : (h >= 230 ? 'below' : 'none');
+    const showsCaption = h >= 90;
+    const showsHint = h >= 120 && w >= 120;
+    const showsIcon = h >= 96;
+    const numberSize = (h >= 200 && w >= 230) ? 40 : 30;
+    const tint = getGlassTint('u3');
+
+    if (!STATE.stereoActive) {
+      return `
+        <div style="width:100%;height:100%;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;">
+          ${showsIcon ? `<div style="width:44px;height:44px;border-radius:99px;background:color-mix(in srgb,${tint} 16%,transparent);display:flex;align-items:center;justify-content:center;">${sfIcon('mic.slash.fill',20,tint)}</div>` : ''}
+          <div style="font-size:14px;font-weight:600;">Kein Stereo-Signal</div>
+          ${showsHint ? `<div style="font-size:12px;color:var(--ios-secondary);">Stereo-Mikrofon in den Einstellungen aktivieren</div>` : ''}
+        </div>`;
+    }
+
+    const phase = STATE.stereoPhase;
+    const needlePct = ((phase + 1) / 2) * 100;
+    const integratedTopRow = integrated ? `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+        <span style="display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--ios-primary);">
+          ${sfIcon(spec.symbol, 12, tint)} Phase
+        </span>
+        <span class="${numCls}" style="font-size:15px;font-weight:700;color:var(--ios-primary);">+${phase.toFixed(2)}</span>
+      </div>` : '';
+    const corrCol = `
+      <div style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding:8px;flex:1;min-width:0;">
+        ${integratedTopRow}
+        ${!integrated && showsCaption ? `<div style="font-size:12px;font-weight:500;color:var(--ios-secondary);">Korrelation</div>` : ''}
+        ${!integrated || h >= 150 ? `<div class="${numCls}" style="font-size:${numberSize}px;font-weight:700;line-height:1;">+${phase.toFixed(2)}</div>` : ''}
+        <div style="height:12px;border-radius:99px;background:linear-gradient(90deg,rgba(255,59,48,0.45),rgba(255,204,0,0.45),rgba(52,199,89,0.45));position:relative;">
+          <div style="position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--ios-tertiary);"></div>
+          <div style="position:absolute;top:-3px;left:calc(${needlePct.toFixed(1)}% - 9px);width:18px;height:18px;border-radius:99px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 5px rgba(0,0,0,0.35);">
+            <div style="width:12px;height:12px;border-radius:99px;background:#34c759;"></div>
+          </div>
+        </div>
+        <div class="tabular" style="display:flex;justify-content:space-between;font-size:10px;color:var(--ios-tertiary);"><span>−1</span><span>0</span><span>+1</span></div>
+      </div>`;
+
+    if (scope === 'none') return corrCol;
+    const gonioSize = scope === 'side' ? Math.min(h - 16, 150) : Math.min(w - 24, h - 125);
+    const gonioSVG = `
+      <div style="display:flex;align-items:center;justify-content:center;padding:6px;">
+        <svg width="${Math.max(54,gonioSize)}" height="${Math.max(54,gonioSize)}" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.2"/>
+          <line x1="19" y1="81" x2="81" y2="19" stroke="currentColor" stroke-opacity="0.12" stroke-width="1"/>
+          <line x1="19" y1="19" x2="81" y2="81" stroke="currentColor" stroke-opacity="0.12" stroke-width="1"/>
+          <ellipse cx="50" cy="50" rx="${(42 * Math.sqrt((1 - phase)/2)).toFixed(1)}" ry="${(42 * Math.sqrt((1 + phase)/2)).toFixed(1)}" fill="none" stroke="#34c759" stroke-width="2.6"/>
+        </svg>
+      </div>`;
+    return `<div style="width:100%;height:100%;display:flex;flex-direction:${scope==='side'?'row':'column'};align-items:center;">${corrCol}${gonioSVG}</div>`;
+  }
+
+  return '';
+}
+
+function renderGlassLevelBarHTML(frac, peakFrac, thickness, horizontal, isRunning) {
+  const grad = horizontal
+    ? 'linear-gradient(90deg, #5cc23a 0%, #5cc23a 52%, #ff7a00 60%, #ff7a00 76%, #ff3b1f 84%, #ff3b1f 100%)'
+    : 'linear-gradient(0deg, #5cc23a 0%, #5cc23a 52%, #ff7a00 60%, #ff7a00 76%, #ff3b1f 84%, #ff3b1f 100%)';
+
+  if (horizontal) {
+    const pct = (frac * 100).toFixed(1);
+    const pk = (peakFrac * 100).toFixed(1);
+    return `
+      <div style="width:100%;height:${thickness}px;border-radius:999px;background:var(--ios-chip-bg);position:relative;overflow:hidden;">
+        ${isRunning ? `<div style="width:100%;height:100%;background:${grad};clip-path:inset(0 ${(100 - frac*100).toFixed(1)}% 0 0 round 999px);"></div>` : ''}
+        ${isRunning ? `<div style="position:absolute;top:15%;height:70%;width:3px;border-radius:99px;background:var(--ios-primary);opacity:0.78;left:calc(${pk}% - 1.5px);"></div>` : ''}
+      </div>`;
+  } else {
+    return `
+      <div style="width:${thickness}px;height:100%;border-radius:999px;background:var(--ios-chip-bg);position:relative;overflow:hidden;">
+        ${isRunning ? `<div style="width:100%;height:100%;background:${grad};clip-path:inset(${(100 - frac*100).toFixed(1)}% 0 0 0 round 999px);"></div>` : ''}
+        ${isRunning ? `<div style="position:absolute;left:15%;width:70%;height:3px;border-radius:99px;background:var(--ios-primary);opacity:0.78;bottom:calc(${(peakFrac*100).toFixed(1)}% - 1.5px);"></div>` : ''}
+      </div>`;
+  }
+}
+
+function renderPianoKeyboardHTML(accent) {
+  const whites = ['C','D','E','F','G','A','B'];
+  const blacks = [0, 1, 3, 4, 5];
+  return `
+    <div style="position:relative;height:56px;display:grid;grid-template-columns:repeat(7,1fr);gap:1px;user-select:none;">
+      ${whites.map((n, i) => {
+        const sel = n === 'A';
+        return `<div onclick="updateState('toneFreq',440)" style="background:${sel ? accent : '#ffffff'};border-radius:3px;border:0.5px solid rgba(0,0,0,0.25);position:relative;cursor:pointer;">
+          ${sel ? `<span style="position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:99px;background:#000;"></span>` : ''}
+        </div>`;
+      }).join('')}
+      ${blacks.map(idx => {
+        const leftPct = ((idx + 1) / 7) * 100 - 4.4;
+        return `<div style="position:absolute;top:0;left:${leftPct.toFixed(2)}%;width:8.8%;height:60%;background:#000000;border-radius:0 0 2px 2px;z-index:2;"></div>`;
+      }).join('')}
+    </div>`;
+}
+
+/* ============================================================================
+   8. CANVAS 2D SCIENTIFIC RENDERERS (60 FPS LIVE + COLLISION-FREE AXES)
+   ============================================================================ */
+function drawSpectrogramCanvas(ctx, w, h, t, integrated = true) {
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, w, h);
+  if (STATE.engineStatus === 'standby') return;
+
+  const cols = Math.max(24, Math.floor(w / 3));
+  const rows = Math.max(20, Math.floor(h / 3));
+  const cw = w / cols, ch = h / rows;
+
+  for (let x = 0; x < cols; x++) {
+    const timePhase = t * 1.8 - (cols - x) * 0.09;
+    for (let y = 0; y < rows; y++) {
+      const fNorm = 1 - y / rows; // 1 = 20kHz, 0 = 20Hz
+      const ridge1 = Math.exp(-Math.pow((fNorm - (0.36 + 0.04 * Math.sin(timePhase * 0.7))) / 0.09, 2)) * 0.78;
+      const ridge2 = Math.exp(-Math.pow((fNorm - (0.62 + 0.03 * Math.cos(timePhase * 1.1))) / 0.06, 2)) * 0.55;
+      const hum = Math.exp(-Math.pow((fNorm - 0.14) / 0.04, 2)) * 0.65;
+      const floor = 0.08 + 0.06 * Math.sin(x * 0.7 + y * 1.3 + timePhase);
+      const val = Math.max(0, Math.min(1, ridge1 + ridge2 + hum + floor));
+      const [r, g, b] = sampleColormap(STATE.colormap, val);
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(x * cw, y * ch, cw + 0.8, ch + 0.8);
+    }
+  }
+
+  // HighEndSpectrogramAdapterWithAxes: log ticks >= 16pt apart, clearing integrated top overlay
+  const topClearance = integrated ? 30 : 10;
+  const candidates = [[20,'20'],[50,'50'],[100,'100'],[200,'200'],[500,'500'],[1000,'1k'],[2000,'2k'],[5000,'5k'],[10000,'10k'],[20000,'20k']];
+  ctx.font = '600 10px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
+  ctx.shadowColor = 'rgba(0,0,0,0.8)';
+  ctx.shadowBlur = 3;
+  let lastY = null;
+  for (const [hz, lbl] of candidates) {
+    const frac = Math.log(hz / 20) / Math.log(20000 / 20);
+    const y = h * (1 - frac);
+    if (y <= topClearance || y >= h - 24) continue;
+    if (lastY !== null && Math.abs(lastY - y) < 16) continue;
+    ctx.fillText(lbl, 9, y + 3);
+    lastY = y;
+  }
+
+  // Bottom time axis labels (>28pt apart)
+  const steps = ['-4s','-3s','-2s','-1s','0s'];
+  let lastX = -999;
+  steps.forEach((lbl, idx) => {
+    const x = 36 + ((w - 48) * idx) / (steps.length - 1);
+    if (x - lastX >= 28 && x < w - 8) {
+      ctx.fillText(lbl, x - 8, h - 7);
+      lastX = x;
+    }
+  });
+  ctx.shadowBlur = 0;
+}
+
+function drawWaterfallCanvas(ctx, w, h, t, integrated = true) {
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, w, h);
+  const slices = 22;
+  const bins = 48;
+  const topBase = integrated ? 0.31 : 0.24;
+  for (let s = 0; s < slices; s++) {
+    const depth = s / (slices - 1); // 0 back, 1 front
+    const baseY = h * topBase + depth * (h * (0.92 - topBase));
+    const leftX = w * (0.14 - depth * 0.08);
+    const spanW = w * (0.72 + depth * 0.16);
+    ctx.beginPath();
+    for (let b = 0; b < bins; b++) {
+      const fx = b / (bins - 1);
+      const amp = (
+        Math.exp(-Math.pow((fx - 0.32) / 0.09, 2)) * (0.7 + 0.2 * Math.sin(t * 2 + s * 0.4)) +
+        Math.exp(-Math.pow((fx - 0.66) / 0.07, 2)) * (0.5 + 0.15 * Math.cos(t * 1.5 - s * 0.3)) +
+        0.08 * Math.sin(b * 0.8 + s)
+      );
+      const px = leftX + fx * spanW;
+      const py = baseY - Math.max(0, amp) * (h * 0.34);
+      if (b === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = sampleTurbo(0.22 + depth * 0.72);
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+  }
+}
+
+function drawLevelHistoryCanvas(ctx, w, h, t, darkBg, integrated = true) {
+  ctx.clearRect(0, 0, w, h);
+  const left = 34, right = 9, top = integrated ? 30 : 8, bottom = 20;
+  const cw = Math.max(1, w - left - right);
+  const ch = Math.max(1, h - top - bottom);
+  const fg = darkBg ? '255,255,255' : '0,0,0';
+
+  const minDB = 20, maxDB = 110;
+  const tickCount = Math.max(3, Math.min(7, Math.floor(ch / 26)));
+  const step = tickCount <= 3 ? 40 : (tickCount <= 5 ? 20 : 15);
+
+  ctx.font = '500 9px -apple-system, sans-serif';
+  ctx.textAlign = 'right';
+  for (let db = 20; db <= 110; db += step) {
+    const y = top + ch * (1 - (db - minDB) / (maxDB - minDB));
+    ctx.strokeStyle = `rgba(${fg},0.12)`;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + cw, y); ctx.stroke();
+    ctx.fillStyle = `rgba(${fg},0.55)`;
+    ctx.fillText(String(db), left - 5, y + 3);
+  }
+
+  // Time divisions (5)
+  const spacing = cw / 5;
+  const labelEvery = spacing >= 34 ? 1 : (spacing * 2 >= 34 ? 2 : 5);
+  ctx.textAlign = 'center';
+  for (let d = 0; d <= 5; d++) {
+    const x = left + (cw * d) / 5;
+    ctx.strokeStyle = `rgba(${fg},0.06)`;
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, top + ch); ctx.stroke();
+    if (d % labelEvery === 0) {
+      const sec = (-5 + d).toFixed(1) + 's';
+      ctx.fillStyle = `rgba(${fg},0.55)`;
+      ctx.textAlign = d === 0 ? 'left' : (d === 5 ? 'right' : 'center');
+      ctx.fillText(sec, x, top + ch + 13);
+    }
+  }
+
+  if (STATE.engineStatus !== 'standby') {
+    const pts = 80;
+    ctx.beginPath();
+    for (let i = 0; i <= pts; i++) {
+      const u = i / pts;
+      const x = left + u * cw;
+      const simDB = STATE.laf + 5.5 * Math.sin(u * 9 + t * 2.2) + 2.8 * Math.cos(u * 19 - t * 3.1);
+      const cl = Math.max(minDB, Math.min(maxDB, simDB));
+      const y = top + ch * (1 - (cl - minDB) / (maxDB - minDB));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    const seriesCol = getSeriesColor(darkBg);
+    ctx.strokeStyle = seriesCol;
+    ctx.lineWidth = 1.7;
+    ctx.stroke();
+
+    ctx.lineTo(left + cw, top + ch);
+    ctx.lineTo(left, top + ch);
+    ctx.closePath();
+    ctx.fillStyle = darkBg ? 'rgba(100, 150, 254, 0.14)' : 'rgba(55, 120, 228, 0.14)';
+    ctx.fill();
+  }
+
+  // L-frame axis
+  ctx.strokeStyle = `rgba(${fg},0.45)`;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(left, top); ctx.lineTo(left, top + ch); ctx.lineTo(left + cw, top + ch);
+  ctx.stroke();
+}
+
+function drawSpectrumCanvas(ctx, w, h, t, mode, darkBg, integrated = true) {
+  ctx.clearRect(0, 0, w, h);
+  const left = 34, right = 9, top = integrated ? 30 : 8, bottom = 22;
+  const cw = Math.max(1, w - left - right);
+  const ch = Math.max(1, h - top - bottom);
+  const fg = darkBg ? '255,255,255' : '0,0,0';
+  const minDB = 20, maxDB = 110;
+
+  const step = Math.floor(ch / 26) <= 3 ? 40 : 20;
+  ctx.font = '500 9px -apple-system, sans-serif';
+  ctx.textAlign = 'right';
+  for (let db = 20; db <= 110; db += step) {
+    const y = top + ch * (1 - (db - minDB) / (maxDB - minDB));
+    ctx.strokeStyle = `rgba(${fg},0.12)`;
+    ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + cw, y); ctx.stroke();
+    ctx.fillStyle = `rgba(${fg},0.55)`;
+    ctx.fillText(String(db), left - 5, y + 3);
+  }
+
+  if (STATE.engineStatus === 'standby') {
+    ctx.fillStyle = `rgba(${fg},0.5)`;
+    ctx.textAlign = 'center';
+    ctx.font = '500 12px -apple-system, sans-serif';
+    ctx.fillText('Warte auf Audio …', w / 2, h / 2);
+    return;
+  }
+
+  if (mode === 'linie') {
+    const N = 96;
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const u = i / N;
+      const x = left + u * cw;
+      const db = (STATE.laf - 8) + 18 * Math.exp(-Math.pow((u - 0.42)/0.18, 2)) + 4 * Math.sin(u * 26 + t * 2.5);
+      const norm = Math.max(0, Math.min(1, (db - minDB) / (maxDB - minDB)));
+      const y = top + ch * (1 - norm);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    const seriesCol = getSeriesColor(darkBg);
+    ctx.strokeStyle = seriesCol;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.lineTo(left + cw, top + ch);
+    ctx.lineTo(left, top + ch);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, top, 0, top + ch);
+    g.addColorStop(0, darkBg ? 'rgba(100,150,254,0.35)' : 'rgba(55,120,228,0.35)');
+    g.addColorStop(1, darkBg ? 'rgba(100,150,254,0.02)' : 'rgba(55,120,228,0.02)');
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(${fg},0.55)`;
+    ctx.textAlign = 'left'; ctx.fillText('20', left, h - 7);
+    ctx.textAlign = 'right'; ctx.fillText('20.0k', left + cw, h - 7);
+  } else {
+    const labels = mode === 'oktav' ? OCTAVE_LABELS : (mode === 'bark' ? Array.from({length:24},(_,i)=>String(i+1)) : THIRD_OCTAVE_LABELS);
+    const baseStride = mode === 'oktav' ? 1 : (mode === 'bark' ? 3 : 5);
+    const n = labels.length;
+    const barW = cw / n;
+    const gap = mode === 'oktav' ? 3 : 1;
+    const barGrad = ctx.createLinearGradient(0, top, 0, top + ch);
+    barGrad.addColorStop(0, getSeriesColor(darkBg));
+    barGrad.addColorStop(1, darkBg ? 'rgba(100,150,254,0.35)' : 'rgba(55,120,228,0.35)');
+
+    for (let i = 0; i < n; i++) {
+      const u = i / Math.max(1, n - 1);
+      const db = (STATE.laf - 10) + 20 * Math.exp(-Math.pow((u - 0.45) / 0.24, 2)) + 4.5 * Math.sin(i * 0.9 + t * 3.0);
+      const norm = Math.max(0.03, Math.min(1, (db - minDB) / (maxDB - minDB)));
+      const bh = norm * ch;
+      const bx = left + i * barW + gap / 2;
+      const bw = Math.max(1, barW - gap);
+      const by = top + ch - bh;
+      const rad = Math.min(bw / 2, 3);
+
+      ctx.fillStyle = barGrad;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, [rad, rad, 0, 0]);
+      ctx.fill();
+
+      if (mode !== 'bark') {
+        const leqDB = (STATE.leq - 8) + 19 * Math.exp(-Math.pow((u - 0.45) / 0.24, 2));
+        const leqY = top + ch * (1 - Math.max(0.03, Math.min(1, (leqDB - minDB) / (maxDB - minDB))));
+        ctx.strokeStyle = '#ff9500';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(bx, leqY); ctx.lineTo(bx + bw, leqY); ctx.stroke();
+      }
+    }
+
+    // AudioWidgets.swift:661 label thinning (>=28pt apart)
+    const needed = Math.ceil(28 / Math.max(barW, 0.1));
+    const stride = baseStride * Math.max(1, Math.ceil(needed / baseStride));
+    ctx.fillStyle = `rgba(${fg},0.55)`;
+    ctx.textAlign = 'center';
+    for (let i = 0; i < n; i += stride) {
+      ctx.fillText(labels[i], left + i * barW + barW / 2, h - 7);
+    }
+  }
+
+  // Baseline only (AudioWidgets.swift:640)
+  ctx.strokeStyle = `rgba(${fg},0.18)`;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(left, top + ch); ctx.lineTo(left + cw, top + ch); ctx.stroke();
+}
+
+function drawOscilloscopeCanvas(ctx, w, h, t, integrated = true) {
+  ctx.fillStyle = '#030a04';
+  ctx.fillRect(0, 0, w, h);
+
+  // Green distance grid
+  ctx.strokeStyle = 'rgba(80,255,110,0.14)';
+  ctx.lineWidth = 0.6;
+  for (let x = 0; x < w; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+  for (let y = 0; y < h; y += h / 4) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+  const cycles = Math.max(1.5, Math.min(10, STATE.toneFreq / 320));
+  const mid = h / 2;
+  ctx.beginPath();
+  for (let x = 0; x <= w; x++) {
+    const ph = (x / w) * cycles * Math.PI * 2 + (STATE.tonePlaying ? t * 6 : 0);
+    const y = mid - Math.sin(ph) * (h * 0.34);
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  const col = STATE.tonePlaying ? 'rgba(115,255,140,' : 'rgba(90,165,102,';
+  ctx.strokeStyle = col + '0.18)'; ctx.lineWidth = 7; ctx.stroke();
+  ctx.strokeStyle = col + '0.45)'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = col + '0.96)'; ctx.lineWidth = 1.4; ctx.stroke();
+
+  const wlMeters = 344 / Math.max(1, STATE.toneFreq);
+  const wlTxt = wlMeters >= 1 ? `λ = ${wlMeters.toFixed(2)} m` : (wlMeters * 100 >= 1 ? `λ = ${(wlMeters*100).toFixed(1)} cm` : `λ = ${(wlMeters*1000).toFixed(1)} mm`);
+  ctx.fillStyle = 'rgba(115,255,140,0.9)';
+  ctx.font = '600 9px ui-monospace, monospace';
+  ctx.fillText(wlTxt, 8, integrated ? h - 6 : 13);
+}
+
+/* ============================================================================
+   9. SYSTEM EXTENSIONS: LIVE ACTIVITY, WATCH COMPLICATIONS & WATCH WIDGETS
+   ============================================================================ */
+function renderAppIconsSection() {
+  const metrics = computeHomeGridMetrics(STATE.deviceWidth);
+  const allTypes = [
+    ['spectrogram','Spektrogramm','waveform.path.ecg','u8'],
+    ['levelHistory','Pegelverlauf','chart.xyaxis.line','u1'],
+    ['frequencyDisplay','Spektrum','chart.bar','u4'],
+    ['octaveBands','Terzen','chart.bar','u4'],
+    ['levelMeter','Pegel','speedometer','u1'],
+    ['singleValue','LAF','123.rectangle','u1'],
+    ['toneGenerator','Tongenerator','waveform','u7'],
+    ['audioEditor','Editor','slider.horizontal.3','u6'],
+    ['recordings','Aufnahmen','waveform.badge.mic','u2'],
+    ['settings','Einstellungen','gearshape.fill',null],
+    ['waterfall','Wasserfall','square.stack.3d.up','u8'],
+    ['phaseMeter','Phase','circle.lefthalf.filled','u3']
+  ];
+  const sz = metrics.iconSize;
+  const rad = Math.round(sz * 0.225);
+
+  return `
+    <section class="widget-section" id="sec-icons">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <h2 class="section-title">iOS Home Screen App-Icons (1×1 · displayStyle = .icon)</h2>
+        </div>
+        <span class="section-meta tabular">Zelle ${metrics.pitch.toFixed(1)}×${metrics.pitch.toFixed(1)} pt · Squircle ${sz}×${sz} pt (r=${rad} pt)</span>
+      </div>
+      <div class="wallpaper-stage ios-${STATE.iosTheme} ${STATE.wallpaper==='tile'?'flat-tile':''}">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;zoom:${STATE.zoom};">
+          ${allTypes.map(([id, label, sym, line]) => {
+            const bg = line ? (STATE.iosTheme==='dark' ? FERRITE_LINES[line].hexDark : FERRITE_LINES[line].hexLight) : '#8e8e93';
+            const glyphCol = line === 'u4' ? 'rgba(0,0,0,0.78)' : '#ffffff';
+            return `
+              <div style="width:${metrics.pitch.toFixed(1)}px;height:${metrics.pitch.toFixed(1)}px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;position:relative;" class="${STATE.editMode ? 'jiggling-icon' : ''}">
+                <div class="home-icon-squircle" style="width:${sz}px;height:${sz}px;border-radius:${rad}px;background:linear-gradient(180deg, rgba(255,255,255,0.28), transparent 52%), ${bg};">
+                  ${sfIcon(sym, Math.round(sz * 0.44), glyphCol)}
+                  ${id === 'recordings' && STATE.hasItems ? `<span class="home-icon-badge tabular">4</span>` : ''}
+                  ${STATE.editMode ? `<div class="home-remove-badge" style="top:-8px;left:-8px;">−</div>` : ''}
+                </div>
+                <span style="font-size:12px;font-weight:500;color:var(--ios-primary);max-width:${sz+20}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${label}</span>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </section>`;
+}
+
+function renderLiveActivitySection() {
+  const paused = STATE.engineStatus === 'paused';
+  const lvl = Math.round(STATE.laf);
+  const pk = Math.round(STATE.peak);
+  const wt = STATE.weighting;
+  return `
+    <section class="widget-section" id="sec-liveactivity">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <h2 class="section-title">iOS Live Activity &amp; Dynamic Island (SpektoWatch2WidgetLiveActivity)</h2>
+        </div>
+        <span class="section-meta">Alle 4 System-Darstellungen: Lock Screen · Expanded · Compact · Minimal</span>
+      </div>
+      <div class="watch-stage">
+        <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;zoom:${STATE.zoom};">
+
+          <!-- 1. Lock Screen Banner -->
+          <div class="cell-wrapper">
+            <div style="width:361px;padding:16px;border-radius:24px;background:rgba(0,0,0,0.68);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.12);box-shadow:0 12px 28px rgba(0,0,0,0.45);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="display:inline-flex;align-items:center;gap:6px;color:#34c759;font-size:15px;font-weight:600;">
+                  ${sfIcon('waveform', 15, '#34c759')} Messung
+                </span>
+                <span class="tabular" style="font-size:15px;color:rgba(255,255,255,0.6);">02:14</span>
+              </div>
+              <div style="display:flex;align-items:baseline;gap:8px;">
+                <span class="tabular" style="font-size:44px;font-weight:300;line-height:1;">${lvl}</span>
+                <span style="font-size:17px;font-weight:600;color:rgba(255,255,255,0.6);">dB(${wt})</span>
+                <div style="margin-left:auto;text-align:right;">
+                  <div style="font-size:11px;color:rgba(255,255,255,0.55);letter-spacing:0.04em;">SPITZENPEGEL</div>
+                  <div class="tabular" style="font-size:17px;font-weight:600;">${pk} dB</div>
+                </div>
+              </div>
+              ${paused ? `<div style="margin-top:6px;display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#ff9500;">${sfIcon('pause.fill',11,'#ff9500')} Pausiert</div>` : ''}
+            </div>
+            <div class="cell-caption"><span>Lock Screen / Banner</span><span class="cell-caption-dim">361 pt</span></div>
+          </div>
+
+          <!-- 2. Dynamic Island Expanded -->
+          <div class="cell-wrapper">
+            <div style="width:356px;padding:16px 18px;border-radius:38px;background:#000000;border:1.5px solid rgba(52,199,89,0.45);box-shadow:0 12px 28px rgba(0,0,0,0.6);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                <span class="tabular" style="display:inline-flex;align-items:center;gap:7px;font-size:17px;font-weight:600;">
+                  ${sfIcon('waveform', 16, '#34c759')} ${lvl} dB(${wt})
+                </span>
+                <span class="tabular" style="font-size:17px;font-weight:600;">02:14</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+                <span class="tabular" style="color:rgba(255,255,255,0.6);">Peak ${pk} dB</span>
+                ${paused
+                  ? `<span style="color:#ff9500;display:inline-flex;align-items:center;gap:4px;">${sfIcon('pause.fill',11,'#ff9500')} Pausiert</span>`
+                  : `<span style="color:#ff3b30;display:inline-flex;align-items:center;gap:5px;"><i style="width:8px;height:8px;border-radius:99px;background:#ff3b30;display:inline-block;"></i>Aufnahme</span>`}
+              </div>
+            </div>
+            <div class="cell-caption"><span>Dynamic Island · Expanded</span><span class="cell-caption-dim">356 pt</span></div>
+          </div>
+
+          <!-- 3. Dynamic Island Compact -->
+          <div class="cell-wrapper">
+            <div style="width:196px;height:37px;padding:0 12px;border-radius:999px;background:#000000;border:1px solid rgba(52,199,89,0.45);display:flex;align-items:center;justify-content:space-between;">
+              <span>${paused ? sfIcon('pause.fill',13,'#ff9500') : sfIcon('waveform',14,'#34c759')}</span>
+              <div style="width:78px;height:20px;border-radius:99px;background:#09090b;"></div>
+              <span class="tabular" style="font-size:13px;font-weight:600;">${lvl}</span>
+            </div>
+            <div class="cell-caption"><span>Dynamic Island · Compact</span><span class="cell-caption-dim">196×37 pt</span></div>
+          </div>
+
+          <!-- 4. Dynamic Island Minimal -->
+          <div class="cell-wrapper">
+            <div style="width:37px;height:37px;border-radius:999px;background:#000000;border:1px solid rgba(52,199,89,0.55);display:flex;align-items:center;justify-content:center;">
+              ${sfIcon('waveform', 15, '#34c759')}
+            </div>
+            <div class="cell-caption"><span>Minimal</span><span class="cell-caption-dim">37×37 pt</span></div>
+          </div>
+
+        </div>
+      </div>
+    </section>`;
+}
+
+function renderWatchComplicationsSection() {
+  const isLive = STATE.engineStatus !== 'standby';
+  const lvl = Math.round(STATE.laf);
+  const lvlTxt = isLive ? String(lvl) : '–';
+  const lblTxt = `dB${STATE.weighting}`;
+  const gaugeFrac = isLive ? Math.max(0, Math.min(1, STATE.laf / 120)) : 0;
+  const phosphor = '#73ed8c';
+  const rectGaugeCol = !isLive ? '#8e8e93' : (STATE.laf < 70 ? phosphor : (STATE.laf < 85 ? '#fcbc45' : '#ed614d'));
+
+  const arcLen = 113; // ~260 deg of r=25
+  const filledArc = (arcLen * gaugeFrac).toFixed(1);
+
+  return `
+    <section class="widget-section" id="sec-complications">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <h2 class="section-title">watchOS WidgetKit Complications (WatchComplicationViews.swift)</h2>
+        </div>
+        <span class="section-meta">Alle 4 unterstützten WidgetFamilies: Circular · Corner · Rectangular / Smart Stack · Inline</span>
+      </div>
+      <div class="watch-stage">
+        <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start;zoom:${STATE.zoom};">
+
+          <!-- accessoryCircular -->
+          <div class="cell-wrapper">
+            <div style="width:64px;height:64px;border-radius:99px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;position:relative;">
+              <svg width="60" height="60" viewBox="0 0 60 60">
+                <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(115,237,140,0.22)" stroke-width="5" stroke-dasharray="113 151" stroke-dashoffset="0" stroke-linecap="round" transform="rotate(130 30 30)"/>
+                <circle cx="30" cy="30" r="24" fill="none" stroke="${phosphor}" stroke-width="5" stroke-dasharray="${filledArc} 200" stroke-linecap="round" transform="rotate(130 30 30)"/>
+              </svg>
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                <span class="mono-num" style="font-size:15px;font-weight:700;line-height:1;">${lvlTxt}</span>
+                <span class="mono-num" style="font-size:8px;color:rgba(255,255,255,0.75);margin-top:3px;">${lblTxt}</span>
+              </div>
+            </div>
+            <div class="cell-caption"><span>accessoryCircular</span><span class="cell-caption-dim">50–64 pt</span></div>
+          </div>
+
+          <!-- accessoryCorner -->
+          <div class="cell-wrapper">
+            <div style="width:96px;height:96px;border-radius:22px;background:rgba(255,255,255,0.06);padding:10px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div class="mono-num" style="font-size:9px;letter-spacing:1px;color:rgba(255,255,255,0.65);">L${STATE.weighting}F · slow</div>
+              <div class="mono-num" style="font-size:20px;font-weight:600;color:${phosphor};line-height:1;">${lvlTxt}</div>
+              <div>
+                <div style="height:4px;border-radius:99px;background:rgba(255,255,255,0.16);overflow:hidden;">
+                  <div style="width:${(gaugeFrac*100).toFixed(0)}%;height:100%;background:${phosphor};"></div>
+                </div>
+                <div class="mono-num" style="font-size:9px;color:rgba(255,255,255,0.65);margin-top:2px;">${lblTxt}</div>
+              </div>
+            </div>
+            <div class="cell-caption"><span>accessoryCorner</span><span class="cell-caption-dim">Corner Slot</span></div>
+          </div>
+
+          <!-- accessoryRectangular / Smart Stack -->
+          <div class="cell-wrapper">
+            <div style="width:178px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,0.08);display:flex;flex-direction:column;gap:3px;">
+              <div class="mono-num" style="font-size:9px;letter-spacing:1.6px;color:rgba(255,255,255,0.62);">L${STATE.weighting}F · LIVE</div>
+              <div style="display:flex;align-items:baseline;gap:5px;">
+                <span class="mono-num" style="font-size:30px;font-weight:600;color:${phosphor};line-height:1.05;">${lvlTxt}</span>
+                <span class="mono-num" style="font-size:11px;color:rgba(255,255,255,0.62);">${lblTxt}</span>
+              </div>
+              <div style="height:5px;border-radius:99px;background:rgba(255,255,255,0.16);overflow:hidden;margin-top:2px;">
+                <div style="width:${(gaugeFrac*100).toFixed(0)}%;height:100%;background:${rectGaugeCol};"></div>
+              </div>
+            </div>
+            <div class="cell-caption"><span>accessoryRectangular</span><span class="cell-caption-dim">178×76 pt</span></div>
+          </div>
+
+          <!-- accessoryInline -->
+          <div class="cell-wrapper">
+            <div style="height:32px;padding:0 12px;border-radius:99px;background:rgba(255,255,255,0.08);display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;">
+              ${sfIcon('waveform', 13, '#ffffff')}
+              <span class="tabular">SPEKTO &nbsp;${isLive ? lvl : '—'} ${lblTxt}</span>
+            </div>
+            <div class="cell-caption"><span>accessoryInline</span><span class="cell-caption-dim">Top Slot</span></div>
+          </div>
+
+        </div>
+      </div>
+    </section>`;
+}
+
+function renderWatchWidgetsSection() {
+  const isLive = STATE.engineStatus !== 'standby';
+  const phosphor = '#73ed8c';
+  const frac = isLive ? Math.max(0.04, Math.min(1, (STATE.laf - 30) / 80)) : 0;
+  const valColor = STATE.laf > 85 ? '#ff3b30' : (STATE.laf > 70 ? '#ff9500' : (STATE.laf > 55 ? '#ffcc00' : '#34c759'));
+
+  const cidWatchSpec1 = `cv_wspec_${++uidCounter}`;
+  const cidWatchSpec3 = `cv_wspec_${++uidCounter}`;
+  registerCanvas(cidWatchSpec1, (ctx, cw, ch, t) => drawWatchSpectrogram(ctx, cw, ch, t));
+  registerCanvas(cidWatchSpec3, (ctx, cw, ch, t) => drawWatchSpectrogram(ctx, cw, ch, t));
+
+  const watchMetrics = [
+    ['LAeq', STATE.leq, 'dB(A)'],
+    ['LCeq', STATE.leq + 3.1, 'dB(C)'],
+    ['LZeq', STATE.leq + 4.8, 'dB(Z)'],
+    ['LAF Max', STATE.lafMax, 'dB(A)'],
+    ['LAF Min', STATE.lafMin, 'dB(A)']
+  ];
+
+  return `
+    <section class="widget-section" id="sec-watchwidgets">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <h2 class="section-title">watchOS App-Widgets (WatchDashboardView 3-Spalten &amp; WatchCustomMeterView)</h2>
+        </div>
+        <span class="section-meta">Apple Watch Series 10 (42mm 187 pt · 46mm 208 pt) — Alle 5 WatchWidgetTypes in allen Slot-Größen</span>
+      </div>
+      <div class="watch-stage">
+        <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start;zoom:${STATE.zoom};">
+
+          <!-- Complete 46mm Watch Custom Meter Face -->
+          <div class="cell-wrapper">
+            <div class="watch-bezel">
+              <div class="watch-screen" style="width:198px;padding:8px;display:flex;flex-direction:column;gap:5px;">
+                <div style="text-align:right;font-size:10px;color:rgba(255,255,255,0.7);">⊞ Layout bearbeiten</div>
+                <!-- WatchPegelmeterWidget Hero (78pt) -->
+                <div class="watch-card-surface" style="height:78px;padding:3px 6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;">
+                  <div class="tabular" style="font-size:30px;font-weight:200;color:${isLive?phosphor:'rgba(255,255,255,0.4)'};line-height:1;">${isLive ? STATE.laf.toFixed(1) : '—'}</div>
+                  <div class="mono-num" style="font-size:8px;letter-spacing:1.2px;color:rgba(255,255,255,0.55);">dB(${STATE.weighting})</div>
+                  <div style="width:100%;height:4px;border-radius:99px;background:rgba(255,255,255,0.1);overflow:hidden;">
+                    <div style="width:${(frac*100).toFixed(0)}%;height:100%;background:linear-gradient(90deg,#73ed8c,#fcd645,#ed614d);"></div>
+                  </div>
+                  <div class="mono-num" style="width:100%;display:flex;justify-content:space-between;font-size:8px;color:rgba(255,255,255,0.65);">
+                    <span>MIN <b>${isLive?Math.round(STATE.lafMin):'—'}</b></span>
+                    <span>MAX <b>${isLive?Math.round(STATE.lafMax):'—'}</b></span>
+                  </div>
+                </div>
+                <!-- 3-col singleValue + loudness tiles (48pt) -->
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;">
+                  ${watchMetrics.slice(0,2).map(([m, v, u]) => `
+                    <div class="watch-card-surface mono-num" style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;">
+                      <span style="font-size:9px;color:rgba(255,255,255,0.55);">${m}</span>
+                      <span style="font-size:12px;font-weight:700;color:${isLive?valColor:'#888'};">${isLive?v.toFixed(1):'--'}</span>
+                      <span style="font-size:8px;color:rgba(255,255,255,0.5);">${u}</span>
+                    </div>`).join('')}
+                  <div class="watch-card-surface mono-num" style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;">
+                    <span style="font-size:15px;font-weight:700;color:#3b82f6;">${isLive?Math.round(STATE.phon):'--'}</span>
+                    <span style="font-size:9px;color:rgba(255,255,255,0.65);">${isLive?STATE.sone.toFixed(1):''} sone</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="cell-caption"><span>WatchCustomMeterView (46mm)</span><span class="cell-caption-dim">Hero 78pt + 3×48pt</span></div>
+          </div>
+
+          <!-- Individual Watch Dashboard Tiles in Every Slot Size -->
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;">
+              <!-- WatchLevelMeterWidget Horizontal (2-col x 28pt) -->
+              <div class="cell-wrapper">
+                <div class="watch-card-surface" style="width:126px;height:28px;padding:0 5px;display:flex;align-items:center;gap:4px;">
+                  <div style="flex:1;height:14px;border-radius:3px;background:rgba(255,255,255,0.14);overflow:hidden;">
+                    <div style="width:${(frac*100).toFixed(0)}%;height:100%;background:linear-gradient(90deg,#34c759,#ffcc00,#ff9500,#ff3b30);"></div>
+                  </div>
+                  <span class="mono-num" style="font-size:10px;font-weight:700;color:${valColor};">${Math.round(STATE.laf)} dB(${STATE.weighting})</span>
+                </div>
+                <div class="cell-caption"><span>Pegel Horiz. (2×1)</span><span class="cell-caption-dim">126×28 pt</span></div>
+              </div>
+
+              <!-- WatchLevelMeterWidget Vertical (1-col x 72pt) -->
+              <div class="cell-wrapper">
+                <div class="watch-card-surface" style="width:62px;height:72px;padding:4px;display:flex;align-items:center;gap:4px;">
+                  <div style="width:30px;height:100%;border-radius:3px;background:rgba(255,255,255,0.14);display:flex;align-items:flex-end;overflow:hidden;">
+                    <div style="width:100%;height:${(frac*100).toFixed(0)}%;background:linear-gradient(0deg,#34c759,#ffcc00,#ff9500,#ff3b30);"></div>
+                  </div>
+                  <span class="mono-num" style="font-size:11px;font-weight:700;color:${valColor};">${Math.round(STATE.laf)}</span>
+                </div>
+                <div class="cell-caption"><span>Pegel Vert. (1×1)</span><span class="cell-caption-dim">62×72 pt</span></div>
+              </div>
+
+              <!-- WatchSpectrogramWidget (1-col x 52pt) -->
+              <div class="cell-wrapper">
+                <div class="watch-card-surface" style="width:62px;height:52px;overflow:hidden;">
+                  <canvas id="${cidWatchSpec1}" data-w="62" data-h="52" style="width:100%;height:100%;display:block;"></canvas>
+                </div>
+                <div class="cell-caption"><span>Spektro (1×1)</span><span class="cell-caption-dim">62×52 pt</span></div>
+              </div>
+
+              <!-- WatchSpectrogramWidget (3-col Full) -->
+              <div class="cell-wrapper">
+                <div class="watch-card-surface" style="width:190px;height:52px;overflow:hidden;">
+                  <canvas id="${cidWatchSpec3}" data-w="190" data-h="52" style="width:100%;height:100%;display:block;"></canvas>
+                </div>
+                <div class="cell-caption"><span>Spektro (3×1)</span><span class="cell-caption-dim">190×52 pt</span></div>
+              </div>
+
+              <!-- WatchLoudnessWidget (1-col x 52pt) -->
+              <div class="cell-wrapper">
+                <div class="watch-card-surface mono-num" style="width:62px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                  <span style="font-size:20px;font-weight:700;color:#3b82f6;line-height:1;">${isLive?Math.round(STATE.phon):'--'}</span>
+                  <span style="font-size:9px;color:rgba(255,255,255,0.65);">${isLive?STATE.sone.toFixed(1):''}</span>
+                </div>
+                <div class="cell-caption"><span>Lautheit (1×1)</span><span class="cell-caption-dim">62×52 pt</span></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>`;
+}
+
+function drawWatchSpectrogram(ctx, w, h, t) {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, w, h);
+  const cols = 40, bins = 24;
+  const cw = w / cols, rh = h / bins;
+  for (let i = 0; i < cols; i++) {
+    for (let b = 0; b < bins; b++) {
+      const f = b / bins;
+      const v = Math.max(0, Math.min(1, Math.exp(-Math.pow((f - (0.38 + 0.08*Math.sin(t*2 + i*0.2)))/0.14, 2)) * 0.85 + 0.08*Math.sin(i+b)));
+      if (v > 0.05) {
+        let r=0, g=0, bl=0;
+        if (v < 0.2) { bl = v * 2.5 * 255; }
+        else if (v < 0.5) { g = ((v - 0.2)/0.3)*255; bl = 255; }
+        else { const k = (v - 0.5)/0.5; r = k*255; g = (1 - 0.5*k)*255; bl = (1 - k)*255; }
+        ctx.fillStyle = `rgb(${Math.round(r)},${Math.round(g)},${Math.round(bl)})`;
+        ctx.fillRect(i * cw, h - (b + 1) * rh, cw + 0.6, rh + 0.6);
+      }
+    }
+  }
+}
+
+function renderBandstopSection() {
+  return `
+    <section class="widget-section" id="sec-bandstop">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <h2 class="section-title">Bandsperre-Widgets (BandstopDashboardWidget.swift)</h2>
+        </div>
+        <span class="section-meta">Alle 3 Größen: BandstopDashboardWidget · BandstopMiniWidget · BandstopStatusIndicator</span>
+      </div>
+      <div class="wallpaper-stage ios-${STATE.iosTheme} ${STATE.wallpaper==='tile'?'flat-tile':''}">
+        <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;zoom:${STATE.zoom};">
+          <!-- Full -->
+          <div class="cell-wrapper">
+            <div style="width:320px;padding:16px;border-radius:12px;background:${STATE.iosTheme==='dark'?'#1c1c1e':'#f2f2f7'};display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span style="color:#ff9500;">${sfIcon('waveform',20,'#ff9500')}</span>
+                <div>
+                  <div style="font-size:16px;font-weight:600;">Bandsperre</div>
+                  <div style="font-size:12px;color:var(--ios-secondary);">2/3 Filter aktiv</div>
+                </div>
+                <span style="margin-left:auto;color:#007aff;">${sfIcon('gearshape.fill',18,'#007aff')}</span>
+              </div>
+              ${[
+                ['Netzbrummen 50 Hz', '48 – 52 Hz', '#ff3b30', true],
+                ['Lüfterton 180 Hz', '172 – 188 Hz', '#ff9500', true],
+                ['Pilotton 1 kHz', '980 – 1020 Hz', '#007aff', false]
+              ].map(([n, rng, col, on]) => `
+                <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;background:${STATE.iosTheme==='dark'?'#2c2c2e':'#ffffff'};opacity:${on?1:0.65};">
+                  <span style="width:8px;height:8px;border-radius:99px;background:${col};"></span>
+                  <div style="flex:1;">
+                    <div style="font-size:14px;font-weight:500;">${n}</div>
+                    <div class="tabular" style="font-size:11px;color:var(--ios-secondary);">${rng}</div>
+                  </div>
+                  <div style="width:42px;height:25px;border-radius:99px;background:${on?col:'rgba(120,120,128,0.32)'};position:relative;">
+                    <div style="width:21px;height:21px;border-radius:99px;background:#fff;position:absolute;top:2px;${on?'right:2px':'left:2px'};"></div>
+                  </div>
+                </div>`).join('')}
+            </div>
+            <div class="cell-caption"><span>BandstopDashboardWidget</span><span class="cell-caption-dim">320 pt</span></div>
+          </div>
+
+          <!-- Mini -->
+          <div class="cell-wrapper">
+            <div style="width:220px;padding:12px;border-radius:10px;background:${STATE.iosTheme==='dark'?'#1c1c1e':'#f2f2f7'};display:flex;align-items:center;gap:8px;">
+              ${sfIcon('waveform',16,'#ff9500')}
+              <div style="flex:1;">
+                <div style="font-size:12px;font-weight:600;">Bandsperre</div>
+                <div style="font-size:11px;color:var(--ios-secondary);">2 aktiv</div>
+              </div>
+              <div style="width:36px;height:21px;border-radius:99px;background:#ff9500;position:relative;">
+                <div style="width:17px;height:17px;border-radius:99px;background:#fff;position:absolute;top:2px;right:2px;"></div>
+              </div>
+            </div>
+            <div class="cell-caption"><span>BandstopMiniWidget</span><span class="cell-caption-dim">220 pt</span></div>
+          </div>
+
+          <!-- Status Indicator -->
+          <div class="cell-wrapper">
+            <div style="width:56px;height:56px;border-radius:12px;background:${STATE.iosTheme==='dark'?'#1c1c1e':'#f2f2f7'};display:flex;align-items:center;justify-content:center;position:relative;">
+              ${sfIcon('waveform',22,'#ff9500')}
+              <span style="position:absolute;top:6px;right:6px;width:16px;height:16px;border-radius:99px;background:#ff9500;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;">2</span>
+            </div>
+            <div class="cell-caption"><span>StatusIndicator</span><span class="cell-caption-dim">Icon + Badge</span></div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+}
+
+/* ============================================================================
+   10. INTERACTIVE SANDBOX MODE (LIVE DRAG-RESIZE ON 4-COL iPHONE HOME SCREEN)
+   ============================================================================ */
+let SANDBOX_ITEMS = [
+  { uid: 1, specId: 'singleValue', cols: 1, rows: 1, extra: { metric: 'LAF' } },
+  { uid: 2, specId: 'singleValue', cols: 1, rows: 1, extra: { metric: 'LCpeak' } },
+  { uid: 3, specId: 'levelMeterH', cols: 2, rows: 1, extra: {} },
+  { uid: 4, specId: 'spectrogram', cols: 4, rows: 2, extra: {} },
+  { uid: 5, specId: 'levelHistory', cols: 2, rows: 2, extra: {} },
+  { uid: 6, specId: 'frequencyDisplay', cols: 2, rows: 2, extra: {} },
+  { uid: 7, specId: 'toneGenerator', cols: 4, rows: 3, extra: {} },
+  { uid: 8, specId: 'recordings', cols: 2, rows: 2, extra: {} },
+  { uid: 9, specId: 'settings', cols: 2, rows: 2, extra: {} }
+];
+
+// Exact HomeGridPacker.pack (HomeScreenLayout.swift:202-248)
+function packHomeGrid(items, columnCount) {
+  const occupied = [];
+  const placements = [];
+  const isFree = (col, row, w, h) => {
+    for (let r = row; r < row + h; r++) {
+      if (!occupied[r]) continue;
+      for (let c = col; c < col + w; c++) if (occupied[r][c]) return false;
+    }
+    return true;
+  };
+  for (const item of items) {
+    const w = Math.min(columnCount, Math.max(1, item.cols));
+    const h = Math.max(1, item.rows);
+    let row = 0, placed = false;
+    while (!placed) {
+      for (let col = 0; col <= columnCount - w; col++) {
+        if (isFree(col, row, w, h)) {
+          while (occupied.length < row + h) occupied.push(Array(columnCount).fill(false));
+          for (let r = row; r < row + h; r++) for (let c = col; c < col + w; c++) occupied[r][c] = true;
+          placements.push({ item, col, row, cols: w, rows: h });
+          placed = true;
+          break;
+        }
+      }
+      row++;
+    }
+  }
+  return { placements, totalRows: occupied.length };
+}
+
+function renderSandboxView() {
+  const metrics = computeHomeGridMetrics(STATE.deviceWidth);
+  const packed = packHomeGrid(SANDBOX_ITEMS, metrics.gridColumns);
+  const stageH = Math.max(680, packed.totalRows * metrics.pitch + 90);
+
+  return `
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;">
+      <div>
+        <div style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <span style="font-size:13px;font-weight:600;color:var(--muted-foreground);">Widget hinzufügen:</span>
+          ${HOME_WIDGET_SPECS.slice(0, 11).map(s => `
+            <button class="ctrl-btn" style="padding:3px 8px;" onclick="addSandboxWidget('${s.id}')">+ ${s.shortName}</button>
+          `).join('')}
+        </div>
+
+        <div class="iphone-sandbox-frame" style="zoom:${STATE.zoom};">
+          <div class="iphone-sandbox-screen wallpaper-stage ios-${STATE.iosTheme} ${STATE.wallpaper==='tile'?'flat-tile':''}" style="width:${STATE.deviceWidth}px;min-height:${stageH}px;padding:0;">
+            <!-- Statusbar -->
+            <div style="height:44px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;">
+              <span>9:41</span>
+              <span style="font-size:11px;opacity:0.75;">Ecke ziehen oder Pfeile nutzen zum Skalieren</span>
+            </div>
+
+            <div style="position:relative;width:${STATE.deviceWidth}px;height:${packed.totalRows * metrics.pitch + 24}px;">
+              ${packed.placements.map(p => {
+                const spec = HOME_WIDGET_SPECS.find(s => s.id === p.item.specId) || HOME_WIDGET_SPECS[0];
+                const fr = metrics.frame(p.col, p.row, p.cols, p.rows, false);
+                const rendered = renderHomeCard(spec, p.cols, p.rows, p.item.extra);
+                return `
+                  <div style="position:absolute;left:${fr.x.toFixed(1)}px;top:${fr.y.toFixed(1)}px;width:${fr.width.toFixed(1)}px;height:${fr.height.toFixed(1)}px;">
+                    ${rendered.html}
+                    <!-- Always-on interactive resize badge + pointer drag grip in Sandbox -->
+                    <div style="position:absolute;bottom:6px;right:6px;display:flex;gap:3px;z-index:15;background:rgba(0,0,0,0.68);backdrop-filter:blur(8px);padding:2px 6px;border-radius:99px;color:#fff;font-size:11px;font-weight:700;align-items:center;">
+                      <span style="cursor:pointer;padding:0 3px;" onclick="stepSandboxSpan(${p.item.uid},-1,0)" title="Schmaler">◀</span>
+                      <span class="tabular">${p.cols}×${p.rows}</span>
+                      <span style="cursor:pointer;padding:0 3px;" onclick="stepSandboxSpan(${p.item.uid},1,0)" title="Breiter">▶</span>
+                      <span style="cursor:pointer;padding:0 3px;" onclick="stepSandboxSpan(${p.item.uid},0,-1)" title="Niedriger">▲</span>
+                      <span style="cursor:pointer;padding:0 3px;" onclick="stepSandboxSpan(${p.item.uid},0,1)" title="Höher">▼</span>
+                      <span style="cursor:nwse-resize;padding:0 4px;color:#73ed8c;" onpointerdown="startSandboxDrag(event,${p.item.uid},${fr.width.toFixed(1)},${fr.height.toFixed(1)})" title="Ziehen zum Skalieren">⤡</span>
+                      <span style="cursor:pointer;padding:0 3px;color:#ff6b6b;" onclick="removeSandboxWidget(${p.item.uid})" title="Entfernen">✕</span>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function stepSandboxSpan(uid, dc, dr) {
+  const it = SANDBOX_ITEMS.find(x => x.uid === uid);
+  if (!it) return;
+  const spec = HOME_WIDGET_SPECS.find(s => s.id === it.specId);
+  const maxC = STATE.deviceWidth >= 600 ? 6 : 4;
+  const minC = STATE.unlockAllSpans ? 1 : spec.minSpan[0];
+  const minR = STATE.unlockAllSpans ? 1 : spec.minSpan[1];
+  const maxCols = STATE.unlockAllSpans ? maxC : spec.maxSpan[0];
+  const maxRows = STATE.unlockAllSpans ? 7 : spec.maxSpan[1];
+  it.cols = Math.max(minC, Math.min(maxCols, it.cols + dc));
+  it.rows = Math.max(minR, Math.min(maxRows, it.rows + dr));
+  renderAll();
+}
+
+function addSandboxWidget(specId) {
+  const spec = HOME_WIDGET_SPECS.find(s => s.id === specId);
+  if (!spec) return;
+  SANDBOX_ITEMS.push({ uid: Date.now() + Math.random(), specId, cols: spec.minSpan[0], rows: spec.minSpan[1], extra: {} });
+  renderAll();
+}
+
+function removeSandboxWidget(uid) {
+  SANDBOX_ITEMS = SANDBOX_ITEMS.filter(x => x.uid !== uid);
+  renderAll();
+}
+
+function startSandboxDrag(ev, uid, startW, startH) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  const it = SANDBOX_ITEMS.find(x => x.uid === uid);
+  if (!it) return;
+  const spec = HOME_WIDGET_SPECS.find(s => s.id === it.specId);
+  const metrics = computeHomeGridMetrics(STATE.deviceWidth);
+  const maxC = STATE.deviceWidth >= 600 ? 6 : 4;
+  const minC = STATE.unlockAllSpans ? 1 : spec.minSpan[0];
+  const minR = STATE.unlockAllSpans ? 1 : spec.minSpan[1];
+  const maxCols = STATE.unlockAllSpans ? maxC : spec.maxSpan[0];
+  const maxRows = STATE.unlockAllSpans ? 7 : spec.maxSpan[1];
+  const sx = ev.clientX, sy = ev.clientY;
+
+  const onMove = (me) => {
+    const dx = (me.clientX - sx) / STATE.zoom;
+    const dy = (me.clientY - sy) / STATE.zoom;
+    const rawW = startW + dx;
+    const rawH = startH + dy;
+    const nextC = Math.max(minC, Math.min(maxCols, Math.round((rawW - metrics.iconSize) / metrics.pitch) + 1));
+    const nextR = Math.max(minR, Math.min(maxRows, Math.round((rawH - metrics.iconSize) / metrics.pitch) + 1));
+    if (nextC !== it.cols || nextR !== it.rows) {
+      it.cols = nextC;
+      it.rows = nextR;
+      renderAll();
+    }
+  };
+  const onUp = () => {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+  };
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+}
+
+/* ============================================================================
+   11. FULL CATALOG RENDERER & INTERSECTION-OBSERVER ANIMATION LOOP
+   ============================================================================ */
+function getSpansForSpec(spec) {
+  const isClassic = STATE.chrome === 'dashboard';
+  if (isClassic) {
+    const [minC, minR] = STATE.unlockAllSpans ? [1, 1] : spec.classicMin;
+    const [maxC, maxR] = STATE.unlockAllSpans ? [3, 4] : spec.classicMax;
+    const spans = [];
+    for (let c = minC; c <= maxC; c++) for (let r = minR; r <= maxR; r++) spans.push([c, r]);
+    return spans;
+  }
+  const maxGridCols = STATE.deviceWidth >= 600 ? 6 : 4;
+  const [minC, minR] = STATE.unlockAllSpans ? [1, 1] : spec.minSpan;
+  const [maxC, maxR] = STATE.unlockAllSpans ? [maxGridCols, 7] : [Math.min(maxGridCols, spec.maxSpan[0]), spec.maxSpan[1]];
+  const spans = [];
+  for (let c = minC; c <= maxC; c++) {
+    for (let r = minR; r <= maxR; r++) {
+      spans.push([c, r]);
+    }
+  }
+  return spans;
+}
+
+function renderCatalogView() {
+  let html = '';
+  let count = 0;
+
+  for (const spec of HOME_WIDGET_SPECS) {
+    if (STATE.activeFilter !== 'all' && STATE.activeFilter !== spec.id) continue;
+
+    const spans = getSpansForSpec(spec);
+    let innerHTML = '';
+
+    // SingleValue shows all 7 metric variants at 1x1 + any unlocked spans
+    if (spec.id === 'singleValue' && spans.length === 1 && spans[0][0] === 1 && spans[0][1] === 1) {
+      const cells = spec.variants.map(v => {
+        count++;
+        const card = renderHomeCard(spec, 1, 1, v.settings);
+        return `
+          <div class="cell-wrapper">
+            ${card.html}
+            <div class="cell-caption tabular">
+              <span>1×1 · ${v.label}</span>
+              <span class="cell-caption-dim">${Math.round(card.width)}×${Math.round(card.height)}</span>
+            </div>
+          </div>`;
+      }).join('');
+      innerHTML = `<div class="size-flow">${cells}</div>`;
+    } else {
+      // Group cleanly by column count (2×r, 3×r, 4×r) so all heights compare directly
+      const byCol = new Map();
+      for (const [c, r] of spans) {
+        if (!byCol.has(c)) byCol.set(c, []);
+        byCol.get(c).push([c, r]);
+      }
+      for (const [col, list] of byCol.entries()) {
+        innerHTML += `<div class="span-group-label">${col} ${col === 1 ? 'Spalte' : 'Spalten'} (${list.map(([c,r])=>`${c}×${r}`).join(', ')})</div>`;
+        innerHTML += `<div class="size-flow">` + list.map(([c, r]) => {
+          count++;
+          const card = renderHomeCard(spec, c, r);
+          const fam = STATE.chrome === 'homeWidget' ? spanFamilyName(c, r) : null;
+          return `
+            <div class="cell-wrapper">
+              ${card.html}
+              <div class="cell-caption tabular">
+                <span>${c}×${r}${fam ? ` · ${fam}` : ''}</span>
+                <span class="cell-caption-dim">${Math.round(card.width)}×${Math.round(card.height)} pt (K: ${Math.round(card.kernelW)}×${Math.round(card.kernelH)})</span>
+              </div>
+            </div>`;
+        }).join('') + `</div>`;
+      }
+    }
+
+    const lineDot = spec.line ? (FERRITE_LINES[spec.line].hexDark) : '#8e8e93';
+    html += `
+      <section class="widget-section" id="sec-${spec.id}">
+        <div class="section-head">
+          <div class="section-title-wrap">
+            <span class="nav-dot" style="background:${lineDot};width:10px;height:10px;"></span>
+            <h2 class="section-title">${spec.rawValue}</h2>
+          </div>
+          <span class="section-meta">${spec.note}</span>
+        </div>
+        <div class="wallpaper-stage ios-${STATE.iosTheme} ${STATE.wallpaper==='tile'?'flat-tile':''}">
+          <div style="zoom:${STATE.zoom};">
+            ${innerHTML}
+          </div>
+        </div>
+      </section>`;
+  }
+
+  if (STATE.activeFilter === 'all' || STATE.activeFilter === 'icons') {
+    count += 12;
+    html += renderAppIconsSection();
+  }
+  if (STATE.activeFilter === 'all' || STATE.activeFilter === 'liveactivity') {
+    count += 4;
+    html += renderLiveActivitySection();
+  }
+  if (STATE.activeFilter === 'all' || STATE.activeFilter === 'complications') {
+    count += 4;
+    html += renderWatchComplicationsSection();
+  }
+  if (STATE.activeFilter === 'all' || STATE.activeFilter === 'watchwidgets') {
+    count += 9;
+    html += renderWatchWidgetsSection();
+  }
+  if (STATE.activeFilter === 'all' || STATE.activeFilter === 'bandstop') {
+    count += 3;
+    html += renderBandstopSection();
+  }
+
+  document.getElementById('totalCountBadge').textContent = `${count} Größen-Ansichten`;
+  return html;
+}
+
+function buildFilterStrip() {
+  const items = [
+    { id: 'all', label: 'Alle Widgets & Größen', color: null },
+    ...HOME_WIDGET_SPECS.map(s => ({ id: s.id, label: s.rawValue.replace(' (Gallery / Deaktiviert)',''), color: s.line ? FERRITE_LINES[s.line].hexDark : '#8e8e93' })),
+    { id: 'icons', label: 'App-Icons (12)', color: '#ffffff' },
+    { id: 'liveactivity', label: 'Live Activity & Island (4)', color: '#34c759' },
+    { id: 'complications', label: 'Watch Complications (4)', color: '#73ed8c' },
+    { id: 'watchwidgets', label: 'Watch App-Widgets (9)', color: '#3b82f6' },
+    { id: 'bandstop', label: 'Bandsperre (3)', color: '#ff9500' }
+  ];
+  document.getElementById('filterStrip').innerHTML = items.map(it => `
+    <button class="nav-pill ${STATE.activeFilter === it.id ? 'active' : ''}" onclick="setFilter('${it.id}')">
+      ${it.color ? `<span class="nav-dot" style="background:${it.color};"></span>` : ''}
+      <span>${it.label}</span>
+    </button>`).join('');
+}
+
+function buildLineSwatches() {
+  document.getElementById('lineSwatches').innerHTML = Object.entries(FERRITE_LINES).map(([key, info]) => {
+    const col = key === 'ink' ? (STATE.iosTheme === 'dark' ? '#ffffff' : '#000000') : info.hexDark;
+    const fg = key === 'ink' ? (STATE.iosTheme === 'dark' ? '#000' : '#fff') : (info.on || '#000');
+    return `<button class="line-swatch ${STATE.ferriteLine===key?'active':''}" style="background:${col};color:${fg};" onclick="updateState('ferriteLine','${key}')" title="${info.label}">${info.label}</button>`;
+  }).join('');
+}
+
+function updateSwiftExportBox() {
+  const lines = [
+    `// FerriteTokens.swift / WidgetCardView.swift`,
+    `headerPlacement = .${STATE.headerStyle} // integrated into diagram (0pt chrome overhead)`,
+    `FerriteRadius.homeWidget = ${TOKENS.homeWidgetRadius} // default: 24`,
+    `homeContentInset (1 row -> 2+ rows) = ${TOKENS.homeInsetCompact} -> ${TOKENS.homeInsetTall}`,
+    `WidgetCardView.showsMeta = width >= ${TOKENS.headerMetaMinWidth} // compact unit below threshold`,
+    `heroFontScale = ${TOKENS.heroScale.toFixed(2)} // default: 1.00`,
+    `ferrite.line = .${STATE.ferriteLine} // active theme: .${STATE.iosTheme}, darkCanvas: ${STATE.darkCanvas}, colormap: .${STATE.colormap}`
+  ];
+  document.getElementById('swiftExportBox').textContent = lines.join('\n');
+}
+
+function copySwiftExport() {
+  const txt = document.getElementById('swiftExportBox').textContent;
+  navigator.clipboard?.writeText(txt);
+  const btn = document.getElementById('copyBtn');
+  btn.textContent = 'Kopiert!';
+  setTimeout(() => { btn.textContent = 'Kopieren'; }, 1400);
+}
+
+let ioObserver = null;
+
+function setupCanvases() {
+  if (ioObserver) ioObserver.disconnect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  ioObserver = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      const job = e.target._job;
+      if (job) job.visible = e.isIntersecting;
+    }
+  }, { rootMargin: '150px' });
+
+  for (const job of CANVAS_JOBS) {
+    const el = document.getElementById(job.id);
+    if (!el) continue;
+    const lw = Math.max(10, Number(el.dataset.w) || el.clientWidth || 160);
+    const lh = Math.max(10, Number(el.dataset.h) || el.clientHeight || 100);
+    el.width = Math.round(lw * dpr);
+    el.height = Math.round(lh * dpr);
+    const ctx = el.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    job.el = el;
+    job.ctx = ctx;
+    job.lw = lw;
+    job.lh = lh;
+    el._job = job;
+    ioObserver.observe(el);
+    job.drawFn(ctx, lw, lh, performance.now() / 1000);
+  }
+}
+
+function renderAll() {
+  CANVAS_JOBS.length = 0;
+  buildFilterStrip();
+  buildLineSwatches();
+  updateSwiftExportBox();
+
+  // Sync button active states
+  document.querySelectorAll('[data-viewmode]').forEach(b => b.classList.toggle('active', b.dataset.viewmode === STATE.viewMode));
+  document.querySelectorAll('[data-hdr]').forEach(b => b.classList.toggle('active', b.dataset.hdr === STATE.headerStyle));
+  document.querySelectorAll('[data-theme]').forEach(b => b.classList.toggle('active', b.dataset.theme === STATE.iosTheme));
+  document.querySelectorAll('[data-chrome]').forEach(b => b.classList.toggle('active', b.dataset.chrome === STATE.chrome));
+  document.querySelectorAll('[data-eng]').forEach(b => b.classList.toggle('active', b.dataset.eng === STATE.engineStatus));
+  document.querySelectorAll('[data-wt]').forEach(b => b.classList.toggle('active', b.dataset.wt === STATE.weighting));
+  document.querySelectorAll('[data-tm]').forEach(b => b.classList.toggle('active', b.dataset.tm === STATE.toneInputMode));
+  document.querySelectorAll('[data-wp]').forEach(b => b.classList.toggle('active', b.dataset.wp === STATE.wallpaper));
+  document.querySelectorAll('[data-dc]').forEach(b => b.classList.toggle('active', String(STATE.darkCanvas) === b.dataset.dc));
+  document.querySelectorAll('[data-num]').forEach(b => b.classList.toggle('active', b.dataset.num === STATE.numerals));
+  document.querySelectorAll('[data-cm]').forEach(b => b.classList.toggle('active', b.dataset.cm === STATE.colormap));
+
+  document.getElementById('editToggleBtn').classList.toggle('primary', STATE.editMode);
+  document.getElementById('btnPopulated').textContent = STATE.hasItems ? 'Aufnahmen: Voll' : 'Aufnahmen: Leer';
+  document.getElementById('btnPopulated').classList.toggle('active', STATE.hasItems);
+  document.getElementById('btnStereo').textContent = STATE.stereoActive ? 'Stereo: An' : 'Mono-Hinweis';
+  document.getElementById('btnStereo').classList.toggle('active', STATE.stereoActive);
+  document.getElementById('unlockSpansBtn').textContent = STATE.unlockAllSpans ? 'Alle Spans freigeschaltet (1×1..4×7)' : 'Nur erlaubte Spans';
+  document.getElementById('unlockSpansBtn').classList.toggle('primary', STATE.unlockAllSpans);
+
+  document.getElementById('lafVal').textContent = `${STATE.laf.toFixed(1)} dB`;
+  document.getElementById('peakVal').textContent = `${STATE.peak.toFixed(1)} dB`;
+  document.getElementById('leqVal').textContent = `${STATE.leq.toFixed(1)} dB`;
+  document.getElementById('toneVal').textContent = STATE.toneFreq >= 1000 ? `${(STATE.toneFreq/1000).toFixed(2)} kHz` : `${STATE.toneFreq} Hz`;
+
+  const main = document.getElementById('mainContainer');
+  main.innerHTML = STATE.viewMode === 'sandbox' ? renderSandboxView() : renderCatalogView();
+  setupCanvases();
+}
+
+function setViewMode(m) { STATE.viewMode = m; renderAll(); }
+function setFilter(f) { STATE.activeFilter = f; STATE.viewMode = 'catalog'; renderAll(); }
+function updateState(k, v) { STATE[k] = v; renderAll(); }
+function updateToken(k, v) {
+  TOKENS[k] = v;
+  document.getElementById('radVal').textContent = `${TOKENS.homeWidgetRadius} pt`;
+  document.getElementById('insetVal').textContent = `${TOKENS.homeInsetTall} pt`;
+  document.getElementById('metaVal').textContent = `${TOKENS.headerMetaMinWidth} pt`;
+  document.getElementById('heroScaleVal').textContent = `${TOKENS.heroScale.toFixed(2)}×`;
+  document.getElementById('glassAlphaVal').textContent = TOKENS.glassAlpha.toFixed(2);
+  renderAll();
+}
+function resetTokens() {
+  Object.assign(TOKENS, DEFAULT_TOKENS);
+  document.getElementById('radSlider').value = TOKENS.homeWidgetRadius;
+  document.getElementById('insetSlider').value = TOKENS.homeInsetTall;
+  document.getElementById('metaSlider').value = TOKENS.headerMetaMinWidth;
+  document.getElementById('heroScaleSlider').value = TOKENS.heroScale;
+  document.getElementById('glassAlphaSlider').value = TOKENS.glassAlpha;
+  updateToken('homeWidgetRadius', DEFAULT_TOKENS.homeWidgetRadius);
+}
+function resetSignal() {
+  Object.assign(STATE, { engineStatus: 'running', laf: 62.4, leq: 59.8, peak: 78.2, toneFreq: 1000, weighting: 'A', hasItems: true, stereoActive: true });
+  document.getElementById('lafSlider').value = 62.4;
+  document.getElementById('peakSlider').value = 78.2;
+  document.getElementById('leqSlider').value = 59.8;
+  document.getElementById('toneSlider').value = 3.0;
+  renderAll();
+}
+function toggleLiveAnimation() {
+  STATE.liveAnimate = !STATE.liveAnimate;
+  document.getElementById('liveDot').style.background = STATE.liveAnimate ? '#5cc23a' : '#888';
+  document.getElementById('liveToggleLabel').textContent = STATE.liveAnimate ? 'Live-Signal' : 'Eingefroren';
+}
+function toggleDrawer() {
+  const body = document.getElementById('studioBody');
+  const dr = document.getElementById('inspectorDrawer');
+  const open = body.classList.toggle('with-drawer');
+  dr.style.display = open ? '' : 'none';
+}
+
+// Smooth animation loop (only draws visible canvases)
+let lastFrame = 0;
+function tick(now) {
+  if (STATE.liveAnimate && STATE.engineStatus === 'running' && now - lastFrame > 33) {
+    lastFrame = now;
+    const t = now / 1000;
+    for (const job of CANVAS_JOBS) {
+      if (job.visible && job.ctx) {
+        job.drawFn(job.ctx, job.lw, job.lh, t);
+      }
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+window.addEventListener('themechange', () => renderAll());
+renderAll();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

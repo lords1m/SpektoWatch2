@@ -39,7 +39,7 @@ final class DashboardStateMigrationTests: XCTestCase {
 
     func testReconcileAddsMissingActivePresetSlot() {
         let state = DashboardStateV2(
-            presetSlots: PresetCatalogue.all.filter { $0.id != "lab" }.map {
+            presetSlots: PresetCatalogue.all.filter { $0.id != "tone" }.map {
                 PresetSlot(presetID: $0.id, widgets: PresetCompositions.widgets(forPresetID: $0.id))
             },
             customLayouts: [],
@@ -52,7 +52,8 @@ final class DashboardStateMigrationTests: XCTestCase {
             return XCTFail("encode/decode failed")
         }
         decoded = DashboardManager.reconcileSlots(decoded)
-        XCTAssertTrue(decoded.presetSlots.contains { $0.presetID == "lab" })
+        XCTAssertTrue(decoded.presetSlots.contains { $0.presetID == "tone" })
+        XCTAssertFalse(decoded.presetSlots.contains { $0.presetID == "lab" })
         XCTAssertFalse(decoded.presetSlots.contains { $0.presetID == "phase" })
         XCTAssertFalse(decoded.presetSlots.contains { $0.presetID == "waterfall" })
         XCTAssertFalse(decoded.presetSlots.contains { $0.presetID == "masking" })
@@ -83,5 +84,33 @@ final class DashboardStateMigrationTests: XCTestCase {
         let slot = try JSONDecoder().decode(PresetSlot.self, from: Data(json.utf8))
         XCTAssertEqual(slot.widgets.count, 1)
         XCTAssertEqual(slot.widgets.first?.type, .levelMeter)
+    }
+
+    func testRemovedLabWidgetIsSkippedOnDecode() throws {
+        let json = """
+        {
+          "presetID": "overview",
+          "widgets": [
+            {
+              "id": "33333333-3333-3333-3333-333333333333",
+              "type": "Spektralanalyse-Labor",
+              "gridPosition": { "index": 0 },
+              "size": { "columns": 1, "rows": 1 },
+              "settings": {},
+              "displayStyle": "icon"
+            },
+            {
+              "id": "44444444-4444-4444-4444-444444444444",
+              "type": "Tongenerator",
+              "gridPosition": { "index": 1 },
+              "size": { "columns": 1, "rows": 1 },
+              "settings": {},
+              "displayStyle": "icon"
+            }
+          ]
+        }
+        """
+        let slot = try JSONDecoder().decode(PresetSlot.self, from: Data(json.utf8))
+        XCTAssertEqual(slot.widgets.map(\.type), [.toneGenerator])
     }
 }

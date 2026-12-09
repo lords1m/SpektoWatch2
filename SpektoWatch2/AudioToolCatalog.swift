@@ -48,7 +48,6 @@ enum AudioToolCatalog {
         .init(type: .levelMeter, category: .levels, supportedDisplayStyles: [.liveWidget, .icon], launchDestination: .analysis),
         .init(type: .singleValue, category: .levels, supportedDisplayStyles: [.liveWidget, .icon], launchDestination: .analysis),
         .init(type: .toneGenerator, category: .tools, supportedDisplayStyles: [.liveWidget, .icon], launchDestination: .analysis),
-        .init(type: .spektralanalyseLab, category: .tools, supportedDisplayStyles: [.liveWidget, .icon], launchDestination: .analysis),
         .init(type: .audioEditor, category: .tools, supportedDisplayStyles: [.liveWidget, .icon], launchDestination: .audioEditor),
         .init(type: .recordings, category: .tools, supportedDisplayStyles: [.liveWidget, .icon], launchDestination: .recordings),
         .init(type: .settings, category: .tools, supportedDisplayStyles: [.liveWidget, .icon], launchDestination: .settings)

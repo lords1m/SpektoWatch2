@@ -67,7 +67,7 @@ extension WidgetConfiguration {
             return (.single, .single)
         case .levelMeter:
             return (HomeSpan(columns: 1, rows: 1), HomeSpan(columns: cols, rows: page))
-        case .spectrogram, .waterfall, .toneGenerator, .spektralanalyseLab:
+        case .spectrogram, .waterfall, .toneGenerator:
             return (HomeSpan(columns: 2, rows: 2), HomeSpan(columns: cols, rows: page))
         case .levelHistory, .frequencyDisplay, .octaveBands:
             return (HomeSpan(columns: 2, rows: 2), HomeSpan(columns: cols, rows: 6))
@@ -263,7 +263,6 @@ extension AudioWidgetType {
         case .phaseMeter:         return String(localized: "Phase")
         case .singleValue:        return String(localized: "Einzelwert")
         case .toneGenerator:      return String(localized: "Tongenerator")
-        case .spektralanalyseLab: return String(localized: "Labor")
         case .audioEditor:        return String(localized: "Editor")
         case .recordings:         return String(localized: "Aufnahmen")
         case .settings:           return String(localized: "Einstellungen")
@@ -277,7 +276,6 @@ extension AudioWidgetType {
         case .recordings:         return .u2
         case .toneGenerator:      return .u7
         case .audioEditor:        return .u6
-        case .spektralanalyseLab: return .u5
         case .frequencyDisplay, .octaveBands: return .u4
         case .spectrogram, .waterfall: return .u8
         case .levelHistory, .levelMeter, .singleValue: return .u1
