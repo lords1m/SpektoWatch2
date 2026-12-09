@@ -76,6 +76,25 @@ extension WidgetConfiguration {
         }
     }
 
+    /// Tallest span, in rows, a type may take at a given width, for types
+    /// whose content has a fixed height: taller tiles would only add an empty
+    /// band the content cannot fill. `nil` = only `homeSpanRange` applies.
+    /// Measured with the DEBUG size gallery (`-HomeWidgetGallery`).
+    static func homeMaxRows(for type: AudioWidgetType, columns: Int, settings: [String: String]) -> Int? {
+        switch type {
+        case .toneGenerator:
+            // Hero, scope, info rows, three presets and the start button.
+            return columns >= HomeGridMetrics.columns ? 4 : 5
+        case .levelMeter:
+            // A vertical bar fills tall tiles; the horizontal meter has only
+            // the reading, three stat tiles and the bar.
+            guard WidgetSettings.levelMeterOrientation(settings) == .horizontal else { return nil }
+            return columns >= HomeGridMetrics.columns ? 4 : 5
+        default:
+            return nil
+        }
+    }
+
     /// Clamps a span into the type's range; level meters additionally need
     /// two cells along their bar axis.
     static func normalizedHomeSpan(_ span: HomeSpan, for type: AudioWidgetType, settings: [String: String]) -> HomeSpan {
@@ -87,7 +106,11 @@ extension WidgetConfiguration {
             case .vertical:   result.rows = max(result.rows, 2)
             }
         }
-        return result.clamped(min: range.min, max: range.max)
+        result = result.clamped(min: range.min, max: range.max)
+        if let maxRows = homeMaxRows(for: type, columns: result.columns, settings: settings) {
+            result.rows = max(range.min.rows, min(result.rows, maxRows))
+        }
+        return result
     }
 
     /// Span for widgets saved before spans existed, from the 3-column size

@@ -1310,6 +1310,9 @@ struct LevelMeterWidget: View {
         /// leaving an empty band between it and the bar.
         var centersReading = false
 
+        /// One stat tile (caption + 16pt value + padding) plus grid spacing.
+        static let tileRowHeight: CGFloat = 52
+
         static func horizontal(_ s: CGSize, statCount: Int) -> MeterLayout {
             var l = MeterLayout()
             l.showsTitle = s.height >= 88
@@ -1322,9 +1325,26 @@ struct LevelMeterWidget: View {
             l.showsUnit = true
             guard statCount > 0 else { return l }
             if s.height >= 200 {
-                l.tilesPerRow = max(1, min(statCount, Int((s.width + 6) / 74)))
-                let rows = s.height >= 420 ? 2 : 1
-                l.tileStats = min(statCount, l.tilesPerRow * rows)
+                // As many tile rows as the height leaves room for, so tall
+                // cards fill with readouts instead of an empty band.
+                var perRow = max(1, min(statCount, Int((s.width + 6) / 74)))
+                let reserved = (l.showsTitle ? 22 : 0) + l.numberSize * 1.2 + l.barThickness
+                    + (l.showsScale ? 18 : 0) + 4 * 8 + 16
+                let fittingRows = max(1, Int((s.height - reserved) / tileRowHeight))
+                var rows = min(fittingRows, (statCount + perRow - 1) / perRow)
+                // A lone tile in the last row (2 + 1) looks broken: stack all
+                // tiles in one column when the height allows it.
+                if rows > 1, statCount % perRow != 0 {
+                    if fittingRows >= statCount {
+                        perRow = 1
+                        rows = statCount
+                    } else {
+                        // No room to stack: show only the full rows.
+                        rows = max(1, statCount / perRow)
+                    }
+                }
+                l.tilesPerRow = perRow
+                l.tileStats = min(statCount, perRow * rows)
             } else if s.width >= 250, s.height >= 104 {
                 l.sideStats = min(statCount, 3)
             }
@@ -1677,22 +1697,43 @@ struct LevelMeterWidget: View {
         LevelFormatter.value(LevelWidgetHome.level(levels[key]))
     }
 
-    /// Scale ticks; the top end carries the unit ("110 dB(A)"). In the
-    /// narrow Home classes the middle tick gives way to the peak readout.
+    /// Scale ticks; the top end carries the unit ("110 dB(A)"). Where the
+    /// row is too narrow it sheds detail instead of truncating ("110 d…",
+    /// "Spit…"): first the middle tick, then the unit, then the word
+    /// "Spitze". The amber peak value itself always stays.
     @ViewBuilder
     private func scaleRow(minDB: Float, maxDB: Float, peakDB: Float?) -> some View {
-        let showsMiddle = !(isHome && (homeLayoutClass == .compact || homeLayoutClass == .wide))
+        let prefersMiddle = !(isHome && (homeLayoutClass == .compact || homeLayoutClass == .wide))
+        ViewThatFits(in: .horizontal) {
+            if prefersMiddle {
+                scaleRowContent(minDB: minDB, maxDB: maxDB, peakDB: peakDB,
+                                showsMiddle: true, showsUnit: true, showsPeakTitle: true)
+            }
+            scaleRowContent(minDB: minDB, maxDB: maxDB, peakDB: peakDB,
+                            showsMiddle: false, showsUnit: true, showsPeakTitle: true)
+            scaleRowContent(minDB: minDB, maxDB: maxDB, peakDB: peakDB,
+                            showsMiddle: false, showsUnit: false, showsPeakTitle: true)
+            scaleRowContent(minDB: minDB, maxDB: maxDB, peakDB: peakDB,
+                            showsMiddle: false, showsUnit: false, showsPeakTitle: false)
+        }
+        .font(.widgetAxis())
+        .foregroundStyle(isHome ? HierarchicalShapeStyle.secondary : HierarchicalShapeStyle.tertiary)
+        .lineLimit(1)
+    }
+
+    private func scaleRowContent(minDB: Float, maxDB: Float, peakDB: Float?,
+                                 showsMiddle: Bool, showsUnit: Bool, showsPeakTitle: Bool) -> some View {
         HStack(spacing: 0) {
             Text(LevelFormatter.integerValue(minDB))
-            Spacer()
+            Spacer(minLength: 6)
             if showsMiddle {
                 Text(LevelFormatter.integerValue((minDB + maxDB) / 2))
-                Spacer()
+                Spacer(minLength: 6)
             }
-            Text(LevelFormatter.integerValue(maxDB) + LevelFormatter.valueUnitSeparator + weightingLabel)
+            Text(LevelFormatter.integerValue(maxDB) + (showsUnit ? LevelFormatter.valueUnitSeparator + weightingLabel : ""))
             if let peakDB, peakDB > minDB {
                 Spacer(minLength: 8)
-                Text(peakTitle + " " + LevelFormatter.value(peakDB))
+                Text((showsPeakTitle ? peakTitle + " " : "") + LevelFormatter.value(peakDB))
                     .fontWeight(.semibold)
                     .foregroundStyle(ScientificChartPalette.secondarySeries)
                     .contentShape(Rectangle())
@@ -1709,9 +1750,6 @@ struct LevelMeterWidget: View {
                     // reset is its "Spitzenwert zurücksetzen" action.
             }
         }
-        .font(.widgetAxis())
-        .foregroundStyle(isHome ? HierarchicalShapeStyle.secondary : HierarchicalShapeStyle.tertiary)
-        .lineLimit(1)
     }
 
     private func resetPeakHold() {

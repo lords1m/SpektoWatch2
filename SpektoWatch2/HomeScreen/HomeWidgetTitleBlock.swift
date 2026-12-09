@@ -57,18 +57,30 @@ struct HomeWidgetHeroRow<Hero: View>: View {
     var subtitle: String?
     var tint: Color
     @ViewBuilder var hero: () -> Hero
+    @Environment(\.homeSpan) private var homeSpan
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 8) {
-                hero()
-                Spacer(minLength: 8)
-                HomeWidgetTitleBlock(title: title, subtitle: subtitle, tint: tint)
+        // Narrower than the full page width, the caption line is always used.
+        // Letting fit decide there made neighbouring sizes flip between the
+        // two styles (3×2 trailing, 3×3 caption).
+        if let homeSpan, homeSpan.columns < HomeGridMetrics.columns {
+            captionLayout
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 8) {
+                    hero()
+                    Spacer(minLength: 8)
+                    HomeWidgetTitleBlock(title: title, subtitle: subtitle, tint: tint)
+                }
+                captionLayout
             }
-            VStack(alignment: .leading, spacing: 2) {
-                HomeWidgetTitleCaption(title: title, subtitle: subtitle, tint: tint)
-                hero()
-            }
+        }
+    }
+
+    private var captionLayout: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HomeWidgetTitleCaption(title: title, subtitle: subtitle, tint: tint)
+            hero()
         }
     }
 }

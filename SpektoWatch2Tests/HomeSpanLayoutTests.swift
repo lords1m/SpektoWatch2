@@ -43,6 +43,31 @@ final class HomeSpanLayoutTests: XCTestCase {
         XCTAssertEqual(vertical, HomeSpan(columns: 1, rows: 2))
     }
 
+    func testFixedHeightWidgetsStopBeforeAnEmptyBand() {
+        let page = HomeSpan(columns: HomeGridMetrics.columns, rows: HomeGridMetrics.maxRows)
+        XCTAssertEqual(WidgetConfiguration.normalizedHomeSpan(page, for: .toneGenerator, settings: [:]),
+                       HomeSpan(columns: 4, rows: 4))
+        XCTAssertEqual(WidgetConfiguration.normalizedHomeSpan(HomeSpan(columns: 2, rows: 7), for: .toneGenerator, settings: [:]),
+                       HomeSpan(columns: 2, rows: 5))
+        XCTAssertEqual(WidgetConfiguration.normalizedHomeSpan(page, for: .levelMeter, settings: [:]),
+                       HomeSpan(columns: 4, rows: 4))
+        XCTAssertEqual(WidgetConfiguration.normalizedHomeSpan(HomeSpan(columns: 3, rows: 7), for: .levelMeter, settings: [:]),
+                       HomeSpan(columns: 3, rows: 5))
+    }
+
+    func testVerticalLevelMeterKeepsTallSpans() {
+        let vertical = [WidgetSettings.levelMeterOrientationKey: LevelMeterOrientation.vertical.rawValue]
+        let page = HomeSpan(columns: HomeGridMetrics.columns, rows: HomeGridMetrics.maxRows)
+        XCTAssertEqual(WidgetConfiguration.normalizedHomeSpan(page, for: .levelMeter, settings: vertical), page)
+    }
+
+    func testSavedOversizedWidgetResolvesToTheLimitWithoutRewritingStorage() {
+        var widget = WidgetConfiguration(type: .toneGenerator, size: WidgetSize(columns: 3, rows: 4))
+        widget.homeSpan = HomeSpan(columns: 4, rows: 7)
+        XCTAssertEqual(widget.resolvedHomeSpan, HomeSpan(columns: 4, rows: 4))
+        XCTAssertEqual(widget.homeSpan, HomeSpan(columns: 4, rows: 7))
+    }
+
     // MARK: Persistence
 
     func testLegacyJSONWithoutSpanDerivesFromSize() throws {
